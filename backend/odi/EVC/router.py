@@ -157,8 +157,9 @@ async def smart_start(
                 odidb.claim_pre_session(normalized_pin)
             except ValueError as exc:
                 raise HTTPException(409, detail={"code": "pre_session_unavailable", "message": str(exc)}) from exc
+        created = None
         try:
-            return await create_pipeline_session(
+            created = await create_pipeline_session(
                 options,
                 slides=slides,
                 slide_file_path=str(stored_slide) if stored_slide is not None else None,
@@ -167,13 +168,22 @@ async def smart_start(
                 pre_session_pin=normalized_pin,
                 stt_provider_name=selected_stt_provider,
             )
-        except Exception:
             if normalized_pin:
-                odidb.release_pre_session_claim(normalized_pin)
+                odidb.bind_pre_session_evc(normalized_pin, str(created.session_id))
+            return created
+        except BaseException:
+            try:
+                if created is not None:
+                    await session_store.delete_session(created.session_id, created.session_token)
+            finally:
+                if normalized_pin:
+                    odidb.release_pre_session_claim(normalized_pin)
             raise
-    except Exception as exc:
+    except BaseException as exc:
         if stored_slide is not None:
             stored_slide.unlink(missing_ok=True)
+        if not isinstance(exc, Exception):
+            raise
         raise _http_error(exc) from exc
 
 

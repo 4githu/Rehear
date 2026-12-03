@@ -12,7 +12,6 @@ import {
 	publishPresentationData
 } from '$lib/odi/firebase/session-materials';
 
-
 export type PreSessionState = 'waiting' | 'running' | 'finished' | 'expired' | 'cancelled';
 
 export type OdiPreSession = {
@@ -24,6 +23,7 @@ export type OdiPreSession = {
 	created_at: string;
 	report_status?: 'not_started' | 'queued' | 'generating' | 'ready' | 'failed';
 	report_error?: string | null;
+	provisional_scores?: { source_segment_count: number; overall_score: number; engagement: number; clarity: number; credibility: number } | null;
 };
 
 export type OdiSessionState = 'running' | 'completed' | 'failed' | 'cancelled';
@@ -266,6 +266,7 @@ export const session = {
 	async pollUntilFinished(pinCode?: string, intervalMs = 1500, timeoutMs = 30 * 60 * 1000) {
 		const generation = ++pollingGeneration;
 		const startedAt = Date.now();
+		let handoffCleared = false;
 
 		store.update((state) => ({
 			...state,
@@ -283,12 +284,16 @@ export const session = {
 				const preSession = await this.refreshPreSession(pinCode);
 
 				if (preSession.state === 'finished' && preSession.session_id) {
-					await deletePresentationData(preSession.pin_code).catch((error) => {
-						console.warn('완료된 Firebase 발표 데이터를 삭제하지 못했습니다.', error);
-					});
-					// 리포트 본문은 상세 라우트가 자신의 session_id로 한 번만 조회합니다.
-					// 대기 화면에서는 완료 여부만 갱신해 같은 데이터를 연속 호출하지 않습니다.
-					return preSession;
+					if (!handoffCleared) {
+						handoffCleared = true;
+						await deletePresentationData(preSession.pin_code).catch((error) => {
+							console.warn('완료된 Firebase 발표 데이터를 삭제하지 못했습니다.', error);
+						});
+					}
+					// Older sessions may not have a report job. Keep their report accessible.
+					if (preSession.report_status !== 'queued' && preSession.report_status !== 'generating') {
+						return preSession;
+					}
 				}
 
 				if (preSession.state === 'expired' || preSession.state === 'cancelled') {

@@ -90,6 +90,7 @@ def test_smart_start_binds_pre_session_on_server(monkeypatch) -> None:
         lambda user_id: {"user_id": user_id, "config": {"preferences": {"stt_provider": "deepgram"}}},
     )
     monkeypatch.setattr(odidb, "claim_pre_session", lambda pin: claimed.append(pin))
+    monkeypatch.setattr(odidb, "bind_pre_session_evc", lambda pin, session_id: None)
     monkeypatch.setattr(odidb, "release_pre_session_claim", lambda pin: None)
 
     async def scenario() -> None:

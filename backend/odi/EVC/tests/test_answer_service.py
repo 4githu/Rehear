@@ -157,6 +157,7 @@ def test_report_uses_and_persists_answers():
     async def run():
         store, record, token = await setup(1)
         record.report_segments = [segment(1, .5, 10)]
+        record.step = 1
         async def stt(_): return "응답의 검증 근거"
         await submit_answer(session_id=record.session_id, token=token, index=0, request_id=uuid4(),
                             audio=wav(), store=store, transcriber=stt)

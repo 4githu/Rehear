@@ -87,6 +87,7 @@ def api(monkeypatch):
     monkeypatch.setattr(routes.odidb, "get_user", lambda _: {})
     monkeypatch.setattr(routes.odidb, "claim_pre_session", lambda pin: claims.append(pin))
     monkeypatch.setattr(routes.odidb, "release_pre_session_claim", lambda _: None)
+    monkeypatch.setattr(routes.odidb, "bind_pre_session_evc", lambda *_: None)
     monkeypatch.setattr(routes.odidb, "upsert_presentation_segment", lambda **_: None)
     async def create(options, **kwargs):
         return await pipeline.create_pipeline_session(options, store=store, **kwargs)

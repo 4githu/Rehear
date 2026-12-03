@@ -103,6 +103,7 @@ def test_invalid_reference_rejected_and_failure_visible():
         from odi.EVC.tests.test_answer_service import setup
         store, record, token = await setup(1)
         record.report_segments = [segment(1, .5, 5)]
+        record.step = 1
         result = await finish_session_with_report(session_id=record.session_id, token=token,
             payload=ReportFinishRequest(request_id=uuid4()), provider=Provider(), store=store)
         assert "ai_insight_fallback" in result.report.generation.warnings
@@ -162,6 +163,17 @@ def test_recovery_restores_qa_and_order(monkeypatch, tmp_path):
         assert [h.question_index for h in result.report.qa_history] == [0, 1]
         assert result.report.qa_feedback.questions[1].question == expected_questions[1]["question"]
     asyncio.run(run())
+
+
+def test_recovery_rejects_missing_segment(monkeypatch, tmp_path):
+    from odi.EVC.report_service import recover_pre_session_report, ReportSourceMissingError
+    template, pin = bind_db(monkeypatch, tmp_path / "missing.db")
+    session_id = str(uuid4())
+    for step in (1, 3):
+        odidb.upsert_presentation_segment(evc_session_id=session_id, step=step,
+            segment=segment(step, .5, 5).model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+    with pytest.raises(ReportSourceMissingError, match="incomplete persisted"):
+        asyncio.run(recover_pre_session_report(pin_code=pin, owner_user_id="owner", request_id=uuid4()))
 
 
 def test_qa_retry_is_idempotent(monkeypatch, tmp_path):
@@ -242,7 +254,7 @@ def test_migrated_case_and_measurement_inventory():
 def test_cli_delete_does_not_break_product(tmp_path):
     import shutil
     root = Path(__file__).resolve().parents[3]
-    for name in ("rehear_ai", "odi"):
+    for name in ("rehear_ai", "odi", "auth"):
         shutil.copytree(root / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__", "*.db"))
     env = {**os.environ, "PYTHONPATH": str(tmp_path), "PYTHONPYCACHEPREFIX": str(tmp_path / "bytecode")}
     code = "from rehear_ai.factory import create_engine; from odi.EVC import pipeline, answer_service; from odi.EVC.report_service import recover_pre_session_report"

@@ -155,7 +155,9 @@ def test_report_finish_is_idempotent_and_rejects_empty_source() -> None:
                 store=store,
             )
         record = await store.get_authorized_session(started.session_id, started.session_token)
+        assert record.provisional_scores is None
         record.report_segments.append(segment(1, 0.5, 8.0))
+        record.step = 1
         first = await finish_session_with_report(
             session_id=started.session_id,
             token=started.session_token,
@@ -169,6 +171,8 @@ def test_report_finish_is_idempotent_and_rejects_empty_source() -> None:
             store=store,
         )
         assert repeated == first
+        assert first.provisional_scores.overall_score == first.report.score.overall_score
+        assert first.provisional_scores.source_segment_count == 1
         assert record.report_generation_status == "ready"
         assert record.presentation_status == "finished"
 
@@ -182,6 +186,7 @@ def test_report_finish_and_status_api() -> None:
         )
         record = await session_store.get_authorized_session(started.session_id, started.session_token)
         record.report_segments.append(segment(1, 0.4, 9.0))
+        record.step = 1
         app = FastAPI()
         app.include_router(router, prefix="/odi")
         headers = {"X-EVC-Session-Token": started.session_token}
