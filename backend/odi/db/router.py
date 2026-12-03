@@ -1,9 +1,11 @@
 # odi/db/router.py
 
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 # odi/db/router.py 상단 import 근처에 추가
 
 from odi.files.service import (
@@ -30,6 +32,7 @@ from odi.db.schema import (
 )
 from odi.EVC.report_schema import ReportFinishResponse, ReportRecoveryRequest
 from odi.EVC.report_service import recover_pre_session_report
+from odi.EVC.session_store import session_store
 
 
 router = APIRouter(
@@ -376,8 +379,28 @@ def start_pre_session_from_recent(payload: PreSessionStartRequest, request: Requ
 
 
 @router.get("/pre-sessions/{pin_code}")
-def get_pre_session(pin_code: str, request: Request) -> dict[str, Any]:
-    pre_session = require_pre_session_owner(pin_code, get_user_id_from_jwt(request))
+async def get_pre_session(pin_code: str, request: Request) -> dict[str, Any]:
+    user_id = get_user_id_from_jwt(request)
+    pre_session = await run_in_threadpool(require_pre_session_owner, pin_code, user_id)
+    pre_session["provisional_scores"] = None
+    if pre_session.get("state") == "running" and pre_session.get("report_status") == "generating":
+        binding = await run_in_threadpool(odidb.get_explicit_evc_binding, pin_code)
+        try:
+            evc_id = UUID(binding) if binding else None
+        except (ValueError, TypeError, AttributeError):
+            evc_id = None
+        if evc_id is not None:
+            scores = await session_store.frozen_scores_for_binding(evc_id, str(user_id), pin_code)
+            if scores is not None:
+                # Recheck the binding and ownership after the asynchronous read.
+                current = await run_in_threadpool(require_pre_session_owner, pin_code, user_id)
+                current_binding = await run_in_threadpool(odidb.get_explicit_evc_binding, pin_code)
+                if (current.get("state") == "running" and current.get("report_status") == "generating"
+                    and current_binding == binding and current.get("created_at") == pre_session.get("created_at")
+                    and current.get("template_id") == pre_session.get("template_id")):
+                    latest = await session_store.frozen_scores_for_binding(evc_id, str(user_id), pin_code)
+                    if latest == scores:
+                        pre_session["provisional_scores"] = scores.model_dump(mode="json")
 
     return {
         "pre_session": pre_session,

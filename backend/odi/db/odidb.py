@@ -74,7 +74,7 @@ def init_db(schema_path: str | Path = "odi/db/schema.sql", db_path: Path = DB_PA
             "templates": {"create_request_hash": "TEXT", "version": "INTEGER NOT NULL DEFAULT 1", "last_used_at": "TEXT", "use_count": "INTEGER NOT NULL DEFAULT 0"},
             "presentation_segments": {"analysis_origin": "TEXT CHECK (analysis_origin IS NULL OR analysis_origin = 'evc_live')"},
             "practice_attempts": {"request_hash": "TEXT"},
-            "pre_sessions": {"template_snapshot": "TEXT", "request_key": "TEXT", "request_hash": "TEXT"},
+            "pre_sessions": {"template_snapshot": "TEXT", "request_key": "TEXT", "request_hash": "TEXT", "evc_session_id": "TEXT"},
         }.items():
             existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
             for name, definition in fields.items():
@@ -512,6 +512,17 @@ def release_pre_session_claim(pin_code: str, db_path: Path = DB_PATH) -> None:
         )
 
 
+def bind_pre_session_evc(pin_code: str, evc_session_id: str, db_path: Path = DB_PATH) -> None:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            "UPDATE pre_sessions SET evc_session_id = ? WHERE pin_code = ? AND state = 'running' AND session_id IS NULL AND evc_session_id IS NULL",
+            (evc_session_id, pin_code),
+        )
+        if cur.rowcount != 1:
+            raise ValueError("pre-session cannot be bound")
+
+
 def finish_linked_pre_session(
     *,
     pin_code: str,
@@ -676,6 +687,20 @@ def list_presentation_segments(evc_session_id: str, db_path: Path = DB_PATH) -> 
     return [json.loads(row["segment_json"]) for row in rows]
 
 
+def list_owned_presentation_segments(
+    evc_session_id: str, owner_user_id: str, pre_session_pin: str, db_path: Path = DB_PATH,
+) -> list[dict[str, Any]]:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        rows = conn.execute(
+            "SELECT owner_user_id, pre_session_pin, segment_json FROM presentation_segments "
+            "WHERE evc_session_id = ? ORDER BY step", (evc_session_id,),
+        ).fetchall()
+    if any(row["owner_user_id"] != owner_user_id or row["pre_session_pin"] != pre_session_pin for row in rows):
+        raise ValueError("presentation segment ownership mismatch")
+    return [json.loads(row["segment_json"]) for row in rows]
+
+
 def upsert_presentation_reaction(
     *,
     evc_session_id: str,
@@ -720,6 +745,13 @@ def list_presentation_reactions(
     return [json.loads(row["reaction_json"]) for row in rows]
 
 
+def get_explicit_evc_binding(pin_code: str, db_path: Path = DB_PATH) -> str | None:
+    """Return only the current pre-session's explicit binding, never inferred rows."""
+    with get_conn(db_path) as conn:
+        row = conn.execute("SELECT evc_session_id FROM pre_sessions WHERE pin_code = ?", (pin_code,)).fetchone()
+    return str(row["evc_session_id"]) if row and row["evc_session_id"] else None
+
+
 def get_evc_session_id_by_pre_session_pin(
     pin_code: str, db_path: Path = DB_PATH
 ) -> str | None:
@@ -727,12 +759,33 @@ def get_evc_session_id_by_pre_session_pin(
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
-            SELECT evc_session_id FROM presentation_segments
-            WHERE pre_session_pin = ? ORDER BY step DESC LIMIT 1
+            SELECT evc_session_id FROM pre_sessions WHERE pin_code = ?
             """,
             (pin_code,),
         ).fetchone()
-    return str(row["evc_session_id"]) if row else None
+        if not row:
+            return None
+        if row["evc_session_id"]:
+            return str(row["evc_session_id"])
+        # PINs can be reused: require the current owner's rows, current creation
+        # window, a single candidate, and no conflicting rows for that EVC ID.
+        candidates = conn.execute(
+            """SELECT s.evc_session_id FROM presentation_segments s
+               JOIN pre_sessions p ON p.pin_code = s.pre_session_pin
+               JOIN templates t ON t.template_id = p.template_id
+               WHERE p.pin_code = ? AND s.owner_user_id = t.owner_id
+                 AND julianday(s.created_at) >= julianday(p.created_at)
+               GROUP BY s.evc_session_id
+               HAVING NOT EXISTS (
+                   SELECT 1 FROM presentation_segments other
+                   WHERE other.evc_session_id = s.evc_session_id
+                     AND (other.owner_user_id IS NOT t.owner_id
+                       OR other.pre_session_pin IS NOT p.pin_code
+                       OR julianday(other.created_at) IS NULL
+                       OR julianday(other.created_at) < julianday(p.created_at))
+               ) LIMIT 2""", (pin_code,),
+        ).fetchall()
+    return str(candidates[0]["evc_session_id"]) if len(candidates) == 1 else None
 
 
 def start_report_job(
@@ -740,6 +793,7 @@ def start_report_job(
 ) -> dict[str, Any]:
     ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
         existing = conn.execute(
             "SELECT * FROM presentation_report_jobs WHERE request_id = ?", (request_id,)
         ).fetchone()
@@ -755,6 +809,8 @@ def start_report_job(
             )
         else:
             job_id = existing["job_id"]
+            if existing["evc_session_id"] != evc_session_id:
+                raise ValueError("request_id belongs to another session")
             if existing["status"] == "failed":
                 conn.execute(
                     """
@@ -854,17 +910,17 @@ def get_report_job_by_pre_session_pin(
     pin_code: str, db_path: Path = DB_PATH
 ) -> dict[str, Any] | None:
     ensure_report_schema(db_path)
+    evc_session_id = get_evc_session_id_by_pre_session_pin(pin_code, db_path=db_path)
+    if not evc_session_id:
+        return None
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
             SELECT j.* FROM presentation_report_jobs j
-            WHERE j.evc_session_id = (
-                SELECT evc_session_id FROM presentation_segments
-                WHERE pre_session_pin = ? ORDER BY step DESC LIMIT 1
-            )
+            WHERE j.evc_session_id = ?
             ORDER BY j.created_at DESC LIMIT 1
             """,
-            (pin_code,),
+            (evc_session_id,),
         ).fetchone()
     return dict(row) if row else None
 

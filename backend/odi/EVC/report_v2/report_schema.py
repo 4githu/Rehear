@@ -292,11 +292,20 @@ class ReportFinishRequest(StrictModel):
     qa_seconds: int = Field(default=0, ge=0, le=86400)
 
 
+class ProvisionalScores(StrictModel):
+    source_segment_count: int = Field(ge=1)
+    overall_score: int = Field(ge=0, le=100)
+    engagement: int = Field(ge=0, le=100)
+    clarity: int = Field(ge=0, le=100)
+    credibility: int = Field(ge=0, le=100)
+
+
 class ReportFinishResponse(StrictModel):
     session_id: UUID
     status: Literal["ready"] = "ready"
     generated_at: datetime
     persistent_session_id: str | None = None
+    provisional_scores: ProvisionalScores | None = None
     report: ReportFeedback
 
 
@@ -305,6 +314,7 @@ class ReportStatusResponse(StrictModel):
     status: Literal["not_started", "generating", "ready", "failed"]
     persistent_session_id: str | None = None
     error: str | None = None
+    provisional_scores: ProvisionalScores | None = None
     report: ReportFeedback | None = None
 
 

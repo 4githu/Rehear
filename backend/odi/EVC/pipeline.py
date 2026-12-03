@@ -82,32 +82,36 @@ async def create_pipeline_session(
         pre_session_pin=pre_session_pin,
         stt_provider_name=stt_provider_name,
     )
-    snapshots = [
-        AudienceSnapshot(
-            agent_id=agent.agent_id,
-            profile=agent.profile,
-            state=agent.state,
+    try:
+        snapshots = [
+            AudienceSnapshot(
+                agent_id=agent.agent_id,
+                profile=agent.profile,
+                state=agent.state,
+            )
+            for agent in record.audiences
+        ]
+        if options.independent_reactions:
+            record.reaction_scheduler = AudienceReactionScheduler(
+                record.audiences, record.seed, record.topic_interest, record.prior_knowledge)
+        return SmartStartResponseV2(
+            independent_reactions=record.reaction_scheduler is not None,
+            session_id=record.session_id,
+            session_token=raw_token,
+            seed=record.seed,
+            presentation_title=record.presentation_title,
+            initial_evc_state=aggregate_state(record.audiences),
+            topic_interest=record.topic_interest,
+            prior_knowledge=record.prior_knowledge,
+            audiences=snapshots,
+            expires_in_s=store.expires_in_s(record),
+            slide_count=len(record.slides),
+            slides=record.slides,
+            stt_provider=record.stt_provider_name,
         )
-        for agent in record.audiences
-    ]
-    if options.independent_reactions:
-        record.reaction_scheduler = AudienceReactionScheduler(
-            record.audiences, record.seed, record.topic_interest, record.prior_knowledge)
-    return SmartStartResponseV2(
-        independent_reactions=record.reaction_scheduler is not None,
-        session_id=record.session_id,
-        session_token=raw_token,
-        seed=record.seed,
-        presentation_title=record.presentation_title,
-        initial_evc_state=aggregate_state(record.audiences),
-        topic_interest=record.topic_interest,
-        prior_knowledge=record.prior_knowledge,
-        audiences=snapshots,
-        expires_in_s=store.expires_in_s(record),
-        slide_count=len(record.slides),
-        slides=record.slides,
-        stt_provider=record.stt_provider_name,
-    )
+    except BaseException:
+        await store.delete_session(record.session_id, raw_token)
+        raise
 
 
 async def read_pipeline_session(

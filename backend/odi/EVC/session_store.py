@@ -31,6 +31,7 @@ from .report_schema import (
     ReportFinishResponse,
     ReportReactionRecord,
     ReportSegmentRecord,
+    ProvisionalScores,
 )
 
 
@@ -103,6 +104,7 @@ class SessionRecord:
     ] = "not_started"
     report_generation_request_id: UUID | None = None
     report_generation_error: str | None = None
+    provisional_scores: ProvisionalScores | None = None
     report_feedback: ReportFeedback | None = None
     report_generated_at: datetime | None = None
     persistent_session_id: str | None = None
@@ -226,6 +228,32 @@ class SessionStore:
         async with self._store_lock:
             self._cleanup_expired_locked()
             return len(self._sessions)
+
+    async def frozen_scores_for_binding(
+        self, session_id: UUID, owner_user_id: str, pre_session_pin: str
+    ) -> ProvisionalScores | None:
+        """Read only a live, explicitly bound snapshot; never wait on active work."""
+        if self._store_lock.locked():
+            return None
+        async with self._store_lock:
+            record = self._sessions.get(session_id)
+            if record is None or self._is_expired(record) or record.lock.locked():
+                return None
+        # No await between the lock check and acquisition: do not queue behind
+        # report generation or retain the store lock while taking a session lock.
+        if record.lock.locked():
+            return None
+        async with record.lock:
+            if self._store_lock.locked():
+                return None
+            async with self._store_lock:
+                if (self._sessions.get(session_id) is not record or self._is_expired(record)
+                    or record.owner_user_id != owner_user_id
+                    or record.pre_session_pin != pre_session_pin
+                    or record.report_generation_status != "generating"
+                    or record.provisional_scores is None):
+                    return None
+                return record.provisional_scores.model_copy(deep=True)
 
     def expires_in_s(self, record: SessionRecord) -> int:
         remaining = self.ttl_s - (self._clock() - record.last_access_monotonic)
