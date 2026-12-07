@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="10" result="Passed" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.9365148">
+  <test-suite type="TestSuite" id="1020" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.936515" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1013" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.931378" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="75530" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1014" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.929990" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1015" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.928881" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1016" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.927721" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="AudienceAgentSmokeTests" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.183224" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1009" name="AudienceStarts_AreStaggeredButEachActorsLayersStayTogether" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.AudienceStarts_AreStaggeredButEachActorsLayersStayTogether" methodname="AudienceStarts_AreStaggeredButEachActorsLayersStayTogether" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="789018910" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.085434" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.AudienceStarts_AreStaggeredButEachActorsLayersStayTogether
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.AudienceStarts_AreStaggeredButEachActorsLayersStayTogether, ResultState: Passed, Duration: 0.085s
+]]></output>
+              </test-case>
+              <test-case id="1008" name="BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst" methodname="BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="945244306" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.005714" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst, ResultState: Passed, Duration: 0.006s
+]]></output>
+              </test-case>
+              <test-case id="1004" name="CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored" methodname="CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="834763848" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.009785" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored, ResultState: Passed, Duration: 0.010s
+]]></output>
+              </test-case>
+              <test-case id="1007" name="FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction" methodname="FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="1716607463" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.006663" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction, ResultState: Passed, Duration: 0.007s
+]]></output>
+              </test-case>
+              <test-case id="1006" name="HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer" methodname="HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="249416645" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.006193" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer
+[EVC 청중 액션 매핑 실패]
+Agent ID: audience_01
+Action ID: face.unknown
+Layer: Face
+Blend Mode: override
+원인: unknown_action
+EVC command dropped request_id=request-priority agent=audience_01 layer=Face reason=unknown_action
+EVC command dropped request_id=request-priority agent=audience_01 layer=Body reason=lower_priority_collision
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer, ResultState: Passed, Duration: 0.006s
+]]></output>
+              </test-case>
+              <test-case id="1010" name="IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands" methodname="IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="29182489" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.006118" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands, ResultState: Passed, Duration: 0.006s
+]]></output>
+              </test-case>
+              <test-case id="1002" name="OneToTenDynamicAgents_AreValidatedAsUnique" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.OneToTenDynamicAgents_AreValidatedAsUnique" methodname="OneToTenDynamicAgents_AreValidatedAsUnique" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="2006729070" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.016607" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.OneToTenDynamicAgents_AreValidatedAsUnique
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.OneToTenDynamicAgents_AreValidatedAsUnique, ResultState: Passed, Duration: 0.017s
+]]></output>
+              </test-case>
+              <test-case id="1003" name="RemappingIds_RefreshesCommandLookupAndClearsDedupe" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.RemappingIds_RefreshesCommandLookupAndClearsDedupe" methodname="RemappingIds_RefreshesCommandLookupAndClearsDedupe" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="1579688103" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.006414" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.RemappingIds_RefreshesCommandLookupAndClearsDedupe
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.RemappingIds_RefreshesCommandLookupAndClearsDedupe, ResultState: Passed, Duration: 0.006s
+]]></output>
+              </test-case>
+              <test-case id="1005" name="ScheduledCommand_WaitsWhilePresentationClockIsPaused" fullname="Rehear.Evc.Tests.AudienceAgentSmokeTests.ScheduledCommand_WaitsWhilePresentationClockIsPaused" methodname="ScheduledCommand_WaitsWhilePresentationClockIsPaused" classname="Rehear.Evc.Tests.AudienceAgentSmokeTests" runstate="Runnable" seed="2069090759" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:05Z" duration="0.012351" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.AudienceAgentSmokeTests.ScheduledCommand_WaitsWhilePresentationClockIsPaused
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.AudienceAgentSmokeTests.ScheduledCommand_WaitsWhilePresentationClockIsPaused, ResultState: Passed, Duration: 0.012s
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1011" name="P1LocalReplayTests" fullname="Rehear.Evc.Tests.P1LocalReplayTests" classname="Rehear.Evc.Tests.P1LocalReplayTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.742287" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1012" name="ServerCommandsAdvanceARealAudienceClipInThePresentationScene" fullname="Rehear.Evc.Tests.P1LocalReplayTests.ServerCommandsAdvanceARealAudienceClipInThePresentationScene" methodname="ServerCommandsAdvanceARealAudienceClipInThePresentationScene" classname="Rehear.Evc.Tests.P1LocalReplayTests" runstate="Runnable" seed="64896297" result="Passed" start-time="2026-12-03 08:49:05Z" end-time="2026-12-03 08:49:13Z" duration="7.737629" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P1LocalReplayTests.ServerCommandsAdvanceARealAudienceClipInThePresentationScene
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[AI 청중 연결] 등록된 청중 수: 10
+[대본] Firebase 대본이 없어 기본 대본을 사용합니다.
+[발표 타이머] 세션 시간이 없어 기본 1분을 사용합니다.
+[발표자료] Firebase 이미지가 없어 기본 발표자료를 사용합니다.
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[청중 전환] Aud_W_02_FK2_Business: AL_01.stable_attention, 요청 Infinitys, 블렌드 1.2s
+[EVC 청중 애니메이션 재생]
+Agent ID: audience_05
+Action ID: body.stable_attention
+Variation ID: AL_01.stable_attention
+[EVC 청중 액션 매핑 실패]
+Agent ID: audience_05
+Action ID: gaze_head.stable_attention
+Layer: GazeHead
+Blend Mode: override
+원인: unknown_action
+EVC command dropped request_id=32284984-2e1d-4845-8b51-8c7e1817eb70 agent=audience_05 layer=GazeHead reason=unknown_action
+[P1 EDITOR REPLAY PASS] request=32284984-2e1d-4845-8b51-8c7e1817eb70 sync_group=31e20185-80d7-415c-a0c3-916b3ff3147f agent=audience_05 clip=Scene first_weighted_frame=4081 clip_time_advance=0.0218 duplicate_observation_s=0.658
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P1LocalReplayTests.ServerCommandsAdvanceARealAudienceClipInThePresentationScene, ResultState: Passed, Duration: 7.738s
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

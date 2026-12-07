@@ -1,0 +1,184 @@
+{
+  "unity": "6000.3.9f1",
+  "playmode": "Passed",
+  "fixture_capture": true,
+  "reaction": {
+    "request_id": "559aa45b-b573-4cff-a576-7d4be5b1a286",
+    "sync_group": "154204e3-1c78-4f33-89f8-5a0c46cfd909",
+    "actor": "audience_02"
+  },
+  "seconds": {
+    "start_to_first_upload": 7.981,
+    "first_upload_to_play_call": 4.407,
+    "play_call_to_weighted_frame": 0.083,
+    "start_to_weighted_frame": 12.471
+  },
+  "unity_events": [
+    "[P1 flow] running clock=10.830",
+    "[P1 capture] index=1 clock=18.811",
+    "[P1 reaction] request_id=559aa45b-b573-4cff-a576-7d4be5b1a286 sync_group=154204e3-1c78-4f33-89f8-5a0c46cfd909 actor=audience_02 layer=Body clock=23.218",
+    "[P1 flow] weighted clip clock=23.301 play_call_clock=23.218 presentation_elapsed=12.387",
+    "[P1 flow] slide=1 clock=23.307",
+    "[P1 capture] index=2 clock=23.336",
+    "[P1 flow] first_question_ready clock=43.759 final_step=2",
+    "[P1 flow] followup_ready clock=63.152 changed_initial_second=True",
+    "[P1 flow] answers_saved clock=66.417",
+    "[P1 flow] feedback clock=77.340 score=60 generator=deterministic-v2+openai-insight"
+  ],
+  "server_events": [
+    {
+      "stage": "config",
+      "question_speech": "macOS say/Yuna",
+      "model": "gpt-6-luna",
+      "question_model": "gpt-6-luna"
+    },
+    {
+      "method": "POST",
+      "path": "/smart-start",
+      "status": 200,
+      "elapsed_ms": 9.96,
+      "session_id": "352c2e92-7235-48dc-9a45-8249ee816292",
+      "audiences": 6,
+      "stt": "deepgram",
+      "slide_count": 0
+    },
+    {
+      "method": "POST",
+      "path": "/update",
+      "status": 200,
+      "elapsed_ms": 4249.83,
+      "request_id": "299c1ba4-c7cc-4526-b3a4-b96ddd542e5c",
+      "step": 1,
+      "latest_speech": "안녕하세요. 오늘 회의 목표를 먼저 소개하겠습니다. 이어서 야간 버스의 위험 현황을 살펴보겠습니다.",
+      "no_op_reason": null
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/reactions",
+      "status": 200,
+      "elapsed_ms": 4.91,
+      "request_id": "559aa45b-b573-4cff-a576-7d4be5b1a286",
+      "sequence": 47,
+      "commands": [
+        {
+          "agent_id": "audience_02",
+          "sync_group": "154204e3-1c78-4f33-89f8-5a0c46cfd909",
+          "layer": "GazeHead",
+          "selected_variation_id": "CT_01.stable_comprehension"
+        },
+        {
+          "agent_id": "audience_02",
+          "sync_group": "154204e3-1c78-4f33-89f8-5a0c46cfd909",
+          "layer": "Body",
+          "selected_variation_id": "CT_01.stable_comprehension"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/update",
+      "status": 200,
+      "elapsed_ms": 3950.66,
+      "request_id": "e0b6d195-2600-4d3e-abd1-ab07013f473d",
+      "step": 2,
+      "latest_speech": "저희는 금요일과 토요일이 토요일 따로 조사했습니다. 금요일에 비해 주말에는 대기시간이 길었습니다.",
+      "no_op_reason": null
+    },
+    {
+      "method": "GET",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions",
+      "status": 404,
+      "elapsed_ms": 1.23,
+      "error": "questions_not_generated"
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions/generate",
+      "status": 200,
+      "elapsed_ms": 2655.39,
+      "questions": [
+        {
+          "question": "금요일과 주말의 대기시간은 각각 어떤 시간대와 정류장에서, 어떤 방식으로 측정하셨나요?",
+          "source_steps": [
+            2
+          ]
+        },
+        {
+          "question": "주말에 대기시간이 더 길었다는 결과가 야간 통학의 위험과 어떤 관련이 있는지, 이를 뒷받침하는 자료도 설명해 주실 수 있나요?",
+          "source_steps": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions/0/speech",
+      "status": 200,
+      "elapsed_ms": 1369.47
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions/0/answer",
+      "status": 200,
+      "elapsed_ms": 3678.61,
+      "transcript": "다음으로 설문 음답을 세우신으로 나눠 보겠습니다 운행감기어를 소리는 화면을 제안합니다",
+      "next_question": {
+        "id": "q2",
+        "order": 2,
+        "question": "주말 대기시간이 금요일보다 얼마나 길었으며, 그 차이가 일관되게 나타났다고 볼 근거는 무엇인가요?",
+        "intent": "대기시간 차이의 규모와 근거를 확인합니다.",
+        "source_steps": [
+          2
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions/1/speech",
+      "status": 200,
+      "elapsed_ms": 931.96
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/questions/1/answer",
+      "status": 200,
+      "elapsed_ms": 1235.45,
+      "transcript": "저자는 한 달 동안 진행했고 표본손은 100 명이었습니다. 질문을 받기 전에 핵심 내용을 다시 말씀드리겠습니다.",
+      "next_question": null
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/352c2e92-7235-48dc-9a45-8249ee816292/finish",
+      "status": 200,
+      "elapsed_ms": 9996.88,
+      "generation": {
+        "generated_at": "2026-12-03T08:47:59.576964Z",
+        "generator": "deterministic-v2+openai-insight",
+        "source_segment_count": 2,
+        "source_reaction_count": 1,
+        "transcript_word_count": 23,
+        "warnings": [
+          "gaze_coverage:0/2:valid_segments_only",
+          "slides_outline",
+          "current_slide",
+          "gaze_delivery_score",
+          "slide_context",
+          "slide_content"
+        ],
+        "stt_provider": "deepgram"
+      },
+      "qa_questions": [
+        "금요일과 주말의 대기시간은 각각 어떤 시간대와 정류장에서, 어떤 방식으로 측정하셨나요?",
+        "주말 대기시간이 금요일보다 얼마나 길었으며, 그 차이가 일관되게 나타났다고 볼 근거는 무엇인가요?"
+      ],
+      "score": 60,
+      "source_steps": []
+    },
+    {
+      "stage": "cleanup",
+      "sessions": 1
+    }
+  ]
+}

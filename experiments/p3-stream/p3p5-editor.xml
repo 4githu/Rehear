@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.0907824">
+  <test-suite type="TestSuite" id="1024" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.090782" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1017" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.085699" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="96202" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1018" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.084493" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1019" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.083406" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1020" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.082417" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1015" name="P3StreamPlayModeTests" fullname="Rehear.Evc.Tests.P3StreamPlayModeTests" classname="Rehear.Evc.Tests.P3StreamPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.081050" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1016" name="UnityStreamSendsFinalPacketAndSharesItWithCoaching" fullname="Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching" methodname="UnityStreamSendsFinalPacketAndSharesItWithCoaching" classname="Rehear.Evc.Tests.P3StreamPlayModeTests" runstate="Runnable" seed="858357140" result="Passed" start-time="2026-12-03 10:48:38Z" end-time="2026-12-03 10:48:38Z" duration="0.072247" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching
+[Rehear Stream] sealed final_step=1
+[P3 P5 VERIFIED] partial packet sealed, one final segment, four coaching criteria received.
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching, ResultState: Passed, Duration: 0.072s
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

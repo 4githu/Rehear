@@ -1,0 +1,8 @@
+{
+  "motion_frames": 168682,
+  "speech_start_sample": 10256,
+  "boundary_frames": 153435,
+  "sample_rate": 16000,
+  "motion_sha256": "8986f724cf1c9cb9f287664a397375d947fd9dec4f6cae6b2613b9785d2c546e",
+  "boundary_sha256": "11ab78fce4ca3824cd84a8737922ce8df8c04e438c6fd0ce2fda8515a82e8205"
+}

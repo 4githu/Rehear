@@ -80,7 +80,8 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 entry["transcript"] = transcript
 
         async with store.locked_session(session_id, token) as record:
-            total = len(record.generated_questions)
+            questions_at_answer = list(record.generated_questions)
+            total = len(questions_at_answer)
             history = [{"question_index": k, "question": v["question"], "answer": v["transcript"]}
                        for k, v in sorted(record.qa_answers.items()) if v["transcript"]]
             payload = {
@@ -93,17 +94,30 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 "next_audience": next_actor.model_dump() if next_actor else None,
                 "mode": "adaptive_next_question",
             }
+            use_prepared = record.audio_stream is not None and record.audio_stream.seal is not None
         next_question = None
         if index + 1 < total:
+            prepared = questions_at_answer[index + 1]
+            if use_prepared:
+                payload["prepared_next_question"] = prepared.model_dump()
+            unavailable = {" ".join(h["question"].lower().split()) for h in history}
+            if use_prepared:
+                unavailable |= {
+                    " ".join(question.question.lower().split())
+                    for question in questions_at_answer[index + 2:]
+                }
             if entry.get("pending_next_question"):
                 candidate = GeneratedQuestion.model_validate(entry["pending_next_question"])
             else:
-                generated = await generate_questions(payload, provider=provider)
-                candidate = generated.questions[0]
-            if " ".join(candidate.question.lower().split()) in {
-                " ".join(h["question"].lower().split()) for h in history
-            }:
-                raise QuestionGenerationProviderError("Next question repeats an answered question")
+                try:
+                    generated = await generate_questions(payload, provider=provider)
+                    candidate = generated.questions[0]
+                    if " ".join(candidate.question.lower().split()) in unavailable:
+                        raise QuestionGenerationProviderError("Next question repeats an answered or reserved question")
+                except QuestionGenerationProviderError:
+                    if not use_prepared or " ".join(prepared.question.lower().split()) in unavailable:
+                        raise
+                    candidate = prepared
             next_question = candidate.model_copy(update={"id": f"q{index + 2}", "order": index + 2})
             # Keep this candidate for a retry if the final DB commit fails.
             entry["pending_next_question"] = next_question.model_dump(mode="json")

@@ -1,0 +1,59 @@
+{
+  "abi": "arm64-v8a",
+  "native": {
+    "librehear_vad.so": {
+      "sha256": "1a44c13b392e279acbcd6b612f6d00172d0d3414b33c1a4fb08baf7edd824234",
+      "needed": [
+        "libonnxruntime.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "exported": [
+        "rehear_vad_create",
+        "rehear_vad_destroy",
+        "rehear_vad_reset",
+        "rehear_vad_score"
+      ]
+    },
+    "libonnxruntime.so": {
+      "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+      "needed": [
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc.so"
+      ]
+    }
+  },
+  "generated_gradle_project": {
+    "native": {
+      "librehear_vad.so": {
+        "sha256": "1a44c13b392e279acbcd6b612f6d00172d0d3414b33c1a4fb08baf7edd824234",
+        "needed": [
+          "libonnxruntime.so",
+          "libdl.so",
+          "libc.so"
+        ],
+        "exported": [
+          "rehear_vad_create",
+          "rehear_vad_destroy",
+          "rehear_vad_reset",
+          "rehear_vad_score"
+        ]
+      },
+      "libonnxruntime.so": {
+        "sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+        "needed": [
+          "libdl.so",
+          "liblog.so",
+          "libm.so",
+          "libc.so"
+        ]
+      }
+    },
+    "model_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+    "model_assets": [
+      "assets/bin/Data/c520aae1bc7094e8b8ca0deb887167f4"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "blocked",
+  "editor": "6000.3.9f1",
+  "platform": "macOS ARM64",
+  "attempted_ui": "Presentation start button",
+  "error": "macOS denied microphone permission",
+  "opened_stream": false,
+  "recorded_audio": false
+}

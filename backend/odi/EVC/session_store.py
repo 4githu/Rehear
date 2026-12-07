@@ -25,6 +25,7 @@ from .schema import (
 )
 from .config import EVC_MAX_SESSIONS, EVC_SESSION_TTL_S, EVC_MAX_PENDING_UPDATES
 from .playback_policy import TimingTrace
+from .stream_state import AudioStream
 from .state_engine import create_agent_rngs, initialize_audiences
 from .report_schema import (
     ReportFeedback,
@@ -73,6 +74,7 @@ class SessionRecord:
     last_access_monotonic: float
     step: int = 0
     pending_updates: int = 0
+    audio_stream: AudioStream | None = field(default=None, repr=False)
     timing_traces: OrderedDict[UUID, TimingTrace] = field(default_factory=OrderedDict)
     # Presentation evidence and reaction playback have separate clocks. The report
     # keeps the full analytical state, while the scheduler consumes each fact once
@@ -273,7 +275,14 @@ class SessionStore:
 
     def _remove_session_locked(self, session_id: UUID) -> None:
         record = self._sessions.pop(session_id, None)
-        if record is None or not record.slide_file_path:
+        if record is None:
+            return
+        if record.audio_stream:
+            if record.audio_stream.live_window:
+                record.audio_stream.live_window.abandon()
+            if record.audio_stream.staged_task:
+                record.audio_stream.staged_task.cancel()
+        if not record.slide_file_path:
             return
         path = Path(record.slide_file_path)
         try:

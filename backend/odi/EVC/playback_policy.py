@@ -70,6 +70,8 @@ class TimingTrace:
     observed_poll_clock_s: float | None = None
     evidence_age_s: float | None = None
     unity_clock_s: None = None
+    handler_entered_monotonic: float | None = None
+    audience_finished_monotonic: float | None = None
 
     @property
     def processing_s(self):
@@ -84,7 +86,26 @@ class TimingTrace:
         return self.evaluation_finished_monotonic - self.stt_finished_monotonic
 
     def metadata(self):
-        return {**asdict(self), "processing_s": self.processing_s, "stt_s": self.stt_s,
-                "evaluation_s": self.evaluation_s,
-                "lock_wait_s": self.lock_acquired_monotonic - self.received_monotonic,
-                "response_is_wire_send_time": False}
+        handler_setup_s = (
+            self.received_monotonic - self.handler_entered_monotonic
+            if self.handler_entered_monotonic is not None else None
+        )
+        audience_s = (
+            self.audience_finished_monotonic - self.evaluation_finished_monotonic
+            if self.audience_finished_monotonic is not None else None
+        )
+        response_and_commit_s = self.commit_finished_monotonic - (
+            self.audience_finished_monotonic
+            if self.audience_finished_monotonic is not None else self.evaluation_finished_monotonic
+        )
+        return {
+            **asdict(self),
+            "handler_setup_s": handler_setup_s,
+            "processing_s": self.processing_s,
+            "stt_s": self.stt_s,
+            "evaluation_s": self.evaluation_s,
+            "lock_wait_s": self.lock_acquired_monotonic - self.received_monotonic,
+            "audience_s": audience_s,
+            "response_and_commit_s": response_and_commit_s,
+            "response_is_wire_send_time": False,
+        }

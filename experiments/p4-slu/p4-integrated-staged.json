@@ -1,0 +1,409 @@
+{
+  "window_packets": 32,
+  "staged": true,
+  "cases": [
+    {
+      "case_id": "inconsistent-number",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 7.802819208006258,
+          "scheduled_s": 7.802819208006258,
+          "valid_until_s": 8.45,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Body",
+          "steps": [
+            31
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 7.802819208006258,
+          "scheduled_s": 7.802819208006258,
+          "valid_until_s": 8.45,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Face",
+          "steps": [
+            31
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 0.001
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 2.5484
+        }
+      ],
+      "reaction_responses": [
+        {
+          "session_id": "0ca9c358-a724-45ce-8de4-3198094afe59",
+          "request_id": "4cf3ec36-1d41-42c1-afe0-b420039e0d17",
+          "sequence": 31,
+          "audiences": [
+            {
+              "agent_id": "audience_01",
+              "previous_state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "sensitivity": {
+                "E": 1.0,
+                "V": 1.0,
+                "C": 1.145138188132973
+              },
+              "state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "dominant_axis": "C",
+              "direction": "negative",
+              "core_behavior": {
+                "behavior_id": "CT_05",
+                "variation_id": "CT_05.head_tilt_recheck",
+                "probability": 1.0
+              },
+              "action_overlay": null,
+              "no_op_reason": null
+            }
+          ],
+          "commands": [
+            {
+              "agent_id": "audience_01",
+              "start_time": 7.802819208006258,
+              "layer": "Body",
+              "action_id": "body.head_tilt_recheck",
+              "duration": 1.5,
+              "sync_group": "1be13e91-1491-4c4f-8a42-abf6c01a0c88",
+              "selected_behavior_id": "CT_05",
+              "selected_variation_id": "CT_05.head_tilt_recheck",
+              "priority": 50,
+              "blend_mode": "override",
+              "intensity": 1.0,
+              "valid_until_s": 8.45
+            },
+            {
+              "agent_id": "audience_01",
+              "start_time": 7.802819208006258,
+              "layer": "Face",
+              "action_id": "face.head_tilt_recheck",
+              "duration": 1.5,
+              "sync_group": "1be13e91-1491-4c4f-8a42-abf6c01a0c88",
+              "selected_behavior_id": "CT_05",
+              "selected_variation_id": "CT_05.head_tilt_recheck",
+              "priority": 50,
+              "blend_mode": "additive",
+              "intensity": 1.0,
+              "valid_until_s": 8.45
+            }
+          ],
+          "source_steps": []
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          0.7122
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "unclear-term",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 7.237616999988677,
+          "scheduled_s": 7.237616999988677,
+          "valid_until_s": 8.3199997,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Body",
+          "steps": [
+            29
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 7.237616999988677,
+          "scheduled_s": 7.237616999988677,
+          "valid_until_s": 8.3199997,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Face",
+          "steps": [
+            29
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 0.0003
+        },
+        {
+          "last_seq": 36,
+          "elapsed_s": 3.7069
+        }
+      ],
+      "reaction_responses": [
+        {
+          "session_id": "9c18c574-1f8f-4171-b35b-62f08c591b23",
+          "request_id": "bb300042-2dc0-4961-9051-ba6d337cb017",
+          "sequence": 29,
+          "audiences": [
+            {
+              "agent_id": "audience_01",
+              "previous_state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "sensitivity": {
+                "E": 1.0,
+                "V": 1.0,
+                "C": 1.145138188132973
+              },
+              "state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "dominant_axis": "C",
+              "direction": "negative",
+              "core_behavior": {
+                "behavior_id": "CT_05",
+                "variation_id": "CT_05.head_tilt_recheck",
+                "probability": 1.0
+              },
+              "action_overlay": null,
+              "no_op_reason": null
+            }
+          ],
+          "commands": [
+            {
+              "agent_id": "audience_01",
+              "start_time": 7.237616999988677,
+              "layer": "Body",
+              "action_id": "body.head_tilt_recheck",
+              "duration": 1.5,
+              "sync_group": "955ea7ec-773d-4540-95cd-42df37c6133f",
+              "selected_behavior_id": "CT_05",
+              "selected_variation_id": "CT_05.head_tilt_recheck",
+              "priority": 50,
+              "blend_mode": "override",
+              "intensity": 1.0,
+              "valid_until_s": 8.3199997
+            },
+            {
+              "agent_id": "audience_01",
+              "start_time": 7.237616999988677,
+              "layer": "Face",
+              "action_id": "face.head_tilt_recheck",
+              "duration": 1.5,
+              "sync_group": "955ea7ec-773d-4540-95cd-42df37c6133f",
+              "selected_behavior_id": "CT_05",
+              "selected_variation_id": "CT_05.head_tilt_recheck",
+              "priority": 50,
+              "blend_mode": "additive",
+              "intensity": 1.0,
+              "valid_until_s": 8.3199997
+            }
+          ],
+          "source_steps": []
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          0.019
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "delayed-conclusion",
+      "final_step": 2,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 0.0007
+        },
+        {
+          "last_seq": 57,
+          "elapsed_s": 0.0003
+        }
+      ],
+      "reaction_responses": [],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "emphasis",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 8.439341542002513,
+          "scheduled_s": 8.439341542002513,
+          "valid_until_s": 8.93,
+          "actor": "audience_01",
+          "behavior": "EM_01",
+          "variation": "EM_01.approving_smile",
+          "layer": "Face",
+          "steps": [
+            34
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 8.439341542002513,
+          "scheduled_s": 8.439341542002513,
+          "valid_until_s": 8.93,
+          "actor": "audience_01",
+          "behavior": "EM_01",
+          "variation": "EM_01.approving_smile",
+          "layer": "GazeHead",
+          "steps": [
+            34
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 0.0005
+        },
+        {
+          "last_seq": 37,
+          "elapsed_s": 1.2708
+        }
+      ],
+      "reaction_responses": [
+        {
+          "session_id": "b7b5db5a-9a86-4d64-9d6f-da0c07eba5ae",
+          "request_id": "757b9aa5-99e5-4ca8-b09f-43a6080b0f44",
+          "sequence": 34,
+          "audiences": [
+            {
+              "agent_id": "audience_01",
+              "previous_state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "sensitivity": {
+                "E": 1.0,
+                "V": 1.0,
+                "C": 1.0
+              },
+              "state": {
+                "E": 0.20459584826597088,
+                "V": 0.0,
+                "C": -0.3628454703324324
+              },
+              "dominant_axis": "V",
+              "direction": "positive",
+              "core_behavior": {
+                "behavior_id": "EM_01",
+                "variation_id": "EM_01.approving_smile",
+                "probability": 1.0
+              },
+              "action_overlay": null,
+              "no_op_reason": null
+            }
+          ],
+          "commands": [
+            {
+              "agent_id": "audience_01",
+              "start_time": 8.439341542002513,
+              "layer": "Face",
+              "action_id": "face.approving_smile",
+              "duration": 1.5,
+              "sync_group": "9928ccde-88d1-4296-a596-2f82e53a2399",
+              "selected_behavior_id": "EM_01",
+              "selected_variation_id": "EM_01.approving_smile",
+              "priority": 50,
+              "blend_mode": "additive",
+              "intensity": 1.0,
+              "valid_until_s": 8.93
+            },
+            {
+              "agent_id": "audience_01",
+              "start_time": 8.439341542002513,
+              "layer": "GazeHead",
+              "action_id": "gaze_head.approving_smile",
+              "duration": 1.5,
+              "sync_group": "9928ccde-88d1-4296-a596-2f82e53a2399",
+              "selected_behavior_id": "EM_01",
+              "selected_variation_id": "EM_01.approving_smile",
+              "priority": 50,
+              "blend_mode": "override",
+              "intensity": 1.0,
+              "valid_until_s": 8.93
+            }
+          ],
+          "source_steps": []
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          0.889
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "ordinary-listening",
+      "final_step": 1,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 0.0015
+        },
+        {
+          "last_seq": 33,
+          "elapsed_s": 1.6327
+        }
+      ],
+      "reaction_responses": [],
+      "score": {
+        "counts": {
+          "missed": 0
+        },
+        "in_window_delays_s": [],
+        "targets": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "case": "different_published_estimates",
+    "expected": "conflicting",
+    "elapsed_ms": 11125,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "The 26 December 2004 Sumatra earthquake measured magnitude 9.3.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "refuted",
+      "sources": [
+        {
+          "url": "https://science.nasa.gov/earth/earth-observatory/earthquake-spawns-tsunamis-5120/",
+          "title": "Earthquake Spawns Tsunamis",
+          "excerpt": "the Earth shook as a 9.0 magnitude earthquake sent its vibrations out into the ocean.",
+          "stance": "refutes",
+          "retrieved_on": "2026-12-04",
+          "published_on": "2004-12-28"
+        },
+        {
+          "url": "https://science.nasa.gov/earth/earth-observatory/tsunami-strikes-sri-lanka-5125/",
+          "title": "Tsunami Strikes Sri Lanka",
+          "excerpt": "tsunamis swept across the Indian Ocean, spawned by a magnitude 9.0 earthquake off the coast of Sumatra.",
+          "stance": "refutes",
+          "retrieved_on": "2026-12-04",
+          "published_on": "2004-12-30"
+        }
+      ],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 8908,
+          "input_tokens_details": {
+            "cache_write_tokens": 4627,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 4627
+            },
+            "cached_tokens": 0
+          },
+          "output_tokens": 338,
+          "output_tokens_details": {
+            "reasoning_tokens": 257
+          },
+          "total_tokens": 9246
+        },
+        "search_calls": 1
+      },
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 13050,
+          "input_tokens_details": {
+            "cache_write_tokens": 4632,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 4632
+            },
+            "cached_tokens": 0
+          },
+          "output_tokens": 500,
+          "output_tokens_details": {
+            "reasoning_tokens": 350
+          },
+          "total_tokens": 13550
+        },
+        "search_calls": 2
+      }
+    ],
+    "coaching_report_unchanged": true,
+    "search_mode": "live"
+  }
+]

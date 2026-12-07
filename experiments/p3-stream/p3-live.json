@@ -1,0 +1,58 @@
+{
+  "source": "P2 Korean fixtures",
+  "paced_realtime": false,
+  "rows": [
+    {
+      "case": "evaluation-clean-0.wav",
+      "reference_characters": 42,
+      "audio_ms": 10543,
+      "prerecorded": {
+        "provider_roundtrip_ms": 1629,
+        "character_errors": 5
+      },
+      "live": {
+        "provider_roundtrip_ms": 9055,
+        "character_errors": 1
+      }
+    },
+    {
+      "case": "evaluation-clean-1.wav",
+      "reference_characters": 41,
+      "audio_ms": 10379,
+      "live": {
+        "provider_roundtrip_ms": 8813,
+        "character_errors": 6
+      },
+      "prerecorded": {
+        "provider_roundtrip_ms": 1281,
+        "character_errors": 5
+      }
+    },
+    {
+      "case": "evaluation-clean-2.wav",
+      "reference_characters": 37,
+      "audio_ms": 10022,
+      "prerecorded": {
+        "provider_roundtrip_ms": 1582,
+        "character_errors": 11
+      },
+      "live": {
+        "provider_roundtrip_ms": 8897,
+        "character_errors": 13
+      }
+    },
+    {
+      "case": "evaluation-clean-3.wav",
+      "reference_characters": 44,
+      "audio_ms": 12302,
+      "live": {
+        "provider_roundtrip_ms": 10256,
+        "character_errors": 4
+      },
+      "prerecorded": {
+        "provider_roundtrip_ms": 1366,
+        "character_errors": 7
+      }
+    }
+  ]
+}

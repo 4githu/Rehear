@@ -1,0 +1,15 @@
+{
+  "editor": "6000.3.9f1",
+  "mode": "offscreen PlayMode with synthetic providers and actual Unity HTTP client",
+  "test": "CoachingWaitsAndRestoresWithAnExplicitSourceApproval",
+  "passed": 1,
+  "failed": 0,
+  "duration_s": 1.606103,
+  "ordinary_timeout_s": 1,
+  "observed_pending_after_s": 1.5,
+  "opt_in_finish_timeout_floor_s": 65,
+  "outcome": "Report waited, restored with a gap, and the approved claim returned two HTTPS sources.",
+  "search_calls_before_approval": 0,
+  "search_calls_after_approval": 1,
+  "returned_https_source_count": 2
+}

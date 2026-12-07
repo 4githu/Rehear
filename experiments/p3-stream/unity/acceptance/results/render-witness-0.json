@@ -1,0 +1,12 @@
+{
+  "mode": "off",
+  "actor": "audience_04",
+  "before_index": 112,
+  "after_index": 116,
+  "before_ms": 7031.85,
+  "after_ms": 7306.65,
+  "cmd_ms": 7079.42,
+  "observed_threshold_ms": 7239.04,
+  "changed_gray_pixels": 225,
+  "roi_pixels": 2304
+}

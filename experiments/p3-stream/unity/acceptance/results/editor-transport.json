@@ -1,0 +1,42 @@
+{
+  "playmode_passed": 3,
+  "fault_cases": {
+    "skip": {
+      "session": "9d0647b5-deb0-4458-bf4b-deba5aba8e0f",
+      "reconnects": 2,
+      "retransmitted_audio_sequence": 0,
+      "retransmitted_commit_sequence": 11,
+      "final_samples": 153435,
+      "final_packet_samples": 1883,
+      "final_step": 4,
+      "questions": 0,
+      "http": {
+        "/generate": [],
+        "/speech": [],
+        "/finish": [
+          200
+        ]
+      }
+    },
+    "speech": {
+      "session": "b5854e7f-57dc-4606-ba7d-0a92c47401b7",
+      "reconnects": 2,
+      "retransmitted_audio_sequence": 0,
+      "retransmitted_commit_sequence": 11,
+      "final_samples": 153435,
+      "final_packet_samples": 1883,
+      "final_step": 4,
+      "questions": 1,
+      "http": {
+        "/generate": [
+          200
+        ],
+        "/speech": [
+          503,
+          503
+        ],
+        "/finish": []
+      }
+    }
+  }
+}

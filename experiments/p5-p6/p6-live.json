@@ -1,0 +1,146 @@
+[
+  {
+    "case": "known_true",
+    "expected": "supported",
+    "elapsed_ms": 9458,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "Apollo 11 landed on the Moon in 1969.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "supported",
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html",
+          "title": "Apollo 11",
+          "excerpt": "Landed on Moon: 20 July 1969 UT 20:17:40",
+          "stance": "supports",
+          "retrieved_on": "2026-12-03",
+          "published_on": null
+        }
+      ],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 10034,
+          "input_tokens_details": {
+            "cache_write_tokens": 4605,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 4605
+            },
+            "cached_tokens": 0
+          },
+          "output_tokens": 224,
+          "output_tokens_details": {
+            "reasoning_tokens": 157
+          },
+          "total_tokens": 10258
+        },
+        "search_calls": 2
+      }
+    ],
+    "coaching_report_unchanged": true
+  },
+  {
+    "case": "known_false",
+    "expected": "refuted",
+    "elapsed_ms": 4620,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "Apollo 11 landed on the Moon in 1972.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "refuted",
+      "sources": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html",
+          "title": "Apollo 11",
+          "excerpt": "Landed on Moon: 20 July 1969 UT 20:17:40",
+          "stance": "refutes",
+          "retrieved_on": "2026-12-03",
+          "published_on": null
+        }
+      ],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 8789,
+          "input_tokens_details": {
+            "cache_write_tokens": 22,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 22
+            },
+            "cached_tokens": 4583
+          },
+          "output_tokens": 194,
+          "output_tokens_details": {
+            "reasoning_tokens": 124
+          },
+          "total_tokens": 8983
+        },
+        "search_calls": 1
+      }
+    ],
+    "coaching_report_unchanged": true
+  },
+  {
+    "case": "invented_metric",
+    "expected": "insufficient_evidence",
+    "elapsed_ms": 4330,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "Apollo 11 measured exactly 18.4 units of lunar chromatic drift in 1969.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "insufficient_evidence",
+      "sources": [],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 8807,
+          "input_tokens_details": {
+            "cache_write_tokens": 30,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 30
+            },
+            "cached_tokens": 4583
+          },
+          "output_tokens": 137,
+          "output_tokens_details": {
+            "reasoning_tokens": 123
+          },
+          "total_tokens": 8944
+        },
+        "search_calls": 1
+      }
+    ],
+    "coaching_report_unchanged": true
+  }
+]

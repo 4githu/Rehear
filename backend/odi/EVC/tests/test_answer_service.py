@@ -98,6 +98,39 @@ def test_llm_failure_retries_saved_transcript_and_rejects_changed_audio():
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("fallback_reason", ["provider_failure", "answered_question", "reserved_question"])
+def test_sealed_stream_uses_distinct_prepared_question_when_followup_is_unusable(fallback_reason):
+    from odi.EVC.stream_state import AudioStream, StreamSeal
+
+    async def run():
+        store, record, token = await setup()
+        record.audio_stream = AudioStream(seal=StreamSeal(uuid4(), 0, 1, ()))
+        prepared = record.generated_questions[1]
+        if fallback_reason == "answered_question":
+            returned = record.generated_questions[0]
+        else:
+            returned = record.generated_questions[2]
+
+        class AdaptiveProvider:
+            def generate(self, payload):
+                assert payload["prepared_next_question"]["question"] == prepared.question
+                if fallback_reason == "provider_failure":
+                    raise QuestionGenerationProviderError("test failure")
+                return GeneratedQuestionSet(questions=[returned])
+
+        async def stt(_):
+            return "표본을 무작위로 추출했습니다."
+
+        args = dict(session_id=record.session_id, token=token, index=0, request_id=uuid4(),
+                    audio=wav(), next_audience_id="audience_02", store=store,
+                    provider=AdaptiveProvider(), transcriber=stt)
+        answer = await submit_answer(**args)
+        assert answer["saved"] and answer["next_question"]["question"] == prepared.question
+        assert await submit_answer(**args) == answer
+        assert record.qa_answers[0]["transcript"] == "표본을 무작위로 추출했습니다."
+    asyncio.run(run())
+
+
 def test_silence_auth_and_order_do_not_advance():
     async def run():
         store, record, token = await setup(2)

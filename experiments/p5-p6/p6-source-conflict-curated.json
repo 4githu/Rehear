@@ -1,0 +1,39 @@
+[
+  {
+    "case": "different_published_estimates",
+    "expected": "conflicting",
+    "elapsed_ms": 3439,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "The 26 December 2004 Sumatra earthquake measured magnitude 9.3.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "conflicting",
+      "sources": [
+        {
+          "url": "https://sdgs.un.org/partnerships/indian-tsunami-early-warning-system-itews",
+          "title": "The Indian Tsunami Early Warning System",
+          "excerpt": "The great Sumatra earthquake (Mw 9.3) of 26th December, 2004",
+          "stance": "supports",
+          "retrieved_on": "2026-12-03",
+          "published_on": null
+        },
+        {
+          "url": "https://science.nasa.gov/photojournal/breaking-tsunami-waves-along-indias-eastern-coast/",
+          "title": "Breaking Tsunami Waves along India's Eastern Coast",
+          "excerpt": "a magnitude 9.0 earthquake occurred off the west coast of Sumatra, Indonesia",
+          "stance": "refutes",
+          "retrieved_on": "2026-12-03",
+          "published_on": "2005-01-12"
+        }
+      ],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [],
+    "coaching_report_unchanged": true,
+    "search_mode": "curated"
+  }
+]

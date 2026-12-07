@@ -1,0 +1,6 @@
+{
+  "test": "CoachingWaitsAndRestoresWithAnExplicitSourceApproval",
+  "result": "Failed",
+  "assertion": "Coaching must outlast the ordinary request timeout.\n  Expected: False\n  But was:  True",
+  "n": 1
+}

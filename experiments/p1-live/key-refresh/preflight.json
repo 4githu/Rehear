@@ -1,0 +1,369 @@
+{
+  "configuration": {
+    "stt": "deepgram/nova-3",
+    "evaluation_and_report": "gpt-6-luna",
+    "reasoning": "none",
+    "question_and_follow_up": "gpt-6-luna"
+  },
+  "runs": [
+    {
+      "session": 1,
+      "success": true,
+      "report_with_openai_insight": false,
+      "presentation_audio_s": 20.9213125,
+      "answer_audio_s": 22.324312499999998,
+      "commands": 4
+    }
+  ],
+  "rows": [
+    {
+      "session": 1,
+      "stage": "start",
+      "http_status": 200,
+      "elapsed_ms": 12.273,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 5424.445,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1535",
+          "usage": {
+            "prompt_tokens": 757,
+            "completion_tokens": 124,
+            "total_tokens": 881,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-0.wav",
+      "audio_seconds": 10.542625,
+      "transcript_chars": 55,
+      "stt_ms": 1857.0631250040606,
+      "evaluation_ms": 3564.4820000015898
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 4.146,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 4023.666,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1735",
+          "usage": {
+            "prompt_tokens": 781,
+            "completion_tokens": 154,
+            "total_tokens": 935,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-1.wav",
+      "audio_seconds": 10.3786875,
+      "transcript_chars": 54,
+      "stt_ms": 1554.3588330037892,
+      "evaluation_ms": 2466.722083001514
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 5.468,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "questions",
+      "http_status": 200,
+      "elapsed_ms": 3554.497,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "2815",
+          "usage": {
+            "prompt_tokens": 1328,
+            "completion_tokens": 237,
+            "total_tokens": 1565,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1325,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 107,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "grounded_source_steps": [
+        [
+          2
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "session": 1,
+      "stage": "questions_read",
+      "http_status": 200,
+      "elapsed_ms": 0.88,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "answer_next",
+      "http_status": 200,
+      "elapsed_ms": 3989.285,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1918",
+          "usage": {
+            "prompt_tokens": 869,
+            "completion_tokens": 157,
+            "total_tokens": 1026,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 78,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "answer_audio_seconds": 10.02225
+    },
+    {
+      "session": 1,
+      "stage": "answer_final",
+      "http_status": 200,
+      "elapsed_ms": 1371.856,
+      "openai": [],
+      "answer_audio_seconds": 12.3020625
+    },
+    {
+      "session": 1,
+      "stage": "report",
+      "http_status": 200,
+      "elapsed_ms": 19331.216,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "9018",
+          "usage": {
+            "prompt_tokens": 1844,
+            "completion_tokens": 1352,
+            "total_tokens": 3196,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1841,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        },
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "9186",
+          "usage": {
+            "prompt_tokens": 1844,
+            "completion_tokens": 1486,
+            "total_tokens": 3330,
+            "prompt_tokens_details": {
+              "cached_tokens": 1841,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "generator": "deterministic-v2",
+      "narrative_fallback": true,
+      "insight_errors": [
+        {
+          "stage": "evidence_references",
+          "type": "invalid_evidence_reference"
+        },
+        {
+          "stage": "evidence_references",
+          "type": "invalid_evidence_reference"
+        }
+      ],
+      "report_version": "presentation-report-v2"
+    },
+    {
+      "session": 1,
+      "stage": "report_read",
+      "http_status": 200,
+      "elapsed_ms": 0.914,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "report_retry",
+      "http_status": 200,
+      "elapsed_ms": 0.652,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "delete",
+      "http_status": 204,
+      "elapsed_ms": 0.891,
+      "openai": []
+    }
+  ],
+  "summary": {
+    "start": {
+      "n": 1,
+      "p50_ms": 12.273,
+      "p95_ms": 12.273,
+      "min_ms": 12.273,
+      "max_ms": 12.273
+    },
+    "update": {
+      "n": 2,
+      "p50_ms": 4724.056,
+      "p95_ms": 5424.445,
+      "min_ms": 4023.666,
+      "max_ms": 5424.445
+    },
+    "stt_ms": {
+      "n": 2,
+      "p50_ms": 1705.711,
+      "p95_ms": 1857.063,
+      "min_ms": 1554.3588330037892,
+      "max_ms": 1857.0631250040606
+    },
+    "evaluation_ms": {
+      "n": 2,
+      "p50_ms": 3015.602,
+      "p95_ms": 3564.482,
+      "min_ms": 2466.722083001514,
+      "max_ms": 3564.4820000015898
+    },
+    "reactions": {
+      "n": 2,
+      "p50_ms": 4.807,
+      "p95_ms": 5.468,
+      "min_ms": 4.146,
+      "max_ms": 5.468
+    },
+    "questions": {
+      "n": 1,
+      "p50_ms": 3554.497,
+      "p95_ms": 3554.497,
+      "min_ms": 3554.497,
+      "max_ms": 3554.497
+    },
+    "questions_read": {
+      "n": 1,
+      "p50_ms": 0.88,
+      "p95_ms": 0.88,
+      "min_ms": 0.88,
+      "max_ms": 0.88
+    },
+    "answer_next": {
+      "n": 1,
+      "p50_ms": 3989.285,
+      "p95_ms": 3989.285,
+      "min_ms": 3989.285,
+      "max_ms": 3989.285
+    },
+    "answer_final": {
+      "n": 1,
+      "p50_ms": 1371.856,
+      "p95_ms": 1371.856,
+      "min_ms": 1371.856,
+      "max_ms": 1371.856
+    },
+    "report": {
+      "n": 1,
+      "p50_ms": 19331.216,
+      "p95_ms": 19331.216,
+      "min_ms": 19331.216,
+      "max_ms": 19331.216
+    },
+    "report_read": {
+      "n": 1,
+      "p50_ms": 0.914,
+      "p95_ms": 0.914,
+      "min_ms": 0.914,
+      "max_ms": 0.914
+    },
+    "report_retry": {
+      "n": 1,
+      "p50_ms": 0.652,
+      "p95_ms": 0.652,
+      "min_ms": 0.652,
+      "max_ms": 0.652
+    }
+  }
+}

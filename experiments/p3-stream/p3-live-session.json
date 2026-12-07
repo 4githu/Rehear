@@ -1,0 +1,99 @@
+{
+  "fixtures": [
+    "evaluation-clean-0.wav",
+    "evaluation-clean-1.wav",
+    "evaluation-clean-2.wav",
+    "evaluation-clean-3.wav"
+  ],
+  "frames": 169,
+  "audio_samples": 691930,
+  "final_step": 13,
+  "missing": [],
+  "windows": [
+    {
+      "last_seq": 11,
+      "final_step": 1,
+      "ack_to_committed_ms": 2656
+    },
+    {
+      "last_seq": 23,
+      "final_step": 2,
+      "ack_to_committed_ms": 2348
+    },
+    {
+      "last_seq": 35,
+      "final_step": 3,
+      "ack_to_committed_ms": 2144
+    },
+    {
+      "last_seq": 47,
+      "final_step": 4,
+      "ack_to_committed_ms": 2158
+    },
+    {
+      "last_seq": 59,
+      "final_step": 5,
+      "ack_to_committed_ms": 1995
+    },
+    {
+      "last_seq": 71,
+      "final_step": 6,
+      "ack_to_committed_ms": 2233
+    },
+    {
+      "last_seq": 83,
+      "final_step": 7,
+      "ack_to_committed_ms": 2317
+    },
+    {
+      "last_seq": 95,
+      "final_step": 7,
+      "ack_to_committed_ms": 364
+    },
+    {
+      "last_seq": 107,
+      "final_step": 8,
+      "ack_to_committed_ms": 2384
+    },
+    {
+      "last_seq": 119,
+      "final_step": 9,
+      "ack_to_committed_ms": 2251
+    },
+    {
+      "last_seq": 131,
+      "final_step": 10,
+      "ack_to_committed_ms": 2090
+    },
+    {
+      "last_seq": 143,
+      "final_step": 11,
+      "ack_to_committed_ms": 2785
+    },
+    {
+      "last_seq": 155,
+      "final_step": 12,
+      "ack_to_committed_ms": 2316
+    },
+    {
+      "last_seq": 167,
+      "final_step": 13,
+      "ack_to_committed_ms": 2250
+    },
+    {
+      "last_seq": 168,
+      "final_step": 13,
+      "ack_to_committed_ms": 1119
+    }
+  ],
+  "question_ms": 4192,
+  "report_ms": 18872,
+  "question_sources": [
+    [
+      6,
+      7,
+      11
+    ]
+  ],
+  "coaching_status": "ready"
+}

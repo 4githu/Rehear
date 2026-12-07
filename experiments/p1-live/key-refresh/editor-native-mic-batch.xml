@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.0461249">
+  <test-suite type="TestSuite" id="1023" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.046125" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1016" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.040534" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="75418" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1017" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.037969" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1018" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.036883" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1019" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.035846" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1011" name="P1LiveSceneTests" fullname="Rehear.Evc.Tests.P1LiveSceneTests" classname="Rehear.Evc.Tests.P1LiveSceneTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.034157" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1013" name="NativeMicrophone" fullname="Rehear.Evc.Tests.P1LiveSceneTests.NativeMicrophone" methodname="NativeMicrophone" classname="Rehear.Evc.Tests.P1LiveSceneTests" runstate="Runnable" seed="1367856238" result="Failed" start-time="2026-12-03 08:48:28Z" end-time="2026-12-03 08:48:34Z" duration="6.024021" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Could not start the native microphone.
+  Expected: True
+  But was:  False
+]]></message>
+                  <stack-trace><![CDATA[at Rehear.Evc.Tests.P1LiveSceneTests+<NativeMicrophone>d__3.MoveNext () [0x001e3] in /private/tmp/rehear-unity-p1.UPk1uG/editor-project/Assets/Tests/PlayMode/P1LiveSceneTests.cs:162
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P1LiveSceneTests.NativeMicrophone
+[P1 mic] enumerated_devices=2
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[AI 청중 연결] 등록된 청중 수: 10
+[대본] Firebase 대본이 없어 기본 대본을 사용합니다.
+[발표 타이머] 세션 시간이 없어 기본 1분을 사용합니다.
+[발표자료] Firebase 이미지가 없어 기본 발표자료를 사용합니다.
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P1LiveSceneTests.NativeMicrophone, ResultState: Failed, Duration: 6.024s, Message:   Could not start the native microphone.
+  Expected: True
+  But was:  False
+
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -8,6 +8,7 @@ from .question_generation import QuestionGenerationProvider, generate_questions
 from .schema import QuestionGenerationResponse, QuestionListResponse
 from .session_store import SessionStore, session_store
 from .qa_persistence import persist_qa_state
+from .stream_state import require_sealed_audio
 
 
 class QuestionGenerationError(RuntimeError):
@@ -37,6 +38,7 @@ async def generate_session_questions(
     min_transcript_chars: int = EVC_MIN_TRANSCRIPT_CHARS,
 ) -> QuestionGenerationResponse:
     async with store.locked_session(session_id, token) as record:
+        require_sealed_audio(record)
         cached = record.question_response_cache.get(request_id)
         if cached is not None:
             return cached

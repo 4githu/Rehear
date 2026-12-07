@@ -1,0 +1,12 @@
+{
+  "mode": "play",
+  "actor": "audience_01",
+  "before_index": 10,
+  "after_index": 14,
+  "before_ms": 51.62,
+  "after_ms": 333.5,
+  "cmd_ms": 106.08,
+  "observed_threshold_ms": 318.75,
+  "changed_gray_pixels": 29,
+  "roi_pixels": 2304
+}

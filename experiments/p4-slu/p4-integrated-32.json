@@ -1,0 +1,205 @@
+{
+  "window_packets": 32,
+  "cases": [
+    {
+      "case_id": "inconsistent-number",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 8.202425041000243,
+          "scheduled_s": 8.202425041000243,
+          "valid_until_s": 8.45,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Body",
+          "steps": [
+            33
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 8.202425041000243,
+          "scheduled_s": 8.202425041000243,
+          "valid_until_s": 8.45,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Face",
+          "steps": [
+            33
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 2.9247
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 1.6189
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          1.1118
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "unclear-term",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 7.477317791996756,
+          "scheduled_s": 7.477317791996756,
+          "valid_until_s": 8.3199997,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Body",
+          "steps": [
+            30
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 7.477317791996756,
+          "scheduled_s": 7.477317791996756,
+          "valid_until_s": 8.3199997,
+          "actor": "audience_01",
+          "behavior": "CT_05",
+          "variation": "CT_05.head_tilt_recheck",
+          "layer": "Face",
+          "steps": [
+            30
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 2.5774
+        },
+        {
+          "last_seq": 36,
+          "elapsed_s": 2.6612
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          0.2587
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "delayed-conclusion",
+      "final_step": 2,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 2.7267
+        },
+        {
+          "last_seq": 57,
+          "elapsed_s": 4.5811
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "emphasis",
+      "final_step": 1,
+      "commands": [
+        {
+          "at_s": 8.376945749999141,
+          "scheduled_s": 8.376945749999141,
+          "valid_until_s": 8.93,
+          "actor": "audience_01",
+          "behavior": "EM_01",
+          "variation": "EM_01.approving_smile",
+          "layer": "Face",
+          "steps": [
+            33
+          ],
+          "expired_on_receive": false
+        },
+        {
+          "at_s": 8.376945749999141,
+          "scheduled_s": 8.376945749999141,
+          "valid_until_s": 8.93,
+          "actor": "audience_01",
+          "behavior": "EM_01",
+          "variation": "EM_01.approving_smile",
+          "layer": "GazeHead",
+          "steps": [
+            33
+          ],
+          "expired_on_receive": false
+        }
+      ],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 4.005
+        },
+        {
+          "last_seq": 37,
+          "elapsed_s": 1.6743
+        }
+      ],
+      "score": {
+        "counts": {
+          "in_window": 1,
+          "missed": 0
+        },
+        "in_window_delays_s": [
+          0.8266
+        ],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "ordinary-listening",
+      "final_step": 1,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 31,
+          "elapsed_s": 2.572
+        },
+        {
+          "last_seq": 33,
+          "elapsed_s": 0.8973
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 0
+        },
+        "in_window_delays_s": [],
+        "targets": 0
+      }
+    }
+  ]
+}

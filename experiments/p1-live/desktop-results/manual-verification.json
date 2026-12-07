@@ -1,0 +1,51 @@
+{
+  "date_kst": "2026-12-03",
+  "report_source": "local Editor and server events from manual tests",
+  "runs": [
+    {
+      "input": "sample_wav",
+      "fixture_capture_events": 2,
+      "accepted_presentation_steps": [
+        1,
+        2
+      ],
+      "slide_changes_logged": 4,
+      "audience_playback_calls_logged": 4,
+      "question_speech_requests_succeeded": 2,
+      "answer_requests_succeeded": 2,
+      "report_generator": "deterministic-v2+openai-insight",
+      "editor_feedback_score": 59,
+      "server_feedback_score": 59,
+      "feedback_scene_loaded": true,
+      "local_session_cleaned_up": true
+    },
+    {
+      "input": "microphone",
+      "fixture_capture_events": 0,
+      "accepted_presentation_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "slide_changes_logged": 0,
+      "audience_playback_calls_logged": 5,
+      "question_speech_requests_succeeded": 2,
+      "answer_requests_succeeded": 2,
+      "report_generator": "deterministic-v2+openai-insight",
+      "editor_feedback_score": 70,
+      "server_feedback_score": 70,
+      "feedback_scene_loaded": true,
+      "local_session_cleaned_up": true
+    }
+  ]
+}

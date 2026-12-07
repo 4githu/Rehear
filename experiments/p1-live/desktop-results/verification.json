@@ -1,0 +1,152 @@
+{
+  "unity": "6000.3.9f1",
+  "input": "sample WAV and Unity keyboard events",
+  "editor_events": [
+    "[P1 Desktop] Scene Scene_02_Presentation",
+    "[P1 Desktop] Enter Continue [Enter]",
+    "[P1 Desktop] Enter Start presentation [Enter]",
+    "[P1 Desktop] Flow Starting",
+    "[P1 Desktop] Flow Running",
+    "[P1 Desktop] Slide 2",
+    "[P1 capture] index=1 clock=19.031",
+    "[P1 Desktop] Enter Confirm [Enter]",
+    "[P1 capture] index=2 clock=25.025",
+    "[P1 Desktop] Flow Paused",
+    "[P1 Desktop] Flow Finishing",
+    "[P1 Desktop] Flow QuestionsReady",
+    "[P1 question audio] local AudioSource without native lip sync",
+    "[P1 Desktop] Enter 응답 시작하기 [Enter]",
+    "[P1 Desktop] Enter 응답 마치기 [Enter]",
+    "[P1 question audio] local AudioSource without native lip sync",
+    "[P1 Desktop] Enter 응답 시작하기 [Enter]",
+    "[P1 Desktop] Enter 응답 마치기 [Enter]",
+    "[P1 Desktop] Flow Stopped",
+    "[P1 Desktop] Scene Scene_03_Feedback",
+    "[P1 Desktop] Feedback score 56",
+    "[P1 Desktop Verify] PASS"
+  ],
+  "server_events": [
+    {
+      "stage": "config",
+      "question_speech": "macOS say/Yuna",
+      "model": "gpt-6-luna",
+      "question_model": "gpt-6-luna"
+    },
+    {
+      "method": "POST",
+      "path": "/smart-start",
+      "status": 200,
+      "elapsed_ms": 39.85,
+      "session_id": "a7f3445d-fd03-4522-bda9-f468308e66f1",
+      "audiences": 6,
+      "stt": "deepgram",
+      "slide_count": 0
+    },
+    {
+      "method": "POST",
+      "path": "/update",
+      "status": 200,
+      "elapsed_ms": 4904.98,
+      "request_id": "39269e75-f06c-49b1-b2f3-26b1f5861aad",
+      "step": 1,
+      "no_op_reason": null
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/reactions",
+      "status": 200,
+      "elapsed_ms": 4.99,
+      "request_id": "0f3918e2-d20f-471d-8f66-3c3f00616a05",
+      "sequence": 49,
+      "commands": [
+        {
+          "agent_id": "audience_03",
+          "sync_group": "23df9590-1ad4-46ff-8acb-9bb830583536",
+          "layer": "GazeHead",
+          "selected_variation_id": "CT_01.stable_comprehension"
+        },
+        {
+          "agent_id": "audience_03",
+          "sync_group": "23df9590-1ad4-46ff-8acb-9bb830583536",
+          "layer": "Body",
+          "selected_variation_id": "CT_01.stable_comprehension"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/update",
+      "status": 200,
+      "elapsed_ms": 3915.36,
+      "request_id": "4b2ebd44-f388-4593-b7ff-77537af0b518",
+      "step": 2,
+      "no_op_reason": null
+    },
+    {
+      "method": "GET",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions",
+      "status": 404,
+      "elapsed_ms": 1.24,
+      "error": "questions_not_generated"
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions/generate",
+      "status": 200,
+      "elapsed_ms": 4562.95
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions/0/speech",
+      "status": 200,
+      "elapsed_ms": 1545.3
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions/0/answer",
+      "status": 200,
+      "elapsed_ms": 4414.82
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions/1/speech",
+      "status": 200,
+      "elapsed_ms": 938.28
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/questions/1/answer",
+      "status": 200,
+      "elapsed_ms": 1833.68
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/a7f3445d-fd03-4522-bda9-f468308e66f1/finish",
+      "status": 200,
+      "elapsed_ms": 10376.94,
+      "generation": {
+        "generated_at": "2026-12-03T10:01:22.116618Z",
+        "generator": "deterministic-v2+openai-insight",
+        "source_segment_count": 2,
+        "source_reaction_count": 1,
+        "transcript_word_count": 23,
+        "warnings": [
+          "gaze_coverage:0/2:valid_segments_only",
+          "current_slide",
+          "slides_outline",
+          "회의 목표의 구체적 내용",
+          "gaze_delivery_score",
+          "slide_context",
+          "slide_content"
+        ],
+        "stt_provider": "deepgram"
+      },
+      "score": 56,
+      "source_steps": []
+    },
+    {
+      "stage": "cleanup",
+      "sessions": 1
+    }
+  ]
+}

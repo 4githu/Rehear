@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.73169">
+  <test-suite type="TestSuite" id="1026" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.731690" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1019" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.725636" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="36954" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1020" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.724091" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1021" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.722721" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1022" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.721403" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1017" name="P4DeadlinePlayModeTests" fullname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" classname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.719498" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1018" name="ScenePlaysFreshServerCueAndDropsExpiredCue" fullname="Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue" methodname="ScenePlaysFreshServerCueAndDropsExpiredCue" classname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" runstate="Runnable" seed="1441942314" result="Failed" start-time="2026-12-04 00:18:56Z" end-time="2026-12-04 00:19:08Z" duration="11.702863" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: 2
+  But was:  0
+]]></message>
+                  <stack-trace><![CDATA[at Rehear.Evc.Tests.P4DeadlinePlayModeTests+<ScenePlaysFreshServerCueAndDropsExpiredCue>d__0.MoveNext () [0x00237] in /private/tmp/rehear-unity-p1.UPk1uG/editor-project/Assets/Tests/PlayMode/P4DeadlinePlayModeTests.cs:45
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[대본] Firebase 대본이 없어 기본 대본을 사용합니다.
+[발표 타이머] 세션 시간이 없어 기본 1분을 사용합니다.
+[발표자료] Firebase 이미지가 없어 기본 발표자료를 사용합니다.
+[EVC 청중 액션 매핑 실패]
+Agent ID: audience_01
+Action ID: face.approving_smile
+Layer: Face
+Blend Mode: additive
+원인: unknown_action
+EVC command dropped request_id=757b9aa5-99e5-4ca8-b09f-43a6080b0f44 agent=audience_01 layer=Face reason=unknown_action
+[EVC 청중 액션 매핑 실패]
+Agent ID: audience_01
+Action ID: gaze_head.approving_smile
+Layer: GazeHead
+Blend Mode: override
+원인: unknown_action
+EVC command dropped request_id=757b9aa5-99e5-4ca8-b09f-43a6080b0f44 agent=audience_01 layer=GazeHead reason=unknown_action
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue, ResultState: Failed, Duration: 11.703s, Message:   Expected: 2
+  But was:  0
+
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

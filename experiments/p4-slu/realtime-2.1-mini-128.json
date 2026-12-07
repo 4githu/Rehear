@@ -1,0 +1,1931 @@
+{
+  "native_model": "gpt-realtime-2.1-mini",
+  "native_poll_s": 1.5,
+  "native_max_output_tokens": 128,
+  "native_reasoning": "minimal",
+  "runs": [
+    {
+      "case_id": "inconsistent-number",
+      "wav_sha256": "44d05bc0dcbb800b6bd54663bf84a710c3bed56891f9eaf7023251d3114f11d2",
+      "local_process_cpu_s_native_only": 0.1199,
+      "batch": {
+        "status": "ok",
+        "events": [
+          {
+            "received_s": 12.9789,
+            "sent_s": 8.0012,
+            "observed_s": 8.0,
+            "status": 200,
+            "step": 1,
+            "transcript": "같은 3 월의 총 참가자는 70 명입니다. 지금 같은 3 월의 총 참가자는 40 명입니다."
+          },
+          {
+            "received_s": 14.1557,
+            "sent_s": 12.979,
+            "observed_s": 9.0906,
+            "status": 200,
+            "step": 1,
+            "transcript": ""
+          }
+        ],
+        "commands": [
+          {
+            "at_s": 13.429725124996912,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.429725124996912,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.94586904200114,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.94586904200114,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 14.464011291996576,
+            "actor": "audience_03",
+            "behavior": "BL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 14.464011291996576,
+            "actor": "audience_03",
+            "behavior": "BL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          }
+        ]
+      },
+      "stream_text": {
+        "status": "ok",
+        "events": [
+          {
+            "observed_s": 1.0,
+            "start_s": 0.0,
+            "word_end_s": 0.96,
+            "received_s": 1.2532,
+            "transcript": "같은 삽",
+            "final": false
+          },
+          {
+            "observed_s": 2.0,
+            "start_s": 0.0,
+            "word_end_s": 1.92,
+            "received_s": 2.2003,
+            "transcript": "같은 3 월에 총 참가",
+            "final": false
+          },
+          {
+            "observed_s": 3.0,
+            "start_s": 0.0,
+            "word_end_s": 2.8799999,
+            "received_s": 3.2054,
+            "transcript": "같은 3 월에 총 참가자는 70 명",
+            "final": false
+          },
+          {
+            "observed_s": 3.83,
+            "start_s": 0.0,
+            "word_end_s": 3.4399998,
+            "received_s": 4.1612,
+            "transcript": "같은 3 월에 총 참가자는 70 명입니다.",
+            "final": true
+          },
+          {
+            "observed_s": 4.9,
+            "start_s": 3.83,
+            "word_end_s": 4.87,
+            "received_s": 5.1083,
+            "transcript": "지금 같은 3 월",
+            "final": false
+          },
+          {
+            "observed_s": 6.0,
+            "start_s": 3.83,
+            "word_end_s": 5.91,
+            "received_s": 6.2165,
+            "transcript": "지금 같은 3 월의 총 참가자는",
+            "final": false
+          },
+          {
+            "observed_s": 7.0,
+            "start_s": 3.83,
+            "word_end_s": 6.87,
+            "received_s": 7.2184,
+            "transcript": "지금 같은 3 월의 총 참가자는 40 명입니다.",
+            "final": false
+          },
+          {
+            "observed_s": 7.47,
+            "start_s": 3.83,
+            "word_end_s": 6.95,
+            "received_s": 7.7973,
+            "transcript": "지금 같은 3 월의 총 참가자는 40 명입니다.",
+            "final": true
+          }
+        ]
+      },
+      "native_audio": {
+        "status": "ok",
+        "events": [
+          {
+            "evidence_start_s": 0.0,
+            "observed_s": 1.5,
+            "sent_s": 1.5093,
+            "received_s": 2.1315,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 52,
+              "input_tokens": 15,
+              "output_tokens": 37,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 15,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 37,
+                "audio_tokens": 0,
+                "reasoning_tokens": 32
+              }
+            }
+          },
+          {
+            "evidence_start_s": 1.5,
+            "observed_s": 3.0,
+            "sent_s": 3.0019,
+            "received_s": 3.6837,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 65,
+              "input_tokens": 30,
+              "output_tokens": 35,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 30,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 35,
+                "audio_tokens": 0,
+                "reasoning_tokens": 30
+              }
+            }
+          },
+          {
+            "evidence_start_s": 3.0,
+            "observed_s": 4.5,
+            "sent_s": 4.5022,
+            "received_s": 5.1852,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 85,
+              "input_tokens": 45,
+              "output_tokens": 40,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 45,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 40,
+                "audio_tokens": 0,
+                "reasoning_tokens": 35
+              }
+            }
+          },
+          {
+            "evidence_start_s": 4.5,
+            "observed_s": 6.0,
+            "sent_s": 6.0073,
+            "received_s": 6.6615,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 97,
+              "input_tokens": 60,
+              "output_tokens": 37,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 60,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 37,
+                "audio_tokens": 0,
+                "reasoning_tokens": 32
+              }
+            }
+          },
+          {
+            "evidence_start_s": 6.0,
+            "observed_s": 7.5,
+            "sent_s": 7.5015,
+            "received_s": 8.1209,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 113,
+              "input_tokens": 75,
+              "output_tokens": 38,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 75,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 38,
+                "audio_tokens": 0,
+                "reasoning_tokens": 33
+              }
+            }
+          },
+          {
+            "evidence_start_s": 7.5,
+            "observed_s": 9.0,
+            "sent_s": 9.0017,
+            "received_s": 9.6619,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 110,
+              "input_tokens": 90,
+              "output_tokens": 20,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 90,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 20,
+                "audio_tokens": 0,
+                "reasoning_tokens": 15
+              }
+            }
+          }
+        ],
+        "busy_windows_s": []
+      }
+    },
+    {
+      "case_id": "unclear-term",
+      "wav_sha256": "d33dc021590094bfd11e5ccdd3df3447995fce56e7b36b0bd607872b068c0143",
+      "local_process_cpu_s_native_only": 0.1085,
+      "batch": {
+        "status": "ok",
+        "events": [
+          {
+            "received_s": 12.0437,
+            "sent_s": 8.0001,
+            "observed_s": 8.0,
+            "status": 200,
+            "step": 1,
+            "transcript": "이제 야간 버스의 새 기준을 설명하겠습니다.버스 점수는 정의하지 않은 Z 지표로 정합니다."
+          },
+          {
+            "received_s": 13.0119,
+            "sent_s": 12.0437,
+            "observed_s": 9.2186,
+            "status": 200,
+            "step": 1,
+            "transcript": ""
+          }
+        ],
+        "commands": [
+          {
+            "at_s": 12.399225041999307,
+            "actor": "audience_04",
+            "behavior": "EM_05",
+            "layer": "Face",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.399225041999307,
+            "actor": "audience_04",
+            "behavior": "EM_05",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.399225041999307,
+            "actor": "audience_04",
+            "behavior": "EM_05",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.908141500005149,
+            "actor": "audience_02",
+            "behavior": "EM_05",
+            "layer": "Face",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.908141500005149,
+            "actor": "audience_02",
+            "behavior": "EM_05",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.41606458400347,
+            "actor": "audience_05",
+            "behavior": "BL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.41606458400347,
+            "actor": "audience_05",
+            "behavior": "BL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.930742167003336,
+            "actor": "audience_01",
+            "behavior": "BL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.930742167003336,
+            "actor": "audience_01",
+            "behavior": "BL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 14.43890854200581,
+            "actor": "audience_03",
+            "behavior": "EM_05",
+            "layer": "Face",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 14.43890854200581,
+            "actor": "audience_03",
+            "behavior": "EM_05",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 14.43890854200581,
+            "actor": "audience_03",
+            "behavior": "EM_05",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          }
+        ]
+      },
+      "stream_text": {
+        "status": "ok",
+        "events": [
+          {
+            "observed_s": 1.0,
+            "start_s": 0.0,
+            "word_end_s": 0.96,
+            "received_s": 1.1832,
+            "transcript": "이제 예약",
+            "final": false
+          },
+          {
+            "observed_s": 2.0,
+            "start_s": 0.0,
+            "word_end_s": 1.92,
+            "received_s": 2.1878,
+            "transcript": "이제 야간 버스에 새 긴",
+            "final": false
+          },
+          {
+            "observed_s": 3.0,
+            "start_s": 0.0,
+            "word_end_s": 2.8799999,
+            "received_s": 3.2307,
+            "transcript": "이제 야간 버스의 새 기준을 설명하기",
+            "final": false
+          },
+          {
+            "observed_s": 3.94,
+            "start_s": 0.0,
+            "word_end_s": 3.4399998,
+            "received_s": 4.1608,
+            "transcript": "이제 야간 버스의 새 기준을 설명하겠습니다.",
+            "final": true
+          },
+          {
+            "observed_s": 5.0,
+            "start_s": 3.94,
+            "word_end_s": 4.82,
+            "received_s": 5.1544,
+            "transcript": "점수는",
+            "final": false
+          },
+          {
+            "observed_s": 6.0,
+            "start_s": 3.94,
+            "word_end_s": 5.86,
+            "received_s": 6.1597,
+            "transcript": "점수는 정의하지 않은 Z",
+            "final": false
+          },
+          {
+            "observed_s": 7.0,
+            "start_s": 3.94,
+            "word_end_s": 6.98,
+            "received_s": 7.2241,
+            "transcript": "버스 점수는 정의하지 않은 Z 지표로 정합니다.",
+            "final": false
+          },
+          {
+            "observed_s": 7.6,
+            "start_s": 3.94,
+            "word_end_s": 7.46,
+            "received_s": 7.8622,
+            "transcript": "버스 점수는 정의하지 않은 Z 지표로 정합니다.",
+            "final": true
+          }
+        ]
+      },
+      "native_audio": {
+        "status": "ok",
+        "events": [
+          {
+            "evidence_start_s": 0.0,
+            "observed_s": 1.5,
+            "sent_s": 1.5019,
+            "received_s": 2.2012,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 53,
+              "input_tokens": 15,
+              "output_tokens": 38,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 15,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 38,
+                "audio_tokens": 0,
+                "reasoning_tokens": 33
+              }
+            }
+          },
+          {
+            "evidence_start_s": 1.5,
+            "observed_s": 3.0,
+            "sent_s": 3.0012,
+            "received_s": 3.8118,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 91,
+              "input_tokens": 30,
+              "output_tokens": 61,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 30,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 61,
+                "audio_tokens": 0,
+                "reasoning_tokens": 56
+              }
+            }
+          },
+          {
+            "evidence_start_s": 3.0,
+            "observed_s": 4.5,
+            "sent_s": 4.5014,
+            "received_s": 5.3983,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 92,
+              "input_tokens": 45,
+              "output_tokens": 47,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 45,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 47,
+                "audio_tokens": 0,
+                "reasoning_tokens": 42
+              }
+            }
+          },
+          {
+            "evidence_start_s": 4.5,
+            "observed_s": 6.0,
+            "sent_s": 6.0012,
+            "received_s": 6.7828,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 108,
+              "input_tokens": 60,
+              "output_tokens": 48,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 60,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 48,
+                "audio_tokens": 0,
+                "reasoning_tokens": 43
+              }
+            }
+          },
+          {
+            "evidence_start_s": 6.0,
+            "observed_s": 7.5,
+            "sent_s": 7.5011,
+            "received_s": 8.4075,
+            "status": "completed",
+            "kind": "confusion",
+            "usage": {
+              "total_tokens": 137,
+              "input_tokens": 75,
+              "output_tokens": 62,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 75,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 62,
+                "audio_tokens": 0,
+                "reasoning_tokens": 56
+              }
+            }
+          },
+          {
+            "evidence_start_s": 7.5,
+            "observed_s": 9.0,
+            "sent_s": 9.0008,
+            "received_s": 9.8343,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 146,
+              "input_tokens": 90,
+              "output_tokens": 56,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 90,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 56,
+                "audio_tokens": 0,
+                "reasoning_tokens": 51
+              }
+            }
+          }
+        ],
+        "busy_windows_s": [
+          9.2186
+        ]
+      }
+    },
+    {
+      "case_id": "delayed-conclusion",
+      "wav_sha256": "347c18cdca94885960a790d3b10a059917f4e8b908939cce83ab3e924100f099",
+      "local_process_cpu_s_native_only": 0.1858,
+      "batch": {
+        "status": "ok",
+        "events": [
+          {
+            "received_s": 15.4826,
+            "sent_s": 8.0013,
+            "observed_s": 8.0,
+            "status": 200,
+            "step": 1,
+            "transcript": "다만 이 자료를 자세히 살펴보기 전에 배경을 먼저 정리하겠습니다. 시간대에 따라 승객이 이용하는 구간과"
+          },
+          {
+            "received_s": 19.8866,
+            "sent_s": 15.4827,
+            "observed_s": 14.6037,
+            "status": 200,
+            "step": 2,
+            "transcript": "노선이 조금씩 다릅니다.결론은 막차를 10 분 늦추는 것입니다."
+          }
+        ],
+        "commands": [
+          {
+            "at_s": 16.192711083001633,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 16.192711083001633,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 16.742293917000644,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 16.742293917000644,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 17.271076457998426,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 17.271076457998426,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 18.29062862500141,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 18.29062862500141,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          }
+        ]
+      },
+      "stream_text": {
+        "status": "ok",
+        "events": [
+          {
+            "observed_s": 1.0,
+            "start_s": 0.0,
+            "word_end_s": 0.88,
+            "received_s": 1.2067,
+            "transcript": "다만 이",
+            "final": false
+          },
+          {
+            "observed_s": 2.0,
+            "start_s": 0.0,
+            "word_end_s": 1.76,
+            "received_s": 2.2049,
+            "transcript": "다만 이 자료를 자세히",
+            "final": false
+          },
+          {
+            "observed_s": 3.0,
+            "start_s": 0.0,
+            "word_end_s": 2.8,
+            "received_s": 3.1721,
+            "transcript": "다만 이 자료를 자세히 살펴보기 전에",
+            "final": false
+          },
+          {
+            "observed_s": 4.0,
+            "start_s": 0.0,
+            "word_end_s": 3.9199998,
+            "received_s": 4.2282,
+            "transcript": "다만 이 자료를 자세히 살펴보기 전에 배경을 먼저 정해",
+            "final": false
+          },
+          {
+            "observed_s": 4.97,
+            "start_s": 0.0,
+            "word_end_s": 4.72,
+            "received_s": 5.2677,
+            "transcript": "다만 이 자료를 자세히 살펴보기 전에 배경을 먼저 정리하겠습니다.",
+            "final": true
+          },
+          {
+            "observed_s": 6.0,
+            "start_s": 4.97,
+            "word_end_s": 5.93,
+            "received_s": 6.1795,
+            "transcript": "시간대에",
+            "final": false
+          },
+          {
+            "observed_s": 7.0,
+            "start_s": 4.97,
+            "word_end_s": 6.89,
+            "received_s": 7.2145,
+            "transcript": "시간대에 따라 승객이",
+            "final": false
+          },
+          {
+            "observed_s": 8.0,
+            "start_s": 4.97,
+            "word_end_s": 7.93,
+            "received_s": 8.174,
+            "transcript": "시간대에 따라 승객이 이용하는 구간과",
+            "final": false
+          },
+          {
+            "observed_s": 9.0,
+            "start_s": 4.97,
+            "word_end_s": 8.889999,
+            "received_s": 9.7658,
+            "transcript": "시간대에 따라 승객이 이용하는 구간과 노선이 조금씩",
+            "final": false
+          },
+          {
+            "observed_s": 9.88,
+            "start_s": 4.97,
+            "word_end_s": 9.53,
+            "received_s": 10.8035,
+            "transcript": "시간대에 따라 승객이 이용하는 구간과 노선이 조금씩 다릅니다.",
+            "final": true
+          },
+          {
+            "observed_s": 10.9,
+            "start_s": 9.88,
+            "word_end_s": 10.84,
+            "received_s": 11.5777,
+            "transcript": "결론은 막차를",
+            "final": false
+          },
+          {
+            "observed_s": 11.9,
+            "start_s": 9.88,
+            "word_end_s": 11.88,
+            "received_s": 12.1163,
+            "transcript": "결론은 막차를 10 분 늦추는",
+            "final": false
+          },
+          {
+            "observed_s": 12.99,
+            "start_s": 9.88,
+            "word_end_s": 12.440001,
+            "received_s": 13.1756,
+            "transcript": "결론은 막차를 10 분 늦추는 것입니다.",
+            "final": true
+          }
+        ]
+      },
+      "native_audio": {
+        "status": "ok",
+        "events": [
+          {
+            "evidence_start_s": 0.0,
+            "observed_s": 1.5,
+            "sent_s": 1.5015,
+            "received_s": 2.206,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 60,
+              "input_tokens": 15,
+              "output_tokens": 45,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 15,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 45,
+                "audio_tokens": 0,
+                "reasoning_tokens": 40
+              }
+            }
+          },
+          {
+            "evidence_start_s": 1.5,
+            "observed_s": 3.0,
+            "sent_s": 3.0019,
+            "received_s": 3.6021,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 59,
+              "input_tokens": 30,
+              "output_tokens": 29,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 30,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 29,
+                "audio_tokens": 0,
+                "reasoning_tokens": 24
+              }
+            }
+          },
+          {
+            "evidence_start_s": 3.0,
+            "observed_s": 4.5,
+            "sent_s": 4.5018,
+            "received_s": 5.1601,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 67,
+              "input_tokens": 45,
+              "output_tokens": 22,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 45,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 22,
+                "audio_tokens": 0,
+                "reasoning_tokens": 17
+              }
+            }
+          },
+          {
+            "evidence_start_s": 4.5,
+            "observed_s": 6.0,
+            "sent_s": 6.0019,
+            "received_s": 6.7672,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 84,
+              "input_tokens": 60,
+              "output_tokens": 24,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 60,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 24,
+                "audio_tokens": 0,
+                "reasoning_tokens": 19
+              }
+            }
+          },
+          {
+            "evidence_start_s": 6.0,
+            "observed_s": 7.5,
+            "sent_s": 7.5019,
+            "received_s": 8.142,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 105,
+              "input_tokens": 75,
+              "output_tokens": 30,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 75,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 30,
+                "audio_tokens": 0,
+                "reasoning_tokens": 25
+              }
+            }
+          },
+          {
+            "evidence_start_s": 7.5,
+            "observed_s": 9.0,
+            "sent_s": 9.002,
+            "received_s": 9.7706,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 144,
+              "input_tokens": 90,
+              "output_tokens": 54,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 90,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 54,
+                "audio_tokens": 0,
+                "reasoning_tokens": 49
+              }
+            }
+          },
+          {
+            "evidence_start_s": 9.0,
+            "observed_s": 10.5,
+            "sent_s": 10.5019,
+            "received_s": 11.1145,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 125,
+              "input_tokens": 105,
+              "output_tokens": 20,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 105,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 20,
+                "audio_tokens": 0,
+                "reasoning_tokens": 15
+              }
+            }
+          },
+          {
+            "evidence_start_s": 10.5,
+            "observed_s": 12.0,
+            "sent_s": 12.0019,
+            "received_s": 12.6387,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 148,
+              "input_tokens": 120,
+              "output_tokens": 28,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 120,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 28,
+                "audio_tokens": 0,
+                "reasoning_tokens": 23
+              }
+            }
+          },
+          {
+            "evidence_start_s": 12.0,
+            "observed_s": 13.5,
+            "sent_s": 13.5009,
+            "received_s": 14.1319,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 162,
+              "input_tokens": 135,
+              "output_tokens": 27,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 135,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 27,
+                "audio_tokens": 0,
+                "reasoning_tokens": 22
+              }
+            }
+          },
+          {
+            "evidence_start_s": 13.5,
+            "observed_s": 14.6037,
+            "sent_s": 14.6043,
+            "received_s": 15.6532,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 171,
+              "input_tokens": 146,
+              "output_tokens": 25,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 146,
+                "image_tokens": 0,
+                "cached_tokens": 128,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 128,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 25,
+                "audio_tokens": 0,
+                "reasoning_tokens": 20
+              }
+            }
+          }
+        ],
+        "busy_windows_s": []
+      }
+    },
+    {
+      "case_id": "emphasis",
+      "wav_sha256": "dad8301f300f100bf998d842d956136abeec0e93ab11a44fecd600cc9f12c5fc",
+      "local_process_cpu_s_native_only": 0.1253,
+      "batch": {
+        "status": "ok",
+        "events": [
+          {
+            "received_s": 11.501,
+            "sent_s": 8.0012,
+            "observed_s": 8.0,
+            "status": 200,
+            "step": 1,
+            "transcript": "지금까지 야간 승객의 이동을 살펴봤습니다. 가장 중요한 핵심은 환승을 한 번으로 줄이는 것입니다."
+          },
+          {
+            "received_s": 13.3538,
+            "sent_s": 11.501,
+            "observed_s": 9.5504,
+            "status": 200,
+            "step": 1,
+            "transcript": ""
+          }
+        ],
+        "commands": [
+          {
+            "at_s": 12.348848749994067,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.348848749994067,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.865619374993548,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.865619374993548,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.407150749998982,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.407150749998982,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.921302457996353,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.921302457996353,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          }
+        ]
+      },
+      "stream_text": {
+        "status": "ok",
+        "events": [
+          {
+            "observed_s": 1.0,
+            "start_s": 0.0,
+            "word_end_s": 0.88,
+            "received_s": 1.2179,
+            "transcript": "지금까지",
+            "final": false
+          },
+          {
+            "observed_s": 2.0,
+            "start_s": 0.0,
+            "word_end_s": 2.0,
+            "received_s": 2.291,
+            "transcript": "지금까지 야간 승객이",
+            "final": false
+          },
+          {
+            "observed_s": 3.0,
+            "start_s": 0.0,
+            "word_end_s": 2.8799999,
+            "received_s": 3.212,
+            "transcript": "지금까지 야간 승객의 이동을 살펴",
+            "final": false
+          },
+          {
+            "observed_s": 4.07,
+            "start_s": 0.0,
+            "word_end_s": 3.84,
+            "received_s": 4.3534,
+            "transcript": "지금까지 야간 승객의 이동을 살펴봤습니다.",
+            "final": true
+          },
+          {
+            "observed_s": 5.1,
+            "start_s": 4.07,
+            "word_end_s": 5.03,
+            "received_s": 5.3047,
+            "transcript": "가장 중요한 핵심",
+            "final": false
+          },
+          {
+            "observed_s": 6.1,
+            "start_s": 4.07,
+            "word_end_s": 5.9900002,
+            "received_s": 6.3317,
+            "transcript": "가장 중요한 핵심은 환승을 한",
+            "final": false
+          },
+          {
+            "observed_s": 7.1,
+            "start_s": 4.07,
+            "word_end_s": 6.87,
+            "received_s": 7.3369,
+            "transcript": "가장 중요한 핵심은 환승을 한 번으로 줄이는",
+            "final": false
+          },
+          {
+            "observed_s": 7.93,
+            "start_s": 4.07,
+            "word_end_s": 7.4300003,
+            "received_s": 8.2402,
+            "transcript": "가장 중요한 핵심은 환승을 한 번으로 줄이는 것입니다.",
+            "final": true
+          }
+        ]
+      },
+      "native_audio": {
+        "status": "ok",
+        "events": [
+          {
+            "evidence_start_s": 0.0,
+            "observed_s": 1.5,
+            "sent_s": 1.5023,
+            "received_s": 2.4528,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 59,
+              "input_tokens": 15,
+              "output_tokens": 44,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 15,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 44,
+                "audio_tokens": 0,
+                "reasoning_tokens": 39
+              }
+            }
+          },
+          {
+            "evidence_start_s": 1.5,
+            "observed_s": 3.0,
+            "sent_s": 3.0021,
+            "received_s": 3.8689,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 51,
+              "input_tokens": 30,
+              "output_tokens": 21,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 30,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 21,
+                "audio_tokens": 0,
+                "reasoning_tokens": 16
+              }
+            }
+          },
+          {
+            "evidence_start_s": 3.0,
+            "observed_s": 4.5,
+            "sent_s": 4.5021,
+            "received_s": 5.288,
+            "status": "completed",
+            "kind": "emphasis",
+            "usage": {
+              "total_tokens": 87,
+              "input_tokens": 45,
+              "output_tokens": 42,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 45,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 42,
+                "audio_tokens": 0,
+                "reasoning_tokens": 36
+              }
+            }
+          },
+          {
+            "evidence_start_s": 4.5,
+            "observed_s": 6.0,
+            "sent_s": 6.0034,
+            "received_s": 7.1132,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 89,
+              "input_tokens": 60,
+              "output_tokens": 29,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 60,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 29,
+                "audio_tokens": 0,
+                "reasoning_tokens": 24
+              }
+            }
+          },
+          {
+            "evidence_start_s": 6.0,
+            "observed_s": 7.5,
+            "sent_s": 7.5042,
+            "received_s": 8.3791,
+            "status": "completed",
+            "kind": "emphasis",
+            "usage": {
+              "total_tokens": 137,
+              "input_tokens": 75,
+              "output_tokens": 62,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 75,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 62,
+                "audio_tokens": 0,
+                "reasoning_tokens": 56
+              }
+            }
+          },
+          {
+            "evidence_start_s": 7.5,
+            "observed_s": 9.0,
+            "sent_s": 9.0005,
+            "received_s": 9.8902,
+            "status": "completed",
+            "kind": "emphasis",
+            "usage": {
+              "total_tokens": 144,
+              "input_tokens": 90,
+              "output_tokens": 54,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 90,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 54,
+                "audio_tokens": 0,
+                "reasoning_tokens": 48
+              }
+            }
+          }
+        ],
+        "busy_windows_s": [
+          9.5504
+        ]
+      }
+    },
+    {
+      "case_id": "ordinary-listening",
+      "wav_sha256": "eeed1f2180240dc9b8f828807d1f8d3f37b1856842f20231c24d30945c1fc208",
+      "local_process_cpu_s_native_only": 0.1948,
+      "batch": {
+        "status": "ok",
+        "events": [
+          {
+            "received_s": 12.2438,
+            "sent_s": 8.0011,
+            "observed_s": 8.0,
+            "status": 200,
+            "step": 1,
+            "transcript": "금요일에는 70 명이 야간 버스를 탔습니다. 토요일에는 40 명이 같은 노선을 이용했습니다."
+          },
+          {
+            "received_s": 14.0715,
+            "sent_s": 12.2439,
+            "observed_s": 8.6234,
+            "status": 200,
+            "step": 1,
+            "transcript": ""
+          }
+        ],
+        "commands": [
+          {
+            "at_s": 12.415567709003517,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.415567709003517,
+            "actor": "audience_04",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.92988275000389,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 12.92988275000389,
+            "actor": "audience_02",
+            "behavior": "CT_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.447742709003796,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.447742709003796,
+            "actor": "audience_05",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.967208584000764,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "Body",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "at_s": 13.967208584000764,
+            "actor": "audience_01",
+            "behavior": "AL_01",
+            "layer": "GazeHead",
+            "steps": [
+              1
+            ]
+          }
+        ]
+      },
+      "stream_text": {
+        "status": "ok",
+        "events": [
+          {
+            "observed_s": 1.0,
+            "start_s": 0.0,
+            "word_end_s": 0.96,
+            "received_s": 1.2155,
+            "transcript": "금요일엔",
+            "final": false
+          },
+          {
+            "observed_s": 2.0,
+            "start_s": 0.0,
+            "word_end_s": 1.8399999,
+            "received_s": 2.2204,
+            "transcript": "금요일에는 70 명이",
+            "final": false
+          },
+          {
+            "observed_s": 3.0,
+            "start_s": 0.0,
+            "word_end_s": 2.8799999,
+            "received_s": 3.1663,
+            "transcript": "금요일에는 70 명이 야간 버스를",
+            "final": false
+          },
+          {
+            "observed_s": 4.06,
+            "start_s": 0.0,
+            "word_end_s": 3.9199998,
+            "received_s": 4.3166,
+            "transcript": "금요일에는 70 명이 야간 버스를 탔습니다.",
+            "final": true
+          },
+          {
+            "observed_s": 5.1,
+            "start_s": 4.06,
+            "word_end_s": 5.02,
+            "received_s": 5.2677,
+            "transcript": "토요일에는 40",
+            "final": false
+          },
+          {
+            "observed_s": 6.1,
+            "start_s": 4.06,
+            "word_end_s": 6.06,
+            "received_s": 6.2842,
+            "transcript": "토요일에는 40 명이 같은 노선",
+            "final": false
+          },
+          {
+            "observed_s": 7.1,
+            "start_s": 4.06,
+            "word_end_s": 6.9399996,
+            "received_s": 7.2865,
+            "transcript": "토요일에는 40 명이 같은 노선을 이용했습니다.",
+            "final": false
+          },
+          {
+            "observed_s": 7.6,
+            "start_s": 4.06,
+            "word_end_s": 7.2599998,
+            "received_s": 7.9467,
+            "transcript": "토요일에는 40 명이 같은 노선을 이용했습니다.",
+            "final": true
+          }
+        ]
+      },
+      "native_audio": {
+        "status": "ok",
+        "events": [
+          {
+            "evidence_start_s": 0.0,
+            "observed_s": 1.5,
+            "sent_s": 1.5026,
+            "received_s": 2.0752,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 44,
+              "input_tokens": 15,
+              "output_tokens": 29,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 15,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 29,
+                "audio_tokens": 0,
+                "reasoning_tokens": 24
+              }
+            }
+          },
+          {
+            "evidence_start_s": 1.5,
+            "observed_s": 3.0,
+            "sent_s": 3.003,
+            "received_s": 3.5521,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 53,
+              "input_tokens": 30,
+              "output_tokens": 23,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 30,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 23,
+                "audio_tokens": 0,
+                "reasoning_tokens": 18
+              }
+            }
+          },
+          {
+            "evidence_start_s": 3.0,
+            "observed_s": 4.5,
+            "sent_s": 4.5024,
+            "received_s": 5.1243,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 80,
+              "input_tokens": 45,
+              "output_tokens": 35,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 45,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 35,
+                "audio_tokens": 0,
+                "reasoning_tokens": 30
+              }
+            }
+          },
+          {
+            "evidence_start_s": 4.5,
+            "observed_s": 6.0,
+            "sent_s": 6.003,
+            "received_s": 6.5703,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 81,
+              "input_tokens": 60,
+              "output_tokens": 21,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 60,
+                "image_tokens": 0,
+                "cached_tokens": 0,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 0,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 21,
+                "audio_tokens": 0,
+                "reasoning_tokens": 16
+              }
+            }
+          },
+          {
+            "evidence_start_s": 6.0,
+            "observed_s": 7.5,
+            "sent_s": 7.5017,
+            "received_s": 8.0359,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 96,
+              "input_tokens": 75,
+              "output_tokens": 21,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 75,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 21,
+                "audio_tokens": 0,
+                "reasoning_tokens": 16
+              }
+            }
+          },
+          {
+            "evidence_start_s": 7.5,
+            "observed_s": 8.6234,
+            "sent_s": 8.626,
+            "received_s": 9.2608,
+            "status": "completed",
+            "kind": "keep",
+            "usage": {
+              "total_tokens": 126,
+              "input_tokens": 86,
+              "output_tokens": 40,
+              "input_token_details": {
+                "text_tokens": 0,
+                "audio_tokens": 86,
+                "image_tokens": 0,
+                "cached_tokens": 64,
+                "cached_tokens_details": {
+                  "text_tokens": 0,
+                  "audio_tokens": 64,
+                  "image_tokens": 0
+                }
+              },
+              "output_token_details": {
+                "text_tokens": 40,
+                "audio_tokens": 0,
+                "reasoning_tokens": 35
+              }
+            }
+          }
+        ],
+        "busy_windows_s": []
+      }
+    }
+  ]
+}

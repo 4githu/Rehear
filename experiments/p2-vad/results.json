@@ -1,0 +1,1982 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.15",
+  "numpy": "2.5.5",
+  "onnxruntime": "1.32.0",
+  "hold_frames": {
+    "start": 2,
+    "pause": 8
+  },
+  "frame_ms": 32.0,
+  "accepted_offsets_ms": {
+    "start": [
+      -32,
+      400
+    ],
+    "pause": [
+      -32,
+      800
+    ]
+  },
+  "calibration_wavs": 16,
+  "evaluation_wavs": 20,
+  "negative_seconds": 60.0,
+  "results": {
+    "rms": {
+      "threshold": -56,
+      "calibration": [
+        {
+          "threshold": -56,
+          "matched": 24,
+          "missed": 24,
+          "false_alarms": 9,
+          "f1": 0.5925925925925926
+        },
+        {
+          "threshold": -52,
+          "matched": 32,
+          "missed": 16,
+          "false_alarms": 55,
+          "f1": 0.4740740740740741
+        },
+        {
+          "threshold": -48,
+          "matched": 32,
+          "missed": 16,
+          "false_alarms": 55,
+          "f1": 0.4740740740740741
+        },
+        {
+          "threshold": -44,
+          "matched": 32,
+          "missed": 16,
+          "false_alarms": 58,
+          "f1": 0.463768115942029
+        },
+        {
+          "threshold": -40,
+          "matched": 33,
+          "missed": 15,
+          "false_alarms": 59,
+          "f1": 0.4714285714285714
+        },
+        {
+          "threshold": -37,
+          "matched": 27,
+          "missed": 21,
+          "false_alarms": 67,
+          "f1": 0.38028169014084506
+        },
+        {
+          "threshold": -34,
+          "matched": 27,
+          "missed": 21,
+          "false_alarms": 83,
+          "f1": 0.34177215189873417
+        },
+        {
+          "threshold": -31,
+          "matched": 32,
+          "missed": 16,
+          "false_alarms": 58,
+          "f1": 0.463768115942029
+        },
+        {
+          "threshold": -28,
+          "matched": 33,
+          "missed": 15,
+          "false_alarms": 56,
+          "f1": 0.48175182481751827
+        },
+        {
+          "threshold": -25,
+          "matched": 32,
+          "missed": 16,
+          "false_alarms": 86,
+          "f1": 0.3855421686746988
+        },
+        {
+          "threshold": -22,
+          "matched": 20,
+          "missed": 28,
+          "false_alarms": 75,
+          "f1": 0.27972027972027974
+        },
+        {
+          "threshold": -19,
+          "matched": 0,
+          "missed": 48,
+          "false_alarms": 2,
+          "f1": 0
+        }
+      ],
+      "evaluation": {
+        "start": {
+          "matched": 16,
+          "missed": 16,
+          "false_alarms": 13,
+          "f1": 0.5245901639344263,
+          "latency": {
+            "n": 16,
+            "p50_ms": 63.0,
+            "p95_ms": 136.0,
+            "range_ms": [
+              35.875,
+              136.0
+            ]
+          }
+        },
+        "pause": {
+          "matched": 16,
+          "missed": 16,
+          "false_alarms": 2,
+          "f1": 0.64,
+          "latency": {
+            "n": 16,
+            "p50_ms": 248.8125,
+            "p95_ms": 277.3125,
+            "range_ms": [
+              231.5625,
+              277.3125
+            ]
+          }
+        }
+      },
+      "by_condition": {
+        "clean": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "quiet": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "fan_snr8": {
+          "matched": 0,
+          "missed": 16,
+          "false_alarms": 4,
+          "f1": 0
+        },
+        "keyboard_mix": {
+          "matched": 0,
+          "missed": 16,
+          "false_alarms": 4,
+          "f1": 0
+        },
+        "silence_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "fan_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        },
+        "keyboard_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        },
+        "music_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        }
+      },
+      "cases": {
+        "evaluation-clean-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 11264,
+              "latency_ms": 63.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 88064,
+              "latency_ms": 247.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95232,
+              "latency_ms": 35.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 157696,
+              "latency_ms": 273.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 34816
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 11264
+            },
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 34816
+            },
+            {
+              "kind": "pause",
+              "sample": 88064
+            },
+            {
+              "kind": "start",
+              "sample": 95232
+            },
+            {
+              "kind": "pause",
+              "sample": 157696
+            }
+          ]
+        },
+        "evaluation-clean-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 82944,
+              "latency_ms": 267.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 93696,
+              "latency_ms": 36.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 155136,
+              "latency_ms": 277.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 82944
+            },
+            {
+              "kind": "start",
+              "sample": 93696
+            },
+            {
+              "kind": "pause",
+              "sample": 155136
+            }
+          ]
+        },
+        "evaluation-clean-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 13824,
+              "latency_ms": 49.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 80384,
+              "latency_ms": 263.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95232,
+              "latency_ms": 45.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 148992,
+              "latency_ms": 249.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 80384
+            },
+            {
+              "kind": "start",
+              "sample": 95232
+            },
+            {
+              "kind": "pause",
+              "sample": 148992
+            }
+          ]
+        },
+        "evaluation-clean-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 15360,
+              "latency_ms": 58.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 94208,
+              "latency_ms": 270.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 113152,
+              "latency_ms": 65.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 185856,
+              "latency_ms": 273.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15360
+            },
+            {
+              "kind": "pause",
+              "sample": 94208
+            },
+            {
+              "kind": "start",
+              "sample": 113152
+            },
+            {
+              "kind": "pause",
+              "sample": 185856
+            }
+          ]
+        },
+        "evaluation-quiet-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 11264,
+              "latency_ms": 63.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 88064,
+              "latency_ms": 247.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95232,
+              "latency_ms": 35.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 157184,
+              "latency_ms": 241.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 28672
+            },
+            {
+              "kind": "start",
+              "sample": 34816
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 11264
+            },
+            {
+              "kind": "pause",
+              "sample": 28672
+            },
+            {
+              "kind": "start",
+              "sample": 34816
+            },
+            {
+              "kind": "pause",
+              "sample": 88064
+            },
+            {
+              "kind": "start",
+              "sample": 95232
+            },
+            {
+              "kind": "pause",
+              "sample": 157184
+            }
+          ]
+        },
+        "evaluation-quiet-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 82432,
+              "latency_ms": 235.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 94720,
+              "latency_ms": 100.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 154624,
+              "latency_ms": 245.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 82432
+            },
+            {
+              "kind": "start",
+              "sample": 94720
+            },
+            {
+              "kind": "pause",
+              "sample": 154624
+            }
+          ]
+        },
+        "evaluation-quiet-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 14848,
+              "latency_ms": 113.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 79872,
+              "latency_ms": 231.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95232,
+              "latency_ms": 45.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 148992,
+              "latency_ms": 249.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 14848
+            },
+            {
+              "kind": "pause",
+              "sample": 79872
+            },
+            {
+              "kind": "start",
+              "sample": 95232
+            },
+            {
+              "kind": "pause",
+              "sample": 148992
+            }
+          ]
+        },
+        "evaluation-quiet-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 16384,
+              "latency_ms": 122.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 93696,
+              "latency_ms": 238.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 114176,
+              "latency_ms": 129.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 185344,
+              "latency_ms": 241.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 16384
+            },
+            {
+              "kind": "pause",
+              "sample": 93696
+            },
+            {
+              "kind": "start",
+              "sample": 114176
+            },
+            {
+              "kind": "pause",
+              "sample": 185344
+            }
+          ]
+        },
+        "evaluation-fan_snr8-0.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 10256
+            },
+            {
+              "kind": "pause",
+              "sample": 84098
+            },
+            {
+              "kind": "start",
+              "sample": 94658
+            },
+            {
+              "kind": "pause",
+              "sample": 153322
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-fan_snr8-1.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 11648
+            },
+            {
+              "kind": "pause",
+              "sample": 78657
+            },
+            {
+              "kind": "start",
+              "sample": 93105
+            },
+            {
+              "kind": "pause",
+              "sample": 150699
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-fan_snr8-2.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 13040
+            },
+            {
+              "kind": "pause",
+              "sample": 76167
+            },
+            {
+              "kind": "start",
+              "sample": 94503
+            },
+            {
+              "kind": "pause",
+              "sample": 144996
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-fan_snr8-3.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 14432
+            },
+            {
+              "kind": "pause",
+              "sample": 89887
+            },
+            {
+              "kind": "start",
+              "sample": 112111
+            },
+            {
+              "kind": "pause",
+              "sample": 181473
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-0.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 10256
+            },
+            {
+              "kind": "pause",
+              "sample": 84098
+            },
+            {
+              "kind": "start",
+              "sample": 94658
+            },
+            {
+              "kind": "pause",
+              "sample": 153322
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-1.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 11648
+            },
+            {
+              "kind": "pause",
+              "sample": 78657
+            },
+            {
+              "kind": "start",
+              "sample": 93105
+            },
+            {
+              "kind": "pause",
+              "sample": 150699
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-2.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 13040
+            },
+            {
+              "kind": "pause",
+              "sample": 76167
+            },
+            {
+              "kind": "start",
+              "sample": 94503
+            },
+            {
+              "kind": "pause",
+              "sample": 144996
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-3.wav": {
+          "matches": [],
+          "misses": [
+            {
+              "kind": "start",
+              "sample": 14432
+            },
+            {
+              "kind": "pause",
+              "sample": 89887
+            },
+            {
+              "kind": "start",
+              "sample": 112111
+            },
+            {
+              "kind": "pause",
+              "sample": 181473
+            }
+          ],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-silence-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [],
+          "detected": []
+        },
+        "evaluation-fan-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-keyboard-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        },
+        "evaluation-music-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 1024
+            }
+          ]
+        }
+      },
+      "cpu_ms_per_32ms_frame": {
+        "runs": 5,
+        "median": 0.00044183168316831684,
+        "range": [
+          0.0004341309130913091,
+          0.00047112211221122114
+        ],
+        "samples": [
+          0.00044183168316831684,
+          0.0004594334433443345,
+          0.00047112211221122114,
+          0.00043963146314631465,
+          0.0004341309130913091
+        ],
+        "frames_per_run": 7272
+      }
+    },
+    "silero": {
+      "threshold": 0.8,
+      "calibration": [
+        {
+          "threshold": 0.2,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 10,
+          "f1": 0.9056603773584906
+        },
+        {
+          "threshold": 0.3,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 8,
+          "f1": 0.9230769230769231
+        },
+        {
+          "threshold": 0.4,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 4,
+          "f1": 0.96
+        },
+        {
+          "threshold": 0.5,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9795918367346939
+        },
+        {
+          "threshold": 0.6,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9795918367346939
+        },
+        {
+          "threshold": 0.7,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "matched": 48,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 1.0
+        }
+      ],
+      "evaluation": {
+        "start": {
+          "matched": 32,
+          "missed": 0,
+          "false_alarms": 5,
+          "f1": 0.927536231884058,
+          "latency": {
+            "n": 32,
+            "p50_ms": 113.96875,
+            "p95_ms": 154.0,
+            "range_ms": [
+              63.0,
+              177.0
+            ]
+          }
+        },
+        "pause": {
+          "matched": 32,
+          "missed": 0,
+          "false_alarms": 5,
+          "f1": 0.927536231884058,
+          "latency": {
+            "n": 32,
+            "p50_ms": 279.875,
+            "p95_ms": 311.875,
+            "range_ms": [
+              241.9375,
+              313.75
+            ]
+          }
+        }
+      },
+      "by_condition": {
+        "clean": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 4,
+          "f1": 0.8888888888888888
+        },
+        "quiet": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "fan_snr8": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "keyboard_mix": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "silence_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "fan_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "keyboard_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "music_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        }
+      },
+      "cases": {
+        "evaluation-clean-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 11776,
+              "latency_ms": 95.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 88064,
+              "latency_ms": 247.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95744,
+              "latency_ms": 67.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 157696,
+              "latency_ms": 273.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 11776
+            },
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            },
+            {
+              "kind": "pause",
+              "sample": 88064
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 157696
+            }
+          ]
+        },
+        "evaluation-clean-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 82944,
+              "latency_ms": 267.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 94720,
+              "latency_ms": 100.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 155136,
+              "latency_ms": 277.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 82944
+            },
+            {
+              "kind": "start",
+              "sample": 94720
+            },
+            {
+              "kind": "pause",
+              "sample": 155136
+            }
+          ]
+        },
+        "evaluation-clean-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 15360,
+              "latency_ms": 145.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 80896,
+              "latency_ms": 295.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95744,
+              "latency_ms": 77.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 148992,
+              "latency_ms": 249.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15360
+            },
+            {
+              "kind": "pause",
+              "sample": 80896
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 148992
+            }
+          ]
+        },
+        "evaluation-clean-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 15872,
+              "latency_ms": 90.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 94208,
+              "latency_ms": 270.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 114176,
+              "latency_ms": 129.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 185344,
+              "latency_ms": 241.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 171008
+            },
+            {
+              "kind": "start",
+              "sample": 177152
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15872
+            },
+            {
+              "kind": "pause",
+              "sample": 94208
+            },
+            {
+              "kind": "start",
+              "sample": 114176
+            },
+            {
+              "kind": "pause",
+              "sample": 171008
+            },
+            {
+              "kind": "start",
+              "sample": 177152
+            },
+            {
+              "kind": "pause",
+              "sample": 185344
+            }
+          ]
+        },
+        "evaluation-quiet-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 12288,
+              "latency_ms": 127.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 88576,
+              "latency_ms": 279.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95744,
+              "latency_ms": 67.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 158208,
+              "latency_ms": 305.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 12288
+            },
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            },
+            {
+              "kind": "pause",
+              "sample": 88576
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 158208
+            }
+          ]
+        },
+        "evaluation-quiet-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 82944,
+              "latency_ms": 267.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 94720,
+              "latency_ms": 100.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 155648,
+              "latency_ms": 309.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 82944
+            },
+            {
+              "kind": "start",
+              "sample": 94720
+            },
+            {
+              "kind": "pause",
+              "sample": 155648
+            }
+          ]
+        },
+        "evaluation-quiet-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 15360,
+              "latency_ms": 145.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 80896,
+              "latency_ms": 295.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95744,
+              "latency_ms": 77.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 149504,
+              "latency_ms": 281.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15360
+            },
+            {
+              "kind": "pause",
+              "sample": 80896
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 149504
+            }
+          ]
+        },
+        "evaluation-quiet-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 16896,
+              "latency_ms": 154.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 94720,
+              "latency_ms": 302.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 114176,
+              "latency_ms": 129.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 185856,
+              "latency_ms": 273.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 16896
+            },
+            {
+              "kind": "pause",
+              "sample": 94720
+            },
+            {
+              "kind": "start",
+              "sample": 114176
+            },
+            {
+              "kind": "pause",
+              "sample": 185856
+            }
+          ]
+        },
+        "evaluation-fan_snr8-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 11776,
+              "latency_ms": 95.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 89088,
+              "latency_ms": 311.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95744,
+              "latency_ms": 67.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 158208,
+              "latency_ms": 305.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 11776
+            },
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            },
+            {
+              "kind": "pause",
+              "sample": 89088
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 158208
+            }
+          ]
+        },
+        "evaluation-fan_snr8-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 83456,
+              "latency_ms": 299.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 94720,
+              "latency_ms": 100.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 155648,
+              "latency_ms": 309.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 83456
+            },
+            {
+              "kind": "start",
+              "sample": 94720
+            },
+            {
+              "kind": "pause",
+              "sample": 155648
+            }
+          ]
+        },
+        "evaluation-fan_snr8-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 15872,
+              "latency_ms": 177.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 80896,
+              "latency_ms": 295.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95744,
+              "latency_ms": 77.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 150016,
+              "latency_ms": 313.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15872
+            },
+            {
+              "kind": "pause",
+              "sample": 80896
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 150016
+            }
+          ]
+        },
+        "evaluation-fan_snr8-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 16896,
+              "latency_ms": 154.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 94720,
+              "latency_ms": 302.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 114176,
+              "latency_ms": 129.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 186368,
+              "latency_ms": 305.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 16896
+            },
+            {
+              "kind": "pause",
+              "sample": 94720
+            },
+            {
+              "kind": "start",
+              "sample": 114176
+            },
+            {
+              "kind": "pause",
+              "sample": 186368
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-0.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 10256,
+              "observed_sample": 11264,
+              "latency_ms": 63.0
+            },
+            {
+              "kind": "pause",
+              "sample": 84098,
+              "observed_sample": 88576,
+              "latency_ms": 279.875
+            },
+            {
+              "kind": "start",
+              "sample": 94658,
+              "observed_sample": 95744,
+              "latency_ms": 67.875
+            },
+            {
+              "kind": "pause",
+              "sample": 153322,
+              "observed_sample": 157696,
+              "latency_ms": 273.375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            }
+          ],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 11264
+            },
+            {
+              "kind": "pause",
+              "sample": 29184
+            },
+            {
+              "kind": "start",
+              "sample": 35328
+            },
+            {
+              "kind": "pause",
+              "sample": 88576
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 157696
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-1.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 11648,
+              "observed_sample": 13824,
+              "latency_ms": 136.0
+            },
+            {
+              "kind": "pause",
+              "sample": 78657,
+              "observed_sample": 82944,
+              "latency_ms": 267.9375
+            },
+            {
+              "kind": "start",
+              "sample": 93105,
+              "observed_sample": 94720,
+              "latency_ms": 100.9375
+            },
+            {
+              "kind": "pause",
+              "sample": 150699,
+              "observed_sample": 155136,
+              "latency_ms": 277.3125
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 13824
+            },
+            {
+              "kind": "pause",
+              "sample": 82944
+            },
+            {
+              "kind": "start",
+              "sample": 94720
+            },
+            {
+              "kind": "pause",
+              "sample": 155136
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-2.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 13040,
+              "observed_sample": 15360,
+              "latency_ms": 145.0
+            },
+            {
+              "kind": "pause",
+              "sample": 76167,
+              "observed_sample": 80896,
+              "latency_ms": 295.5625
+            },
+            {
+              "kind": "start",
+              "sample": 94503,
+              "observed_sample": 95744,
+              "latency_ms": 77.5625
+            },
+            {
+              "kind": "pause",
+              "sample": 144996,
+              "observed_sample": 148992,
+              "latency_ms": 249.75
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 15360
+            },
+            {
+              "kind": "pause",
+              "sample": 80896
+            },
+            {
+              "kind": "start",
+              "sample": 95744
+            },
+            {
+              "kind": "pause",
+              "sample": 148992
+            }
+          ]
+        },
+        "evaluation-keyboard_mix-3.wav": {
+          "matches": [
+            {
+              "kind": "start",
+              "sample": 14432,
+              "observed_sample": 16896,
+              "latency_ms": 154.0
+            },
+            {
+              "kind": "pause",
+              "sample": 89887,
+              "observed_sample": 94208,
+              "latency_ms": 270.0625
+            },
+            {
+              "kind": "start",
+              "sample": 112111,
+              "observed_sample": 114176,
+              "latency_ms": 129.0625
+            },
+            {
+              "kind": "pause",
+              "sample": 181473,
+              "observed_sample": 185344,
+              "latency_ms": 241.9375
+            }
+          ],
+          "misses": [],
+          "false_alarms": [],
+          "detected": [
+            {
+              "kind": "start",
+              "sample": 16896
+            },
+            {
+              "kind": "pause",
+              "sample": 94208
+            },
+            {
+              "kind": "start",
+              "sample": 114176
+            },
+            {
+              "kind": "pause",
+              "sample": 185344
+            }
+          ]
+        },
+        "evaluation-silence-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [],
+          "detected": []
+        },
+        "evaluation-fan-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [],
+          "detected": []
+        },
+        "evaluation-keyboard-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [],
+          "detected": []
+        },
+        "evaluation-music-only.wav": {
+          "matches": [],
+          "misses": [],
+          "false_alarms": [],
+          "detected": []
+        }
+      },
+      "cpu_ms_per_32ms_frame": {
+        "runs": 5,
+        "median": 0.0762163091309131,
+        "range": [
+          0.07593248074807481,
+          0.07693536853685369
+        ],
+        "samples": [
+          0.07636372387238724,
+          0.07601911441144114,
+          0.07693536853685369,
+          0.0762163091309131,
+          0.07593248074807481
+        ],
+        "frames_per_run": 7272
+      }
+    }
+  }
+}

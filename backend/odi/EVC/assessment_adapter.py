@@ -1,4 +1,4 @@
-"""Explicit research export/storage. No service route calls this by default."""
+"""Convert session evidence for coaching and research exports."""
 from rehear_ai.evidence import OBSERVED_METRICS, build_evidence_pack as build_neutral_evidence
 from rehear_ai.validation import validate_assessment
 
@@ -17,7 +17,7 @@ def build_evidence_pack(records, *, source_version: str, source_id="backend-expo
     slide DTOs do not prove that extracted text was complete.
     """
     stt_by_step, segment_offsets_s = stt_by_step or {}, segment_offsets_s or {}
-    slide_by_index = {_mapping(slide)["index"]: _mapping(slide) for slide in slides}
+    slide_by_index = {slide["index"]: slide for slide in map(_mapping, slides)}
     segments = []
     for value in records:
         record = _mapping(value)
@@ -37,9 +37,9 @@ def build_evidence_pack(records, *, source_version: str, source_id="backend-expo
             "missing_inputs": list((record.get("evaluation") or {}).get("missing_inputs") or [])})
     qa = None
     if qa_history is not None:
-        qa = [{"source_id": f"qa-{index + 1}", "question": _mapping(entry)["question"],
-               "answer": _mapping(entry).get("answer", _mapping(entry).get("transcript"))}
-              for index, entry in enumerate(qa_history)]
+        qa = [{"source_id": f"qa-{index}", "question": entry["question"],
+               "answer": entry.get("answer", entry.get("transcript"))}
+              for index, entry in enumerate(map(_mapping, qa_history), start=1)]
     return build_neutral_evidence({"source_id": source_id, "segments": segments, "qa_history": qa,
         "omitted_source_ids": list(omitted_source_ids), "truncated": truncated,
         "excluded_inputs": ["prior_model_evaluation_scores", "prior_model_evaluation_prose",

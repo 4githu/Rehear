@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from time import monotonic
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile, Request
+from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile, Request, WebSocket
 from pydantic import ValidationError
 from fastapi.responses import Response
+from .audio_stream import serve_audio_stream
+from .stream_state import AudioStreamConflict
 from .answer_service import submit_answer, checked_question
 from .audience_config import resolve_audience_count
 from .azure_speech import synthesize, VOICES, MAX_WAV_BYTES
@@ -68,6 +71,9 @@ from .question_service import (
     list_session_questions,
 )
 from .report_schema import ReportFinishRequest, ReportFinishResponse, ReportStatusResponse
+from .report_v2.fact_check import (
+    FactCheckRequest, FactCheckResult, FactClaim, check_ready_report_claim, list_fact_claims,
+)
 from .report_service import (
     ReportGenerationInProgressError,
     ReportNotGeneratedError,
@@ -82,6 +88,11 @@ router = APIRouter(
     prefix="/xreal_rehear/evc",
     tags=["xreal-rehear-evc"],
 )
+
+
+@router.websocket("/sessions/{session_id}/audio-stream")
+async def stream_audio(socket: WebSocket, session_id: UUID):
+    await serve_audio_stream(socket, session_id)
 
 
 @router.post("/smart-start", response_model=SmartStartResponseV2)
@@ -207,6 +218,7 @@ async def poll_reactions(
     body: ReactionRequest,
     x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
 ):
+    handler_started = monotonic()
     try:
         record = await session_store.get_authorized_session(session_id, _required_token(x_evc_session_token))
         scheduler = record.reaction_scheduler
@@ -218,9 +230,18 @@ async def poll_reactions(
                                     sequence=scheduler.sequence)
         # No await/mutation of analysis state: a slow provider cannot freeze the
         # reaction clock, and a retry gets the exact cached decision/command IDs.
+        tick_started = monotonic()
         response = scheduler.tick(session_id, body)
         if not cached:
-            record_reaction_tick(session_id, body.request_id, response.sequence, scheduler.last_tick_metadata)
+            tick_finished = monotonic()
+            record_reaction_tick(session_id, body.request_id, response.sequence, {
+                **scheduler.last_tick_metadata,
+                "sync_groups": sorted({str(command.sync_group) for command in response.commands}),
+                "timing": {
+                    "handler_setup_s": tick_started - handler_started,
+                    "tick_s": tick_finished - tick_started,
+                },
+            })
         if response.audiences or response.commands:
             reaction = ReportReactionRecord(
                 sequence=response.sequence,
@@ -278,6 +299,7 @@ async def update_evc(
     event_signals: str | None = Form(None),
     x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
 ):
+    handler_started = monotonic()
     try:
         token = _required_token(x_evc_session_token)
         record = await session_store.get_authorized_session(session_id, token)
@@ -299,6 +321,7 @@ async def update_evc(
                 expected_step=expected_step,
                 context=context,
                 audio_path=audio_path,
+                handler_entered_monotonic=handler_started,
             )
     except Exception as exc:
         raise _http_error(exc) from exc
@@ -377,6 +400,29 @@ async def get_presentation_report(
         raise _http_error(exc) from exc
 
 
+@router.get("/sessions/{session_id}/report/fact-check", response_model=list[FactClaim])
+async def get_report_fact_claims(
+    session_id: UUID, x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
+):
+    try:
+        return await list_fact_claims(session_id=session_id, token=_required_token(x_evc_session_token))
+    except Exception as exc:
+        raise _http_error(exc) from exc
+
+
+@router.post("/sessions/{session_id}/report/fact-check", response_model=FactCheckResult)
+async def check_report_fact_claim(
+    session_id: UUID, payload: FactCheckRequest,
+    x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
+):
+    try:
+        return await check_ready_report_claim(
+            session_id=session_id, token=_required_token(x_evc_session_token), payload=payload,
+        )
+    except Exception as exc:
+        raise _http_error(exc) from exc
+
+
 def _required_token(token: str | None) -> str:
     if token is None or not token.strip():
         raise InvalidSessionTokenError("X-EVC-Session-Token is required")
@@ -390,6 +436,8 @@ def _http_error(exc: Exception) -> HTTPException:
         return HTTPException(401, detail={"code": "invalid_session_token", "message": str(exc)})
     if isinstance(exc, SessionNotFoundError):
         return HTTPException(404, detail={"code": "session_not_found", "message": str(exc)})
+    if isinstance(exc, AudioStreamConflict):
+        return HTTPException(409, detail={"code": exc.code, "message": str(exc)})
     if isinstance(exc, StepConflictError):
         return HTTPException(409, detail={"code": "step_conflict", "message": str(exc)})
     if isinstance(exc, ClientTimeRegressionError):

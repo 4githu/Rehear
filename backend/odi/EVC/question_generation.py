@@ -56,12 +56,19 @@ class OpenAIQuestionGenerationProvider:
         except ImportError as exc:
             raise QuestionGenerationProviderError("openai package is not installed") from exc
 
+        system_prompt = SYSTEM_PROMPT
+        if "prepared_next_question" in payload:
+            system_prompt += (
+                "\nWhen the latest answer explicitly leaves a key claim unverified, prefer a specific "
+                "follow-up about what evidence would resolve it. Do not repeat the original question. "
+                "If the answer settled the issue, use prepared_next_question instead of forcing a follow-up."
+            )
         try:
             client = OpenAI(api_key=self.api_key)
             completion = client.chat.completions.parse(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {
                         "role": "user",
                         "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),

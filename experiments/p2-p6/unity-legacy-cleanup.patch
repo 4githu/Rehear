@@ -1,0 +1,2828 @@
+diff --git a/Assets/01_Scene/Scene_02_Presentation.unity b/Assets/01_Scene/Scene_02_Presentation.unity
+index 179a1c8..0859c78 100644
+--- a/Assets/01_Scene/Scene_02_Presentation.unity
++++ b/Assets/01_Scene/Scene_02_Presentation.unity
+@@ -63400,112 +63400,6 @@ Transform:
+   - {fileID: 581727944}
+   m_Father: {fileID: 2071500754}
+   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+---- !u!1 &1230575272
+-GameObject:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  serializedVersion: 6
+-  m_Component:
+-  - component: {fileID: 1230575274}
+-  - component: {fileID: 1230575273}
+-  - component: {fileID: 1230575275}
+-  - component: {fileID: 1230575276}
+-  - component: {fileID: 1230575277}
+-  m_Layer: 0
+-  m_Name: AIIntegrationManager
+-  m_TagString: Untagged
+-  m_Icon: {fileID: 0}
+-  m_NavMeshLayer: 0
+-  m_StaticEditorFlags: 0
+-  m_IsActive: 1
+---- !u!114 &1230575273
+-MonoBehaviour:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 1230575272}
+-  m_Enabled: 1
+-  m_EditorHideFlags: 0
+-  m_Script: {fileID: 11500000, guid: bf3a3ef8055e77f49bc3edb3d35cc289, type: 3}
+-  m_Name: 
+-  m_EditorClassIdentifier: Assembly-CSharp::EvcApiClient
+-  config: {fileID: 11400000, guid: 4d42b612e38fda74f817ce7273c2abc2, type: 2}
+---- !u!4 &1230575274
+-Transform:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 1230575272}
+-  serializedVersion: 2
+-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+-  m_LocalPosition: {x: 32.4183, y: 0.50405, z: -15.63213}
+-  m_LocalScale: {x: 1, y: 1, z: 1}
+-  m_ConstrainProportionsScale: 0
+-  m_Children: []
+-  m_Father: {fileID: 0}
+-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+---- !u!114 &1230575275
+-MonoBehaviour:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 1230575272}
+-  m_Enabled: 0
+-  m_EditorHideFlags: 0
+-  m_Script: {fileID: 11500000, guid: 9f057c020c8c78b45bf72f9f09237846, type: 3}
+-  m_Name: 
+-  m_EditorClassIdentifier: Assembly-CSharp::AIIntegrationManager
+-  apiClient: {fileID: 1230575273}
+-  microphoneRecorder: {fileID: 1230575276}
+-  audienceCommandDispatcher: {fileID: 1230575277}
+-  startAutomatically: 1
+-  fallbackTitle: "Re:hear \uD14C\uC2A4\uD2B8 \uBC1C\uD45C"
+-  fallbackInterest: "\uB0AE\uC74C"
+-  fallbackExpertise: "\uC911\uAC04"
+---- !u!114 &1230575276
+-MonoBehaviour:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 1230575272}
+-  m_Enabled: 1
+-  m_EditorHideFlags: 0
+-  m_Script: {fileID: 11500000, guid: ab711df4271c64946a182290a76123bb, type: 3}
+-  m_Name: 
+-  m_EditorClassIdentifier: Assembly-CSharp::PresentationMicrophoneRecorder
+-  chunkSeconds: 5
+-  sampleRate: 16000
+-  startAutomatically: 0
+-  printChunkLog: 1
+---- !u!114 &1230575277
+-MonoBehaviour:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 1230575272}
+-  m_Enabled: 1
+-  m_EditorHideFlags: 0
+-  m_Script: {fileID: 11500000, guid: b31a75f7085b0a44c8783d942af30e72, type: 3}
+-  m_Name: 
+-  m_EditorClassIdentifier: Assembly-CSharp::AudienceCommandDispatcher
+-  audienceBindings: []
+-  printDispatchLog: 1
+-  fallbackVariationIds:
+-  - BL_01.neutral_listening
+-  - BL_03.quiet_stable_posture
+-  - AL_01.stable_attention
+-  - AL_01.active_following
+-  - AL_03.passive_acceptance
+-  fallbackInitialDelayRange: {x: 0.5, y: 4}
+-  fallbackIntervalRange: {x: 5, y: 10}
+-  fallbackDurationRange: {x: 2, y: 3.5}
+ --- !u!1 &1231351496
+ GameObject:
+   m_ObjectHideFlags: 0
+@@ -122539,7 +122433,6 @@ SceneRoots:
+   - {fileID: 1910796614}
+   - {fileID: 1738587708}
+   - {fileID: 819717308}
+-  - {fileID: 1230575274}
+   - {fileID: 868622777}
+   - {fileID: 1737171929}
+   - {fileID: 1040777242}
+diff --git a/Assets/02_Scripts/AI.meta b/Assets/02_Scripts/AI.meta
+deleted file mode 100644
+index 3e48631..0000000
+--- a/Assets/02_Scripts/AI.meta
++++ /dev/null
+@@ -1,8 +0,0 @@
+-fileFormatVersion: 2
+-guid: b97b9a94e0d4d6749be01f7d8776d51b
+-folderAsset: yes
+-DefaultImporter:
+-  externalObjects: {}
+-  userData: 
+-  assetBundleName: 
+-  assetBundleVariant: 
+diff --git a/Assets/02_Scripts/AI/AIIntegrationConfig.cs b/Assets/02_Scripts/AI/AIIntegrationConfig.cs
+deleted file mode 100644
+index dc9f156..0000000
+--- a/Assets/02_Scripts/AI/AIIntegrationConfig.cs
++++ /dev/null
+@@ -1,49 +0,0 @@
+-using UnityEngine;
+-
+-[CreateAssetMenu(
+-    fileName = "AIIntegrationConfig",
+-    menuName = "Rehear/AI Integration Config")]
+-public class AIIntegrationConfig : ScriptableObject
+-{
+-    [Header("Server")]
+-    [Tooltip("AI 담당자에게 받을 HTTPS 서버 주소")]
+-    [SerializeField]
+-    private string baseUrl = "";
+-
+-    [Header("Development")]
+-    [Tooltip("켜져 있으면 실제 서버를 호출하지 않고 가짜 응답을 사용합니다.")]
+-    [SerializeField]
+-    private bool useMockServer = true;
+-
+-    [Tooltip("서버 응답을 기다릴 최대 시간(초)")]
+-    [SerializeField]
+-    private int requestTimeoutSeconds = 20;
+-
+-    [Tooltip("마이크 음성을 나누어 전송할 간격(초)")]
+-    [SerializeField]
+-    private float audioChunkSeconds = 5f;
+-
+-    public string BaseUrl => baseUrl.Trim().TrimEnd('/');
+-    public bool UseMockServer => useMockServer;
+-    public int RequestTimeoutSeconds => requestTimeoutSeconds;
+-    public float AudioChunkSeconds => audioChunkSeconds;
+-
+-    public string SmartStartUrl => $"{BaseUrl}/smart-start";
+-    public string UpdateUrl => $"{BaseUrl}/update";
+-
+-    public string GetSessionUrl(string sessionId)
+-    {
+-        return $"{BaseUrl}/sessions/{sessionId}";
+-    }
+-
+-    public string DeleteSessionUrl(string sessionId)
+-    {
+-        return $"{BaseUrl}/sessions/{sessionId}";
+-    }
+-
+-    private void OnValidate()
+-    {
+-        requestTimeoutSeconds = Mathf.Max(1, requestTimeoutSeconds);
+-        audioChunkSeconds = Mathf.Max(1f, audioChunkSeconds);
+-    }
+-}
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/AIIntegrationConfig.cs.meta b/Assets/02_Scripts/AI/AIIntegrationConfig.cs.meta
+deleted file mode 100644
+index 5943bdd..0000000
+--- a/Assets/02_Scripts/AI/AIIntegrationConfig.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: de32d06641a8b2842be59d5ab78f0b6c
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/AIIntegrationManager.cs b/Assets/02_Scripts/AI/AIIntegrationManager.cs
+deleted file mode 100644
+index 4931ca8..0000000
+--- a/Assets/02_Scripts/AI/AIIntegrationManager.cs
++++ /dev/null
+@@ -1,665 +0,0 @@
+-using System;
+-using System.Collections;
+-using System.Collections.Generic;
+-using UnityEngine;
+-
+-public class AIIntegrationManager : MonoBehaviour
+-{
+-    [Header("API")]
+-    [SerializeField]
+-    private EvcApiClient apiClient;
+-
+-    [Header("마이크")]
+-    [SerializeField]    
+-    private PresentationMicrophoneRecorder
+-        microphoneRecorder;
+-
+-    [Header("청중 명령")]
+-    [SerializeField]
+-    private AudienceCommandDispatcher
+-        audienceCommandDispatcher;
+-
+-    [Header("실행 설정")]
+-    [SerializeField]
+-    private bool startAutomatically = true;
+-
+-    [Header("Scene 02 단독 테스트용")]
+-    [SerializeField]
+-    private string fallbackTitle = "Re:hear 테스트 발표";
+-
+-    [SerializeField]
+-    private string fallbackInterest = "중간";
+-
+-    [SerializeField]
+-    private string fallbackExpertise = "중간";
+-
+-    private string sessionId;
+-    private string sessionToken;
+-    private int currentStep;
+-    private SmartStartAudience[] audiences;
+-    private bool isEndingSession;
+-    private Action pendingEndCallback;
+-
+-    public bool HasActiveSession =>
+-        !string.IsNullOrWhiteSpace(sessionId) &&
+-        !string.IsNullOrWhiteSpace(sessionToken);
+-
+-    public string SessionId => sessionId;
+-    public int CurrentStep => currentStep;
+-
+-    private readonly Queue<AudioChunk>
+-    pendingAudioChunks =
+-        new Queue<AudioChunk>();
+-
+-    private bool isSendingUpdate;
+-    private float aiSessionStartedAt;
+-
+-    private const int MaxUpdateRetries = 2;
+-
+-    private class AudioChunk
+-    {
+-        public byte[] wavData;
+-        public float duration;
+-        public float clientTime;
+-        public float utteranceStart;
+-        public float utteranceEnd;
+-        public string requestId;
+-        public int retryCount;
+-    }
+-
+-    private void Awake()
+-    {
+-        if (microphoneRecorder != null)
+-        {
+-            microphoneRecorder.ChunkRecorded +=
+-                HandleAudioChunkRecorded;
+-
+-        }
+-    }
+-
+-    private void OnDestroy()
+-    {
+-        if (microphoneRecorder != null)
+-        {
+-            microphoneRecorder.ChunkRecorded -=
+-                HandleAudioChunkRecorded;
+-
+-            microphoneRecorder.StopRecording();
+-        }
+-    }
+-
+-    private void Start()
+-    {
+-        if (startAutomatically)
+-            StartAiSession();
+-    }
+-
+-    public void StartAiSession()
+-    {
+-        if (apiClient == null)
+-        {
+-            Debug.LogError(
+-                "[AI] EvcApiClient가 연결되지 않았습니다."
+-            );
+-
+-            return;
+-        }
+-
+-        if (HasActiveSession)
+-        {
+-            Debug.LogWarning(
+-                "[AI] 이미 실행 중인 EVC 세션이 있습니다."
+-            );
+-
+-            return;
+-        }
+-
+-        string title;
+-        string interest;
+-        string expertise;
+-
+-        if (RuntimeSessionData.IsLoaded)
+-        {
+-            title =
+-                RuntimeSessionData.PresentationTitle;
+-
+-            interest =
+-                RuntimeSessionData.AudienceInterest;
+-
+-            expertise =
+-                RuntimeSessionData.AudienceExpertise;
+-        }
+-        else
+-        {
+-            title = fallbackTitle;
+-            interest = fallbackInterest;
+-            expertise = fallbackExpertise;
+-
+-            Debug.LogWarning(
+-                "[AI] RuntimeSessionData가 없어 " +
+-                "Scene 02 테스트용 기본값을 사용합니다."
+-            );
+-        }
+-
+-        Debug.Log(
+-            "[AI] Smart Start 요청" +
+-            "\n발표 제목: " + title +
+-            "\n관심도: " + interest +
+-            "\n전문성: " + expertise
+-        );
+-
+-        StartCoroutine(
+-            apiClient.StartSmartSession(
+-                title,
+-                interest,
+-                expertise,
+-                HandleSmartStartSuccess,
+-                HandleSmartStartError
+-            )
+-        );
+-    }
+-
+-    private void HandleSmartStartSuccess(
+-        SmartStartResponse response)
+-    {
+-        sessionId = response.session_id;
+-        sessionToken = response.session_token;
+-        currentStep = response.step;
+-        audiences = response.audiences;
+-        aiSessionStartedAt =
+-            Time.realtimeSinceStartup;
+-
+-        pendingAudioChunks.Clear();
+-        isSendingUpdate = false;
+-
+-        if (audienceCommandDispatcher != null)
+-        {
+-            audienceCommandDispatcher
+-                .StopFallbackMode();
+-
+-            audienceCommandDispatcher
+-                .ClearSessionHistory();
+-        }
+-
+-        if (microphoneRecorder != null)
+-        {
+-            microphoneRecorder.StartRecording();
+-        }
+-        else
+-        {
+-            Debug.LogError(
+-                "[AI] PresentationMicrophoneRecorder가 " +
+-                "연결되지 않았습니다."
+-            );
+-        }
+-
+-        int audienceCount =
+-            audiences != null
+-                ? audiences.Length
+-                : 0;
+-
+-        Debug.Log(
+-            "[AI] Smart Start 성공" +
+-            "\nAPI 버전: " + response.api_version +
+-            "\nSession ID: " + sessionId +
+-            "\nStep: " + currentStep +
+-            "\n청중 수: " + audienceCount
+-        );
+-
+-        // sessionToken은 로그에 출력하면 안 된다.
+-
+-        if (audienceCount < 1 || audienceCount > 10)
+-        {
+-            Debug.LogWarning(
+-                "[AI] 응답의 청중 수는 1~10명이어야 합니다."
+-            );
+-        }
+-    }
+-
+-    private void HandleSmartStartError(
+-    string error)
+-    {
+-        ClearAiSession();
+-
+-        Debug.LogError(
+-            "[AI] Smart Start 실패\n" +
+-            error
+-        );
+-
+-        if (audienceCommandDispatcher != null)
+-        {
+-            audienceCommandDispatcher
+-                .StartFallbackMode();
+-        }
+-    }
+-
+-
+-    private void HandleAudioChunkRecorded(
+-    byte[] wavData,
+-    float duration)
+-{
+-    if (!HasActiveSession)
+-    {
+-        Debug.LogWarning(
+-            "[AI] 활성 세션이 없어 음성을 전송하지 않습니다."
+-        );
+-
+-        return;
+-    }
+-
+-    float endTime =
+-        Time.realtimeSinceStartup -
+-        aiSessionStartedAt;
+-
+-    AudioChunk chunk =
+-        new AudioChunk
+-        {
+-            wavData = wavData,
+-            duration = duration,
+-            clientTime = endTime,
+-            utteranceStart =
+-                Mathf.Max(0f, endTime - duration),
+-            utteranceEnd = endTime,
+-            requestId =
+-                Guid.NewGuid().ToString(),
+-            retryCount = 0
+-        };
+-
+-    pendingAudioChunks.Enqueue(chunk);
+-
+-    Debug.Log(
+-        "[AI] 음성 조각 대기열 추가" +
+-        "\n현재 대기 수: " +
+-        pendingAudioChunks.Count
+-    );
+-
+-    TrySendNextAudioChunk();
+-}
+-
+-private void TrySendNextAudioChunk()
+-{
+-    if (isSendingUpdate ||
+-        !HasActiveSession ||
+-        pendingAudioChunks.Count == 0)
+-    {
+-        return;
+-    }
+-
+-    AudioChunk chunk =
+-        pendingAudioChunks.Peek();
+-
+-    isSendingUpdate = true;
+-
+-    Debug.Log(
+-        "[AI] Update 요청" +
+-        "\nExpected Step: " + currentStep +
+-        "\n음성 구간: " +
+-        chunk.utteranceStart.ToString("F1") +
+-        " ~ " +
+-        chunk.utteranceEnd.ToString("F1") +
+-        "초"
+-    );
+-
+-    StartCoroutine(
+-        apiClient.UpdateSession(
+-            sessionId,
+-            sessionToken,
+-            chunk.requestId,
+-            currentStep,
+-            chunk.clientTime,
+-            chunk.utteranceStart,
+-            chunk.utteranceEnd,
+-            chunk.wavData,
+-            GetServerLanguage(),
+-            HandleUpdateSuccess,
+-            HandleUpdateError
+-        )
+-    );
+-}
+-
+-private void HandleUpdateSuccess(
+-    EvcUpdateResponse response)
+-{
+-    if (pendingAudioChunks.Count > 0)
+-        pendingAudioChunks.Dequeue();
+-
+-    isSendingUpdate = false;
+-    currentStep = response.step;
+-
+-    if (audienceCommandDispatcher != null)
+-    {
+-        audienceCommandDispatcher
+-            .StopFallbackMode();
+-    }
+-
+-    int commandCount =
+-        response.commands != null
+-            ? response.commands.Length
+-            : 0;
+-
+-    Debug.Log(
+-    "[AI] Update 성공" +
+-    "\nRequest ID: " + response.request_id +
+-    "\nStep: " + currentStep +
+-    "\n인식 문장: " + response.latest_speech +
+-    "\nNo-op 이유: " + response.no_op_reason +
+-    "\n청중 명령 수: " + commandCount +
+-    "\n남은 음성 조각: " +
+-    pendingAudioChunks.Count
+-);    
+-
+-    if (response.warnings != null)
+-    {
+-        foreach (string warning
+-                 in response.warnings)
+-        {
+-            Debug.LogWarning(
+-                "[AI 서버 경고] " + warning
+-            );
+-        }
+-    }
+-
+-    if (response.commands == null ||
+-    response.commands.Length == 0)
+-{
+-    Debug.Log(
+-        "[AI] 이번 Update에는 청중 명령이 없습니다." +
+-        "\nNo-op 이유: " +
+-        response.no_op_reason
+-    );
+-}
+-else
+-{
+-    foreach (
+-        UnityAudienceCommand command
+-        in response.commands)
+-    {
+-        if (command == null)
+-            continue;
+-
+-        Debug.Log(
+-            "[AI 청중 명령]" +
+-            "\nAgent ID: " +
+-            command.agent_id +
+-            "\nAction ID: " +
+-            command.action_id +
+-            "\nVariation ID: " +
+-            command.selected_variation_id +
+-            "\nLayer: " +
+-            command.layer +
+-            "\n시작 지연: " +
+-            command.start_time.ToString("F2") +
+-            "초" +
+-            "\n재생 시간: " +
+-            command.duration.ToString("F2") +
+-            "초" +
+-            "\n강도: " +
+-            command.intensity.ToString("F2") +
+-            "\nBlend Mode: " +
+-            command.blend_mode
+-        );
+-    }
+-}
+-        if (audienceCommandDispatcher != null &&
+-        response.commands != null &&
+-        response.commands.Length > 0)
+-    {
+-        float currentSessionTime =
+-            Time.realtimeSinceStartup -
+-            aiSessionStartedAt;
+-
+-        audienceCommandDispatcher
+-            .DispatchCommands(
+-                response.request_id,
+-                response.commands,
+-                currentSessionTime
+-            );
+-    }
+-
+-    if (response.audiences != null)
+-{
+-    foreach (
+-        UpdateAudience audience
+-        in response.audiences)
+-    {
+-        if (audience == null)
+-            continue;
+-
+-        string coreVariation =
+-            audience.core_behavior != null
+-                ? audience
+-                    .core_behavior
+-                    .variation_id
+-                : "없음";
+-
+-        string overlayVariation =
+-            audience.action_overlay != null
+-                ? audience
+-                    .action_overlay
+-                    .variation_id
+-                : "없음";
+-
+-        Debug.Log(
+-            "[AI 청중 상태]" +
+-            "\nAgent: " +
+-            audience.agent_id +
+-            "\nE: " +
+-            audience.state?.E.ToString("F3") +
+-            "\nV: " +
+-            audience.state?.V.ToString("F3") +
+-            "\nC: " +
+-            audience.state?.C.ToString("F3") +
+-            "\n방향: " +
+-            audience.direction +
+-            "\nCore: " +
+-            coreVariation +
+-            "\nOverlay: " +
+-            overlayVariation
+-        );
+-    }
+-}
+-
+-    TrySendNextAudioChunk();
+-}
+-
+-private void HandleUpdateError(
+-    string error)
+-{
+-    isSendingUpdate = false;
+-
+-    if (pendingAudioChunks.Count == 0)
+-    {
+-        Debug.LogError(error);
+-        return;
+-    }
+-
+-    AudioChunk chunk =
+-        pendingAudioChunks.Peek();
+-
+-    chunk.retryCount++;
+-
+-    if (chunk.retryCount <= MaxUpdateRetries)
+-    {
+-        Debug.LogWarning(
+-            "[AI] Update 전송 실패. 같은 요청으로 재시도합니다." +
+-            "\n재시도: " +
+-            chunk.retryCount +
+-            "/" +
+-            MaxUpdateRetries +
+-            "\n" +
+-            error
+-        );
+-
+-        StartCoroutine(
+-            RetryUpdateAfterDelay()
+-        );
+-
+-        return;
+-    }
+-
+-    pendingAudioChunks.Dequeue();
+-
+-    Debug.LogError(
+-        "[AI] Update 최종 실패. 해당 음성 조각을 건너뜁니다." +
+-        "\n" + error
+-    );
+-
+-    if (audienceCommandDispatcher != null)
+-    {
+-        audienceCommandDispatcher
+-            .StartFallbackMode();
+-    }
+-
+-    TrySendNextAudioChunk();
+-}
+-
+-private IEnumerator RetryUpdateAfterDelay()
+-{
+-    yield return new WaitForSecondsRealtime(1f);
+-    TrySendNextAudioChunk();
+-}
+-
+-private string GetServerLanguage()
+-{
+-    if (!RuntimeSessionData.IsLoaded)
+-        return "ko-KR";
+-
+-    string language =
+-        RuntimeSessionData.UsedLanguage;
+-
+-    if (string.IsNullOrWhiteSpace(language))
+-        return "ko-KR";
+-
+-    if (language.Contains("한국") ||
+-        language.Equals(
+-            "ko",
+-            StringComparison.OrdinalIgnoreCase))
+-    {
+-        return "ko-KR";
+-    }
+-
+-    if (language.Contains("영어") ||
+-        language.Equals(
+-            "en",
+-            StringComparison.OrdinalIgnoreCase))
+-    {
+-        return "en-US";
+-    }
+-
+-    return language;
+-}
+-
+-[ContextMenu("Test - End AI Session")]
+-public void EndAiSession()
+-{
+-    EndAiSessionAndThen(null);
+-}
+-
+-public void EndAiSessionAndThen(
+-    Action onComplete)
+-{
+-    if (apiClient == null)
+-    {
+-        Debug.LogError(
+-            "[AI] EvcApiClient가 연결되지 않았습니다."
+-        );
+-
+-        onComplete?.Invoke();
+-        return;
+-    }
+-
+-    if (!HasActiveSession)
+-    {
+-        Debug.LogWarning(
+-            "[AI] 종료할 EVC 세션이 없습니다."
+-        );
+-
+-        onComplete?.Invoke();
+-        return;
+-    }
+-
+-    if (isEndingSession)
+-    {
+-        Debug.LogWarning(
+-            "[AI] EVC 세션을 이미 종료 중입니다."
+-        );
+-
+-        return;
+-    }
+-
+-    pendingEndCallback = onComplete;
+-
+-    if (microphoneRecorder != null)
+-        microphoneRecorder.StopRecording();
+-
+-    isEndingSession = true;
+-
+-    StartCoroutine(
+-        apiClient.DeleteSession(
+-            sessionId,
+-            sessionToken,
+-            HandleDeleteSuccess,
+-            HandleDeleteError
+-        )
+-    );
+-}
+-
+-private void HandleDeleteSuccess()
+-{
+-    Debug.Log(
+-        "[AI] EVC 세션 종료 성공"
+-    );
+-
+-    Action callback =
+-        pendingEndCallback;
+-
+-    pendingEndCallback = null;
+-
+-    ClearAiSession();
+-
+-    callback?.Invoke();
+-}
+-
+-private void HandleDeleteError(
+-    string error)
+-{
+-    Debug.LogError(
+-        "[AI] EVC 세션 종료 실패\n" +
+-        error
+-    );
+-
+-    Action callback =
+-        pendingEndCallback;
+-
+-    pendingEndCallback = null;
+-
+-    // 서버 종료가 실패하더라도 사용자가
+-    // 피드백 화면으로 이동하지 못하게 막지는 않는다.
+-    ClearAiSession();
+-
+-    callback?.Invoke();
+-}
+-
+-    private void ClearAiSession()
+-    {
+-        if (microphoneRecorder != null)
+-            microphoneRecorder.StopRecording();
+-
+-        sessionId = "";
+-        sessionToken = "";
+-        currentStep = 0;
+-        audiences = null;
+-        isEndingSession = false;
+-        pendingEndCallback = null;
+-
+-        pendingAudioChunks.Clear();
+-        isSendingUpdate = false;
+-        aiSessionStartedAt = 0f;
+-
+-        if (audienceCommandDispatcher != null)
+-        {
+-            audienceCommandDispatcher
+-                .StopFallbackMode();
+-        }
+-    }
+-}
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/AIIntegrationManager.cs.meta b/Assets/02_Scripts/AI/AIIntegrationManager.cs.meta
+deleted file mode 100644
+index 6183f47..0000000
+--- a/Assets/02_Scripts/AI/AIIntegrationManager.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: 9f057c020c8c78b45bf72f9f09237846
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/EvcApiClient.cs b/Assets/02_Scripts/AI/EvcApiClient.cs
+deleted file mode 100644
+index e2ce5d8..0000000
+--- a/Assets/02_Scripts/AI/EvcApiClient.cs
++++ /dev/null
+@@ -1,531 +0,0 @@
+-using System;
+-using System.Collections;
+-using System.Collections.Generic;
+-using UnityEngine;
+-using UnityEngine.Networking;
+-using System.Globalization;
+-
+-public class EvcApiClient : MonoBehaviour
+-{
+-    [Header("Configuration")]
+-    [SerializeField]
+-    private AIIntegrationConfig config;
+-
+-    public AIIntegrationConfig Config => config;
+-
+-    public IEnumerator StartSmartSession(
+-        string presentationTitle,
+-        string topicInterest,
+-        string priorKnowledge,
+-        Action<SmartStartResponse> onSuccess,
+-        Action<string> onError)
+-    {
+-        if (config == null)
+-        {
+-            onError?.Invoke("AIIntegrationConfig가 연결되지 않았습니다.");
+-            yield break;
+-        }
+-
+-        if (string.IsNullOrWhiteSpace(presentationTitle))
+-        {
+-            onError?.Invoke("발표 제목이 비어 있습니다.");
+-            yield break;
+-        }
+-
+-        if (config.UseMockServer)
+-        {
+-            yield return new WaitForSeconds(0.5f);
+-
+-            SmartStartResponse mockResponse = CreateMockSmartStartResponse(
+-                presentationTitle,
+-                topicInterest,
+-                priorKnowledge);
+-
+-            onSuccess?.Invoke(mockResponse);
+-            yield break;
+-        }
+-
+-        if (string.IsNullOrWhiteSpace(config.BaseUrl))
+-        {
+-            onError?.Invoke("AI 서버 Base URL이 비어 있습니다.");
+-            yield break;
+-        }
+-
+-        List<IMultipartFormSection> formData =
+-            new List<IMultipartFormSection>
+-            {
+-                new MultipartFormDataSection(
+-                    "presentation_title",
+-                    presentationTitle),
+-
+-                new MultipartFormDataSection(
+-                    "topic_interest",
+-                    NormalizeLevel(topicInterest)),
+-
+-                new MultipartFormDataSection(
+-                    "prior_knowledge",
+-                    NormalizeLevel(priorKnowledge))
+-            };
+-
+-        using UnityWebRequest request =
+-            UnityWebRequest.Post(config.SmartStartUrl, formData);
+-
+-        request.timeout = config.RequestTimeoutSeconds;
+-
+-        yield return request.SendWebRequest();
+-
+-        if (request.result != UnityWebRequest.Result.Success)
+-        {
+-            string message =
+-                $"Smart Start 실패\n" +
+-                $"HTTP: {request.responseCode}\n" +
+-                $"오류: {request.error}\n" +
+-                $"응답: {request.downloadHandler.text}";
+-
+-            onError?.Invoke(message);
+-            yield break;
+-        }
+-
+-        SmartStartResponse response;
+-
+-        try
+-        {
+-            response = JsonUtility.FromJson<SmartStartResponse>(
+-                request.downloadHandler.text);
+-        }
+-        catch (Exception exception)
+-        {
+-            onError?.Invoke(
+-                $"Smart Start 응답 JSON 변환 실패: {exception.Message}");
+-
+-            yield break;
+-        }
+-
+-        if (response == null ||
+-            string.IsNullOrWhiteSpace(response.session_id))
+-        {
+-            onError?.Invoke(
+-                "Smart Start 응답에 session_id가 없습니다.");
+-
+-            yield break;
+-        }
+-
+-        if (!IsSupportedApiVersion(response.api_version))
+-        {
+-            onError?.Invoke(
+-                $"지원하지 않는 API 버전입니다: {response.api_version}");
+-
+-            yield break;
+-        }
+-
+-        // session_token은 보안 정보이므로 로그로 출력하지 않는다.
+-        onSuccess?.Invoke(response);
+-    }
+-public IEnumerator UpdateSession(
+-    string sessionId,
+-    string sessionToken,
+-    string requestId,
+-    int expectedStep,
+-    float clientTimeSeconds,
+-    float utteranceStartSeconds,
+-    float utteranceEndSeconds,
+-    byte[] wavData,
+-    string language,
+-    Action<EvcUpdateResponse> onSuccess,
+-    Action<string> onError)
+-{
+-    if (config == null)
+-    {
+-        onError?.Invoke(
+-            "AIIntegrationConfig가 연결되지 않았습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (string.IsNullOrWhiteSpace(sessionId) ||
+-        string.IsNullOrWhiteSpace(sessionToken))
+-    {
+-        onError?.Invoke(
+-            "활성화된 AI 세션 정보가 없습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (wavData == null || wavData.Length == 0)
+-    {
+-        onError?.Invoke(
+-            "전송할 WAV 음성 데이터가 없습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (config.UseMockServer)
+-    {
+-        yield return new WaitForSeconds(0.5f);
+-
+-        EvcUpdateResponse mockResponse =
+-            new EvcUpdateResponse
+-            {
+-                api_version = "2.0",
+-                request_id = requestId,
+-                session_id = sessionId,
+-                step = expectedStep + 1,
+-                accepted_client_time_s =
+-                    clientTimeSeconds,
+-                latest_speech =
+-                    "Mock 음성 분석 결과",
+-                current_slide_index = 0,
+-                commands =
+-                    Array.Empty<UnityAudienceCommand>(),
+-                warnings = Array.Empty<string>()
+-            };
+-
+-        onSuccess?.Invoke(mockResponse);
+-        yield break;
+-    }
+-
+-    string FloatText(float value)
+-    {
+-        return value.ToString(
+-            "0.###",
+-            CultureInfo.InvariantCulture
+-        );
+-    }
+-
+-    List<IMultipartFormSection> formData =
+-        new List<IMultipartFormSection>
+-        {
+-            new MultipartFormDataSection(
+-                "session_id",
+-                sessionId
+-            ),
+-
+-            new MultipartFormDataSection(
+-                "request_id",
+-                requestId
+-            ),
+-
+-            new MultipartFormDataSection(
+-                "expected_step",
+-                expectedStep.ToString(
+-                    CultureInfo.InvariantCulture
+-                )
+-            ),
+-
+-            new MultipartFormDataSection(
+-                "client_time_s",
+-                FloatText(clientTimeSeconds)
+-            ),
+-
+-            new MultipartFormDataSection(
+-                "utterance_start_s",
+-                FloatText(utteranceStartSeconds)
+-            ),
+-
+-            new MultipartFormDataSection(
+-                "utterance_end_s",
+-                FloatText(utteranceEndSeconds)
+-            ),
+-
+-            new MultipartFormFileSection(
+-                "audio",
+-                wavData,
+-                $"audio_{expectedStep + 1:000}.wav",
+-                "audio/wav"
+-            )
+-        };
+-
+-    if (!string.IsNullOrWhiteSpace(language))
+-    {
+-        formData.Add(
+-            new MultipartFormDataSection(
+-                "language",
+-                language
+-            )
+-        );
+-    }
+-
+-    using UnityWebRequest request =
+-        UnityWebRequest.Post(
+-            config.UpdateUrl,
+-            formData
+-        );
+-
+-    request.timeout =
+-        config.RequestTimeoutSeconds;
+-
+-    request.SetRequestHeader(
+-        "X-EVC-Session-Token",
+-        sessionToken
+-    );
+-
+-    yield return request.SendWebRequest();
+-
+-    if (request.result !=
+-        UnityWebRequest.Result.Success)
+-    {
+-        string responseText =
+-            request.downloadHandler != null
+-                ? request.downloadHandler.text
+-                : "";
+-
+-        onError?.Invoke(
+-            "AI Update 실패" +
+-            "\nHTTP: " + request.responseCode +
+-            "\n오류: " + request.error +
+-            "\n응답: " + responseText
+-        );
+-
+-        yield break;
+-    }
+-
+-    EvcUpdateResponse response;
+-
+-    try
+-    {
+-        response =
+-            JsonUtility.FromJson<EvcUpdateResponse>(
+-                request.downloadHandler.text
+-            );
+-    }
+-    catch (Exception exception)
+-    {
+-        onError?.Invoke(
+-            "Update 응답 JSON 변환 실패: " +
+-            exception.Message
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (response == null)
+-    {
+-        onError?.Invoke(
+-            "Update 응답이 비어 있습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (!IsSupportedApiVersion(
+-        response.api_version))
+-    {
+-        onError?.Invoke(
+-            "지원하지 않는 API 버전입니다: " +
+-            response.api_version
+-        );
+-
+-        yield break;
+-    }
+-
+-    onSuccess?.Invoke(response);
+-}
+-    public IEnumerator DeleteSession(
+-    string sessionId,
+-    string sessionToken,
+-    Action onSuccess,
+-    Action<string> onError)
+-{
+-    if (config == null)
+-    {
+-        onError?.Invoke(
+-            "AIIntegrationConfig가 연결되지 않았습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (string.IsNullOrWhiteSpace(sessionId))
+-    {
+-        onError?.Invoke(
+-            "종료할 session_id가 없습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (string.IsNullOrWhiteSpace(sessionToken))
+-    {
+-        onError?.Invoke(
+-            "종료할 session_token이 없습니다."
+-        );
+-
+-        yield break;
+-    }
+-
+-    if (config.UseMockServer)
+-    {
+-        yield return new WaitForSeconds(0.2f);
+-        onSuccess?.Invoke();
+-        yield break;
+-    }
+-
+-    using UnityWebRequest request =
+-        UnityWebRequest.Delete(
+-            config.DeleteSessionUrl(sessionId)
+-        );
+-
+-    request.timeout =
+-        config.RequestTimeoutSeconds;
+-
+-    request.SetRequestHeader(
+-        "X-EVC-Session-Token",
+-        sessionToken
+-    );
+-
+-    yield return request.SendWebRequest();
+-
+-    if (request.result !=
+-        UnityWebRequest.Result.Success)
+-    {
+-        string message =
+-            $"AI 세션 종료 실패\n" +
+-            $"HTTP: {request.responseCode}\n" +
+-            $"오류: {request.error}\n" +
+-            $"응답: {request.downloadHandler?.text}";
+-
+-        onError?.Invoke(message);
+-        yield break;
+-    }
+-
+-    // 정상 응답은 HTTP 204 No Content이다.
+-    onSuccess?.Invoke();
+-}
+-
+-    private SmartStartResponse CreateMockSmartStartResponse(
+-        string presentationTitle,
+-        string topicInterest,
+-        string priorKnowledge)
+-    {
+-        SmartStartAudience[] audiences =
+-            new SmartStartAudience[6];
+-
+-        string[] rows =
+-        {
+-            "front", "front",
+-            "middle", "middle",
+-            "rear", "rear"
+-        };
+-
+-        string[] seats =
+-        {
+-            "left", "right",
+-            "left", "right",
+-            "left", "right"
+-        };
+-
+-        for (int index = 0; index < audiences.Length; index++)
+-        {
+-            audiences[index] = new SmartStartAudience
+-            {
+-                agent_id = $"audience_{index + 1:00}",
+-
+-                profile = new AudienceProfile
+-                {
+-                    row = rows[index],
+-                    seat = seats[index],
+-                    has_laptop = index == 1 || index == 4,
+-
+-                    responsiveness = 0.45f + index * 0.03f,
+-                    expressivity = 0.40f + index * 0.025f,
+-                    critical_bias = 0.35f + index * 0.02f,
+-
+-                    channel_preference = new ChannelPreference
+-                    {
+-                        Face = 0.3f,
+-                        Body = 0.3f,
+-                        GazeHead = 0.4f
+-                    }
+-                },
+-
+-                state = new EvcState
+-                {
+-                    E = 0.01f,
+-                    V = 0f,
+-                    C = 0.49f
+-                }
+-            };
+-        }
+-
+-        return new SmartStartResponse
+-        {
+-            api_version = "2.0",
+-            session_id = Guid.NewGuid().ToString(),
+-
+-            // Mock 전용 가짜 토큰이다. 실제 토큰은 로그에 출력하지 않는다.
+-            session_token = "mock-session-token",
+-
+-            seed = 2026,
+-            presentation_title = presentationTitle,
+-
+-            initial_evc_state = new EvcState
+-            {
+-                E = 0.01f,
+-                V = 0f,
+-                C = 0.49f
+-            },
+-
+-            topic_interest = LevelToFloat(topicInterest),
+-            prior_knowledge = LevelToFloat(priorKnowledge),
+-
+-            audiences = audiences,
+-
+-            step = 0,
+-            expires_in_s = 7200,
+-            slide_count = 0
+-        };
+-    }
+-
+-    private string NormalizeLevel(string value)
+-    {
+-        switch (value?.Trim())
+-        {
+-            case "낮음":
+-                return "low";
+-
+-            case "보통":
+-            case "중간":
+-                return "middle";
+-
+-            case "높음":
+-                return "high";
+-
+-            case "low":
+-            case "middle":
+-            case "high":
+-                return value.Trim();
+-
+-            default:
+-                return "middle";
+-        }
+-    }
+-
+-    private float LevelToFloat(string value)
+-    {
+-        switch (NormalizeLevel(value))
+-        {
+-            case "low":
+-                return 0.25f;
+-
+-            case "high":
+-                return 0.75f;
+-
+-            default:
+-                return 0.5f;
+-        }
+-    }
+-
+-    private bool IsSupportedApiVersion(string apiVersion)
+-    {
+-        if (string.IsNullOrWhiteSpace(apiVersion))
+-        {
+-            return false;
+-        }
+-
+-        string majorVersion = apiVersion.Split('.')[0];
+-        return majorVersion == "2";
+-    }
+-}
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/EvcApiClient.cs.meta b/Assets/02_Scripts/AI/EvcApiClient.cs.meta
+deleted file mode 100644
+index 0177308..0000000
+--- a/Assets/02_Scripts/AI/EvcApiClient.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: bf3a3ef8055e77f49bc3edb3d35cc289
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/EvcApiModels.cs b/Assets/02_Scripts/AI/EvcApiModels.cs
+deleted file mode 100644
+index cbf5842..0000000
+--- a/Assets/02_Scripts/AI/EvcApiModels.cs
++++ /dev/null
+@@ -1,224 +0,0 @@
+-using System;
+-
+-#region 공통 데이터
+-
+-[Serializable]
+-public class EvcState
+-{
+-    public float E;
+-    public float V;
+-    public float C;
+-}
+-
+-[Serializable]
+-public class ChannelPreference
+-{
+-    public float Face;
+-    public float Body;
+-    public float GazeHead;
+-}
+-
+-#endregion
+-
+-#region Smart Start 응답
+-
+-[Serializable]
+-public class SmartStartResponse
+-{
+-    public string api_version;
+-    public string session_id;
+-    public string session_token;
+-    public int seed;
+-    public string presentation_title;
+-
+-    public EvcState initial_evc_state;
+-
+-    public float topic_interest;
+-    public float prior_knowledge;
+-
+-    public SmartStartAudience[] audiences;
+-
+-    public int step;
+-    public float expires_in_s;
+-    public int slide_count;
+-}
+-
+-[Serializable]
+-public class SmartStartAudience
+-{
+-    public string agent_id;
+-    public AudienceProfile profile;
+-    public EvcState state;
+-}
+-
+-[Serializable]
+-public class AudienceProfile
+-{
+-    public string row;
+-    public string seat;
+-    public bool has_laptop;
+-    public float topic_interest;
+-    public float prior_knowledge;
+-
+-    public float responsiveness;
+-    public float expressivity;
+-    public float critical_bias;
+-
+-    public ChannelPreference channel_preference;
+-}
+-
+-#endregion
+-
+-#region Update 응답
+-
+-[Serializable]
+-public class EvcUpdateResponse
+-{
+-    public string api_version;
+-    public string request_id;
+-    public string session_id;
+-
+-    public int step;
+-    public float accepted_client_time_s;
+-
+-    public string latest_speech;
+-    public int current_slide_index;
+-
+-    public SpeechMetrics speech_metrics;
+-    public EvaluationResult evaluation;
+-    public EvcDelta delta;
+-    public EvcState evc_state;
+-
+-    public UpdateAudience[] audiences;
+-    public UnityAudienceCommand[] commands;
+-
+-    public string[] warnings;
+-    public string no_op_reason;
+-}
+-
+-[Serializable]
+-public class SpeechMetrics
+-{
+-    public float duration_s;
+-    public int word_count;
+-    public float speech_rate_wps;
+-
+-    public int pause_count;
+-    public float pause_total_s;
+-
+-    public int filler_count;
+-    public int repeated_word_count;
+-
+-    public float avg_confidence;
+-    public float vocal_delivery_score;
+-}
+-
+-[Serializable]
+-public class EvaluationResult
+-{
+-    public string move;
+-
+-    public ContentEvaluation content;
+-    public DeliveryEvaluation delivery;
+-
+-    public string segment_note;
+-    public string short_reason;
+-
+-    public string[] missing_inputs;
+-    public float confidence;
+-}
+-
+-[Serializable]
+-public class ContentEvaluation
+-{
+-    public float organization;
+-    public float supporting_material;
+-    public float central_message;
+-    public float cer_validity;
+-}
+-
+-[Serializable]
+-public class DeliveryEvaluation
+-{
+-    public float language_clarity;
+-    public float vocal_delivery;
+-    public float gaze_delivery;
+-    public float slide_speech_alignment;
+-}
+-
+-[Serializable]
+-public class EvcDelta
+-{
+-    public EvcState content;
+-    public EvcState delivery;
+-    public EvcState common;
+-}
+-
+-[Serializable]
+-public class UpdateAudience
+-{
+-    public string agent_id;
+-
+-    public EvcState previous_state;
+-    public EvcState sensitivity;
+-    public EvcState state;
+-
+-    public string dominant_axis;
+-    public string direction;
+-
+-    public AudienceBehavior core_behavior;
+-    public AudienceBehavior action_overlay;
+-
+-    public string no_op_reason;
+-}
+-
+-[Serializable]
+-public class AudienceBehavior
+-{
+-    public string behavior_id;
+-    public string variation_id;
+-    public float probability;
+-}
+-
+-#endregion
+-
+-#region Unity 청중 명령
+-
+-[Serializable]
+-public class UnityAudienceCommand
+-{
+-    public string agent_id;
+-    public float start_time;
+-
+-    public string layer;
+-    public string action_id;
+-    public float duration;
+-
+-    public string sync_group;
+-
+-    public string selected_behavior_id;
+-    public string selected_variation_id;
+-
+-    public int priority;
+-    public string blend_mode;
+-    public float intensity;
+-}
+-
+-#endregion
+-
+-#region 서버 오류 응답
+-
+-[Serializable]
+-public class EvcErrorResponse
+-{
+-    public EvcErrorDetail detail;
+-}
+-
+-[Serializable]
+-public class EvcErrorDetail
+-{
+-    public string code;
+-    public string message;
+-}
+-
+-#endregion
+diff --git a/Assets/02_Scripts/AI/EvcApiModels.cs.meta b/Assets/02_Scripts/AI/EvcApiModels.cs.meta
+deleted file mode 100644
+index 5695f1f..0000000
+--- a/Assets/02_Scripts/AI/EvcApiModels.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: 688ebea73590d3e479e1ff8e5f09360d
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs b/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs
+deleted file mode 100644
+index f43f77e..0000000
+--- a/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs
++++ /dev/null
+@@ -1,314 +0,0 @@
+-using System;
+-using System.Collections;
+-using UnityEngine;
+-
+-#if UNITY_ANDROID
+-using UnityEngine.Android;
+-#endif
+-
+-public class PresentationMicrophoneRecorder :
+-    MonoBehaviour
+-{
+-    [Header("녹음 설정")]
+-
+-    [SerializeField]
+-    [Min(1)]
+-    private int chunkSeconds = 5;
+-
+-    [SerializeField]
+-    private int sampleRate = 16000;
+-
+-    [SerializeField]
+-    private bool startAutomatically = false;
+-
+-    [Header("테스트")]
+-
+-    [SerializeField]
+-    private bool printChunkLog = true;
+-
+-    public event Action<byte[], float>
+-        ChunkRecorded;
+-
+-    public bool IsRecording =>
+-        recordingCoroutine != null;
+-
+-    private Coroutine recordingCoroutine;
+-    private string microphoneDevice;
+-
+-    private IEnumerator Start()
+-    {
+-        if (!startAutomatically)
+-            yield break;
+-
+-        yield return RequestMicrophonePermission();
+-
+-        if (HasMicrophonePermission())
+-            StartRecording();
+-    }
+-
+-    public void StartRecording()
+-    {
+-        if (IsRecording)
+-        {
+-            Debug.LogWarning(
+-                "[마이크] 이미 녹음 중입니다."
+-            );
+-
+-            return;
+-        }
+-
+-        if (!HasMicrophonePermission())
+-        {
+-            StartCoroutine(
+-                RequestPermissionAndStart()
+-            );
+-
+-            return;
+-        }
+-
+-        if (Microphone.devices == null ||
+-            Microphone.devices.Length == 0)
+-        {
+-            Debug.LogError(
+-                "[마이크] 사용할 수 있는 마이크가 없습니다."
+-            );
+-
+-            return;
+-        }
+-
+-        microphoneDevice =
+-            Microphone.devices[0];
+-
+-        recordingCoroutine =
+-            StartCoroutine(RecordLoop());
+-
+-        Debug.Log(
+-            "[마이크] 녹음 시작" +
+-            "\n장치: " + microphoneDevice +
+-            "\n조각 길이: " + chunkSeconds + "초" +
+-            "\n샘플레이트: " + sampleRate
+-        );
+-    }
+-
+-    public void StopRecording()
+-    {
+-        bool wasRecording =
+-            recordingCoroutine != null ||
+-            (
+-                !string.IsNullOrEmpty(
+-                    microphoneDevice
+-                ) &&
+-                Microphone.IsRecording(
+-                    microphoneDevice
+-                )
+-            );
+-
+-        if (recordingCoroutine != null)
+-        {
+-            StopCoroutine(recordingCoroutine);
+-            recordingCoroutine = null;
+-        }
+-
+-        if (!string.IsNullOrEmpty(
+-                microphoneDevice) &&
+-            Microphone.IsRecording(
+-                microphoneDevice))
+-        {
+-            Microphone.End(microphoneDevice);
+-        }
+-
+-        microphoneDevice = null;
+-
+-        if (wasRecording)
+-            Debug.Log("[마이크] 녹음 종료");
+-    }
+-
+-    private IEnumerator RequestPermissionAndStart()
+-    {
+-        yield return RequestMicrophonePermission();
+-
+-        if (HasMicrophonePermission())
+-        {
+-            StartRecording();
+-        }
+-        else
+-        {
+-            Debug.LogError(
+-                "[마이크] 마이크 권한이 허용되지 않았습니다."
+-            );
+-        }
+-    }
+-
+-    private IEnumerator RecordLoop()
+-    {
+-        while (true)
+-        {
+-            AudioClip recordedClip =
+-                Microphone.Start(
+-                    microphoneDevice,
+-                    true,
+-                    chunkSeconds,
+-                    sampleRate
+-                );
+-
+-            if (recordedClip == null)
+-            {
+-                Debug.LogError(
+-                    "[마이크] 녹음을 시작하지 못했습니다."
+-                );
+-
+-                recordingCoroutine = null;
+-                yield break;
+-            }
+-
+-            float startTimeout =
+-                Time.realtimeSinceStartup + 3f;
+-
+-            // 마이크가 실제 녹음을 시작할 때까지 대기한다.
+-            while (
+-                Microphone.GetPosition(
+-                    microphoneDevice
+-                ) <= 0)
+-            {
+-                if (Time.realtimeSinceStartup >
+-                    startTimeout)
+-                {
+-                    Debug.LogError(
+-                        "[마이크] 마이크 시작 대기시간을 초과했습니다."
+-                    );
+-
+-                    Microphone.End(
+-                        microphoneDevice
+-                    );
+-
+-                    Destroy(recordedClip);
+-
+-                    recordingCoroutine = null;
+-                    yield break;
+-                }
+-
+-                yield return null;
+-            }
+-
+-            float recordingStartedAt =
+-                Time.realtimeSinceStartup;
+-
+-            // GetPosition이 마지막 샘플에 도착하기를
+-            // 기다리지 않고 실제 시간으로 녹음한다.
+-            while (
+-                Time.realtimeSinceStartup -
+-                recordingStartedAt <
+-                chunkSeconds)
+-            {
+-                if (!Microphone.IsRecording(
+-                        microphoneDevice))
+-                {
+-                    Debug.LogError(
+-                        "[마이크] 녹음이 예기치 않게 중단되었습니다."
+-                    );
+-
+-                    break;
+-                }
+-
+-                yield return null;
+-            }
+-
+-            if (Microphone.IsRecording(
+-                    microphoneDevice))
+-            {
+-                Microphone.End(
+-                    microphoneDevice
+-                );
+-            }
+-
+-            byte[] wavData;
+-
+-            try
+-            {
+-                wavData =
+-                    WavEncoder.FromAudioClip(
+-                        recordedClip
+-                    );
+-            }
+-            catch (Exception exception)
+-            {
+-                Debug.LogError(
+-                    "[마이크] WAV 변환 실패: " +
+-                    exception.Message
+-                );
+-
+-                Destroy(recordedClip);
+-
+-                // 다음 녹음 시작 전 한 프레임 대기한다.
+-                
+-                continue;
+-            }
+-
+-            float duration =
+-                (float)recordedClip.samples /
+-                recordedClip.frequency;
+-
+-            Destroy(recordedClip);
+-
+-            if (printChunkLog)
+-            {
+-                Debug.Log(
+-                    "[마이크] 음성 조각 생성 완료" +
+-                    "\n길이: " +
+-                    duration.ToString("F2") +
+-                    "초" +
+-                    "\nWAV 크기: " +
+-                    wavData.Length +
+-                    " bytes"
+-                );
+-            }
+-
+-            ChunkRecorded?.Invoke(
+-                wavData,
+-                duration
+-            );
+-
+-            // 이전 마이크 녹음이 완전히 해제된 후
+-            // 다음 녹음을 시작하도록 한 프레임 대기한다.
+-            yield return null;
+-        }
+-    }
+-
+-    private bool HasMicrophonePermission()
+-    {
+-#if UNITY_ANDROID && !UNITY_EDITOR
+-        return Permission.HasUserAuthorizedPermission(
+-            Permission.Microphone
+-        );
+-#else
+-        return true;
+-#endif
+-    }
+-
+-    private IEnumerator RequestMicrophonePermission()
+-    {
+-#if UNITY_ANDROID && !UNITY_EDITOR
+-        if (!HasMicrophonePermission())
+-        {
+-            Permission.RequestUserPermission(
+-                Permission.Microphone
+-            );
+-
+-            while (!HasMicrophonePermission())
+-                yield return null;
+-        }
+-#else
+-        yield return null;
+-#endif
+-    }
+-
+-    private void OnDisable()
+-    {
+-        StopRecording();
+-    }
+-
+-    private void OnDestroy()
+-    {
+-        StopRecording();
+-    }
+-}
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs.meta b/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs.meta
+deleted file mode 100644
+index 26612b8..0000000
+--- a/Assets/02_Scripts/AI/PresentationMicrophoneRecorder.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: ab711df4271c64946a182290a76123bb
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/WavEncoder.cs b/Assets/02_Scripts/AI/WavEncoder.cs
+deleted file mode 100644
+index 33fd907..0000000
+--- a/Assets/02_Scripts/AI/WavEncoder.cs
++++ /dev/null
+@@ -1,118 +0,0 @@
+-using System;
+-using System.IO;
+-using UnityEngine;
+-
+-public static class WavEncoder
+-{
+-    private const int HeaderSize = 44;
+-
+-    public static byte[] FromAudioClip(AudioClip clip)
+-    {
+-        if (clip == null)
+-            throw new ArgumentNullException(nameof(clip));
+-
+-        float[] samples =
+-            new float[clip.samples * clip.channels];
+-
+-        clip.GetData(samples, 0);
+-
+-        byte[] pcmData =
+-            ConvertToPcm16(samples);
+-
+-        using MemoryStream stream =
+-            new MemoryStream(HeaderSize + pcmData.Length);
+-
+-        using BinaryWriter writer =
+-            new BinaryWriter(stream);
+-
+-        WriteHeader(
+-            writer,
+-            clip.channels,
+-            clip.frequency,
+-            pcmData.Length
+-        );
+-
+-        writer.Write(pcmData);
+-        writer.Flush();
+-
+-        return stream.ToArray();
+-    }
+-
+-    private static byte[] ConvertToPcm16(
+-        float[] samples)
+-    {
+-        byte[] pcmData =
+-            new byte[samples.Length * 2];
+-
+-        int byteIndex = 0;
+-
+-        foreach (float sample in samples)
+-        {
+-            float clamped =
+-                Mathf.Clamp(sample, -1f, 1f);
+-
+-            short pcmSample =
+-                (short)Mathf.RoundToInt(
+-                    clamped * short.MaxValue
+-                );
+-
+-            pcmData[byteIndex++] =
+-                (byte)(pcmSample & 0xff);
+-
+-            pcmData[byteIndex++] =
+-                (byte)((pcmSample >> 8) & 0xff);
+-        }
+-
+-        return pcmData;
+-    }
+-
+-    private static void WriteHeader(
+-        BinaryWriter writer,
+-        int channels,
+-        int sampleRate,
+-        int pcmDataLength)
+-    {
+-        const short bitsPerSample = 16;
+-
+-        int byteRate =
+-            sampleRate *
+-            channels *
+-            bitsPerSample / 8;
+-
+-        short blockAlign =
+-            (short)(
+-                channels *
+-                bitsPerSample / 8
+-            );
+-
+-        writer.Write(
+-            System.Text.Encoding.ASCII.GetBytes("RIFF")
+-        );
+-
+-        writer.Write(
+-            36 + pcmDataLength
+-        );
+-
+-        writer.Write(
+-            System.Text.Encoding.ASCII.GetBytes("WAVE")
+-        );
+-
+-        writer.Write(
+-            System.Text.Encoding.ASCII.GetBytes("fmt ")
+-        );
+-
+-        writer.Write(16);
+-        writer.Write((short)1);
+-        writer.Write((short)channels);
+-        writer.Write(sampleRate);
+-        writer.Write(byteRate);
+-        writer.Write(blockAlign);
+-        writer.Write(bitsPerSample);
+-
+-        writer.Write(
+-            System.Text.Encoding.ASCII.GetBytes("data")
+-        );
+-
+-        writer.Write(pcmDataLength);
+-    }
+-}
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AI/WavEncoder.cs.meta b/Assets/02_Scripts/AI/WavEncoder.cs.meta
+deleted file mode 100644
+index 9a8efb0..0000000
+--- a/Assets/02_Scripts/AI/WavEncoder.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: f9471d698f9261a42b6fcc4dcf6dff37
+\ No newline at end of file
+diff --git a/Assets/02_Scripts/AudienceCommandDispatcher.cs b/Assets/02_Scripts/AudienceCommandDispatcher.cs
+deleted file mode 100644
+index f83b4f2..0000000
+--- a/Assets/02_Scripts/AudienceCommandDispatcher.cs
++++ /dev/null
+@@ -1,618 +0,0 @@
+-using System;
+-using System.Collections;
+-using System.Collections.Generic;
+-using System.Globalization;
+-using UnityEngine;
+-using Random = UnityEngine.Random;
+-
+-public class AudienceCommandDispatcher :
+-    MonoBehaviour
+-{
+-    [Serializable]
+-    public class AudienceBinding
+-    {
+-        [Tooltip("audience_01 ~ audience_06")]
+-        public string agentId;
+-
+-        [Tooltip(
+-            "해당 청중의 AudienceAnimationPlayer"
+-        )]
+-        public AudienceAnimationPlayer bodyAnimator;
+-
+-        [Tooltip(
+-            "해당 청중의 AudienceGazeController"
+-        )]
+-        public AudienceGazeController gazeController;
+-        [Tooltip("다른 청중과 동시에 움직이지 않도록 하는 추가 지연")]
+-        [Range(0f, 2f)]
+-        public float startOffset;
+-
+-        [Tooltip("청중별 행동 유지시간 배율")]
+-        [Range(0.8f, 1.5f)]
+-        public float durationMultiplier = 1f;
+-    }
+-
+-    [Header("청중 연결")]
+-    [SerializeField]
+-    private AudienceBinding[] audienceBindings;
+-
+-    [Header("디버그")]
+-    [SerializeField]
+-    private bool printDispatchLog = true;
+-
+-    [Header("통신 실패 Fallback")]
+-
+-    [SerializeField]
+-    private string[] fallbackVariationIds =
+-    {
+-        "BL_01.neutral_listening",
+-        "BL_03.quiet_stable_posture",
+-        "AL_01.stable_attention",
+-        "AL_01.active_following",
+-        "AL_03.passive_acceptance"
+-    };
+-
+-    [SerializeField]
+-    private Vector2 fallbackInitialDelayRange =
+-        new Vector2(0.5f, 4f);
+-
+-    [SerializeField]
+-    private Vector2 fallbackIntervalRange =
+-        new Vector2(5f, 10f);
+-
+-    [SerializeField]
+-    private Vector2 fallbackDurationRange =
+-        new Vector2(2f, 3.5f);
+-
+-    private readonly List<Coroutine>
+-        fallbackRoutines =
+-            new List<Coroutine>();
+-
+-    public bool IsFallbackActive =>
+-        fallbackRoutines.Count > 0;
+-
+-    private readonly Dictionary<
+-        string,
+-        AudienceBinding
+-    > bindingMap =
+-        new Dictionary<string, AudienceBinding>();
+-
+-    private readonly HashSet<string>
+-        handledCommandKeys =
+-            new HashSet<string>();
+-
+-    private void Awake()
+-    {
+-        BuildBindingMap();
+-    }
+-
+-    private void BuildBindingMap()
+-    {
+-        bindingMap.Clear();
+-        var seating=FindFirstObjectByType<AudienceSeating>();
+-        if(seating && seating.gameObject.scene==gameObject.scene && seating.members != null)
+-        {
+-            audienceBindings=new AudienceBinding[seating.members.Length];
+-            for(int i=0;i<seating.members.Length;i++)
+-            {
+-                var member=seating.members[i];
+-                audienceBindings[i]=new AudienceBinding { agentId=member.AgentId,
+-                    bodyAnimator=member.GetComponent<AudienceAnimationPlayer>(),
+-                    gazeController=member.GetComponent<AudienceGazeController>(),
+-                    startOffset=i*.12f, durationMultiplier=1f };
+-            }
+-        }
+-
+-        if (audienceBindings == null)
+-            return;
+-
+-        foreach (
+-            AudienceBinding binding
+-            in audienceBindings)
+-        {
+-            if (binding?.bodyAnimator && binding.bodyAnimator.GetComponent<AudienceSeatAssignment>())
+-            {
+-                var agent=binding.bodyAnimator.GetComponent<Rehear.Evc.Audience.AudienceAgent>();
+-                if(agent) binding.agentId=agent.AgentId;
+-            }
+-            if (binding == null ||
+-                string.IsNullOrWhiteSpace(
+-                    binding.agentId))
+-            {
+-                continue;
+-            }
+-
+-            string normalizedAgentId =
+-                binding.agentId.Trim();
+-
+-            if (bindingMap.ContainsKey(
+-                    normalizedAgentId))
+-            {
+-                Debug.LogWarning(
+-                    "[AI 청중 연결] 중복 Agent ID: " +
+-                    normalizedAgentId,
+-                    this
+-                );
+-
+-                continue;
+-            }
+-
+-            bindingMap.Add(
+-                normalizedAgentId,
+-                binding
+-            );
+-        }
+-
+-        Debug.Log(
+-            "[AI 청중 연결] 등록된 청중 수: " +
+-            bindingMap.Count
+-        );
+-    }
+-
+-    public void DispatchCommands(
+-        string requestId,
+-        UnityAudienceCommand[] commands,
+-        float currentSessionTime)
+-    {
+-        if (commands == null ||
+-            commands.Length == 0)
+-        {
+-            return;
+-        }
+-
+-        Dictionary<
+-            string,
+-            UnityAudienceCommand
+-        > highestPriorityCommands =
+-            SelectHighestPriorityCommands(
+-                commands
+-            );
+-
+-        foreach (
+-            UnityAudienceCommand command
+-            in highestPriorityCommands.Values)
+-        {
+-            if (command == null)
+-                continue;
+-
+-            string commandKey =
+-                CreateCommandKey(
+-                    requestId,
+-                    command
+-                );
+-
+-            if (handledCommandKeys.Contains(
+-                    commandKey))
+-            {
+-                if (printDispatchLog)
+-                {
+-                    Debug.Log(
+-                        "[AI 청중 명령] 중복 명령 무시" +
+-                        "\n" + commandKey
+-                    );
+-                }
+-
+-                continue;
+-            }
+-
+-            handledCommandKeys.Add(
+-                commandKey
+-            );
+-
+-            float agentOffset =
+-                GetAgentStartOffset(
+-                    command.agent_id
+-                );
+-
+-            float delay =
+-                Mathf.Max(
+-                    0f,
+-                    command.start_time -
+-                    currentSessionTime
+-                ) +
+-                agentOffset;
+-
+-            StartCoroutine(
+-                ExecuteCommandAfterDelay(
+-                    command,
+-                    delay
+-                )
+-            );
+-        }
+-    }
+-    private float GetAgentStartOffset(
+-        string agentId)
+-    {
+-        if (bindingMap.TryGetValue(
+-                agentId,
+-                out AudienceBinding binding))
+-        {
+-            return Mathf.Max(
+-                0f,
+-                binding.startOffset
+-            );
+-        }
+-
+-        return 0f;
+-    }
+-
+-    private IEnumerator ExecuteCommandAfterDelay(
+-        UnityAudienceCommand command,
+-        float delay)
+-    {
+-        if (delay > 0f)
+-        {
+-            yield return new WaitForSecondsRealtime(
+-                delay
+-            );
+-        }
+-
+-        ExecuteCommand(command);
+-    }
+-
+-    private void ExecuteCommand(
+-        UnityAudienceCommand command)
+-    {
+-        if (!bindingMap.TryGetValue(
+-                command.agent_id,
+-                out AudienceBinding binding))
+-        {
+-            Debug.LogWarning(
+-                "[AI 청중 명령] 연결되지 않은 Agent ID" +
+-                "\nAgent ID: " +
+-                command.agent_id,
+-                this
+-            );
+-
+-            return;
+-        }
+-
+-        var seatAssignment = binding.bodyAnimator ? binding.bodyAnimator.GetComponent<AudienceSeatAssignment>() : null;
+-        if (seatAssignment && (!seatAssignment.Allows(command.action_id) || !seatAssignment.Allows(command.selected_variation_id)))
+-            return;
+-
+-        float adjustedDuration =
+-            command.duration *
+-            Mathf.Max(
+-                0.1f,
+-                binding.durationMultiplier
+-            );
+-
+-        string layer =
+-            command.layer != null
+-                ? command.layer.Trim()
+-                : "";
+-
+-        bool executed = false;
+-
+-        if (layer.Equals(
+-                "Body",
+-                StringComparison.OrdinalIgnoreCase))
+-        {
+-            if (binding.bodyAnimator != null)
+-            {
+-                executed =
+-                    binding.bodyAnimator
+-                        .PlayServerVariation(
+-                            command
+-                                .selected_variation_id,
+-                            adjustedDuration,
+-                            command.intensity
+-                        );
+-            }
+-            else
+-            {
+-                Debug.LogWarning(
+-                    "[AI Body] Body Animator가 없습니다." +
+-                    "\nAgent ID: " +
+-                    command.agent_id
+-                );
+-            }
+-        }
+-        else if (layer.Equals(
+-                     "GazeHead",
+-                     StringComparison.OrdinalIgnoreCase))
+-        {
+-            if (binding.gazeController != null)
+-            {
+-                binding.gazeController
+-                    .ApplyServerGaze(
+-                        command.action_id,
+-                        adjustedDuration
+-                    );
+-
+-                executed = true;
+-            }
+-            else
+-            {
+-                Debug.LogWarning(
+-                    "[AI GazeHead] Gaze Controller가 없습니다." +
+-                    "\nAgent ID: " +
+-                    command.agent_id
+-                );
+-            }
+-        }
+-        else if (layer.Equals(
+-                     "Face",
+-                     StringComparison.OrdinalIgnoreCase))
+-        {
+-            // 현재 프로젝트에는 표정 BlendShape
+-            // 전용 컨트롤러가 없으므로 제출 버전에서는
+-            // Face 명령을 기록만 하고 건너뛴다.
+-            if (printDispatchLog)
+-            {
+-                Debug.Log(
+-                    "[AI Face] 현재 미구현으로 명령을 건너뜁니다." +
+-                    "\nAgent ID: " +
+-                    command.agent_id +
+-                    "\nAction ID: " +
+-                    command.action_id
+-                );
+-            }
+-
+-            return;
+-        }
+-        else
+-        {
+-            Debug.LogWarning(
+-                "[AI 청중 명령] 알 수 없는 Layer" +
+-                "\nLayer: " + layer
+-            );
+-
+-            return;
+-        }
+-
+-        if (printDispatchLog)
+-        {
+-            Debug.Log(
+-                "[AI 청중 명령 실행]" +
+-                "\nAgent ID: " +
+-                command.agent_id +
+-                "\nLayer: " +
+-                command.layer +
+-                "\nAction ID: " +
+-                command.action_id +
+-                "\nVariation ID: " +
+-                command.selected_variation_id +
+-                "\n실행 결과: " +
+-                executed
+-            );
+-        }
+-    }
+-
+-    private Dictionary<
+-        string,
+-        UnityAudienceCommand
+-    > SelectHighestPriorityCommands(
+-        UnityAudienceCommand[] commands)
+-    {
+-        Dictionary<
+-            string,
+-            UnityAudienceCommand
+-        > selected =
+-            new Dictionary<
+-                string,
+-                UnityAudienceCommand
+-            >();
+-
+-        foreach (
+-            UnityAudienceCommand command
+-            in commands)
+-        {
+-            if (command == null)
+-                continue;
+-
+-            string conflictKey =
+-                command.agent_id +
+-                "|" +
+-                command.layer +
+-                "|" +
+-                command.start_time.ToString(
+-                    "F3",
+-                    CultureInfo.InvariantCulture
+-                );
+-
+-            if (!selected.TryGetValue(
+-                    conflictKey,
+-                    out UnityAudienceCommand existing))
+-            {
+-                selected.Add(
+-                    conflictKey,
+-                    command
+-                );
+-
+-                continue;
+-            }
+-
+-            if (command.priority >
+-                existing.priority)
+-            {
+-                selected[conflictKey] =
+-                    command;
+-            }
+-        }
+-
+-        return selected;
+-    }
+-
+-    private string CreateCommandKey(
+-        string requestId,
+-        UnityAudienceCommand command)
+-    {
+-        return (
+-            requestId +
+-            "|" +
+-            command.sync_group +
+-            "|" +
+-            command.agent_id +
+-            "|" +
+-            command.action_id
+-        );
+-    }
+-
+-    public void ClearSessionHistory()
+-    {
+-        handledCommandKeys.Clear();
+-        StopAllCoroutines();
+-    }
+-
+-    private void OnDisable()
+-    {
+-        StopFallbackMode();
+-        StopAllCoroutines();
+-    }
+-    public void StartFallbackMode()
+-    {
+-        if (IsFallbackActive)
+-            return;
+-
+-        if (audienceBindings == null ||
+-            audienceBindings.Length == 0)
+-        {
+-            Debug.LogWarning(
+-                "[AI Fallback] 연결된 청중이 없습니다."
+-            );
+-
+-            return;
+-        }
+-
+-        Debug.LogWarning(
+-            "[AI Fallback] 서버 반응을 사용할 수 없어 " +
+-            "로컬 청중 애니메이션을 시작합니다."
+-        );
+-
+-        for (int index = 0;
+-            index < audienceBindings.Length;
+-            index++)
+-        {
+-            AudienceBinding binding =
+-                audienceBindings[index];
+-
+-            if (binding == null ||
+-                binding.bodyAnimator == null)
+-            {
+-                continue;
+-            }
+-
+-            Coroutine routine =
+-                StartCoroutine(
+-                    FallbackAgentRoutine(
+-                        binding,
+-                        index
+-                    )
+-                );
+-
+-            fallbackRoutines.Add(routine);
+-        }
+-    }
+-
+-    public void StopFallbackMode()
+-    {
+-        if (!IsFallbackActive)
+-            return;
+-
+-        foreach (Coroutine routine
+-                in fallbackRoutines)
+-        {
+-            if (routine != null)
+-                StopCoroutine(routine);
+-        }
+-
+-        fallbackRoutines.Clear();
+-
+-        Debug.Log(
+-            "[AI Fallback] 서버 연결이 복구되어 " +
+-            "로컬 애니메이션을 중지합니다."
+-        );
+-    }
+-
+-    private IEnumerator FallbackAgentRoutine(
+-        AudienceBinding binding,
+-        int agentIndex)
+-    {
+-        float initialDelay =
+-            Random.Range(
+-                fallbackInitialDelayRange.x,
+-                fallbackInitialDelayRange.y
+-            );
+-
+-        // 배열 순서에 따른 작은 추가 시차
+-        initialDelay += agentIndex * 0.15f;
+-
+-        yield return new WaitForSecondsRealtime(
+-            initialDelay
+-        );
+-
+-        int previousIndex = -1;
+-
+-        while (true)
+-        {
+-            if (fallbackVariationIds != null &&
+-                fallbackVariationIds.Length > 0)
+-            {
+-                int selectedIndex =
+-                    GetDifferentFallbackIndex(
+-                        previousIndex
+-                    );
+-
+-                previousIndex = selectedIndex;
+-
+-                string variationId =
+-                    fallbackVariationIds[
+-                        selectedIndex
+-                    ];
+-
+-                float duration =
+-                    Random.Range(
+-                        fallbackDurationRange.x,
+-                        fallbackDurationRange.y
+-                    );
+-
+-                float intensity =
+-                    Random.Range(
+-                        0.4f,
+-                        0.7f
+-                    );
+-
+-                binding.bodyAnimator
+-                    .PlayServerVariation(
+-                        variationId,
+-                        duration,
+-                        intensity
+-                    );
+-            }
+-
+-            float interval =
+-                Random.Range(
+-                    fallbackIntervalRange.x,
+-                    fallbackIntervalRange.y
+-                );
+-
+-            yield return new WaitForSecondsRealtime(
+-                interval
+-            );
+-        }
+-    }
+-
+-    private int GetDifferentFallbackIndex(
+-        int previousIndex)
+-    {
+-        if (fallbackVariationIds.Length <= 1)
+-            return 0;
+-
+-        int selectedIndex =
+-            previousIndex;
+-
+-        while (selectedIndex ==
+-            previousIndex)
+-        {
+-            selectedIndex =
+-                Random.Range(
+-                    0,
+-                    fallbackVariationIds.Length
+-                );
+-        }
+-
+-        return selectedIndex;
+-    }
+-}
+diff --git a/Assets/02_Scripts/AudienceCommandDispatcher.cs.meta b/Assets/02_Scripts/AudienceCommandDispatcher.cs.meta
+deleted file mode 100644
+index 5629fbd..0000000
+--- a/Assets/02_Scripts/AudienceCommandDispatcher.cs.meta
++++ /dev/null
+@@ -1,2 +0,0 @@
+-fileFormatVersion: 2
+-guid: b31a75f7085b0a44c8783d942af30e72
+\ No newline at end of file
+diff --git a/Assets/Editor/RehearPresentationSeatingSetup.cs b/Assets/Editor/RehearPresentationSeatingSetup.cs
+index 6478821..563116c 100644
+--- a/Assets/Editor/RehearPresentationSeatingSetup.cs
++++ b/Assets/Editor/RehearPresentationSeatingSetup.cs
+@@ -20,7 +20,7 @@ internal static class RehearPresentationSeatingSetup
+         if(!SessionState.GetBool("RehearSeatTransitionTest",false) || scene.path!=Path) return;
+         // Exercise scene arrival only: no microphone, live server session, or timer.
+         foreach(var b in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)))
+-            if(b && (b is PresentationController || b is Rehear.Evc.Presentation.PresentationFlowController || b.GetType().Name=="AIIntegrationManager")) b.enabled=false;
++            if(b && (b is PresentationController || b is Rehear.Evc.Presentation.PresentationFlowController)) b.enabled=false;
+         var layout=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<AudienceSeating>()).Single();
+         Check(layout);
+         var roots=scene.GetRootGameObjects();
+@@ -791,8 +791,6 @@ internal static class RehearPresentationSeatingSetup
+         {
+             foreach(var c in rootObject.GetComponentsInChildren<Rehear.Evc.Audience.AudienceReactionCoordinator>(true))
+             { var so=new SerializedObject(c); so.FindProperty("agents").arraySize=0; so.ApplyModifiedProperties(); }
+-            foreach(var d in rootObject.GetComponentsInChildren<AudienceCommandDispatcher>(true))
+-            { var so=new SerializedObject(d); so.FindProperty("audienceBindings").arraySize=0; so.ApplyModifiedProperties(); }
+         }
+         EditorUtility.SetDirty(layout); EditorUtility.SetDirty(bindings);
+         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+diff --git a/Assets/Settings/AIIntegrationConfig.asset b/Assets/Settings/AIIntegrationConfig.asset
+deleted file mode 100644
+index c7c761c..0000000
+--- a/Assets/Settings/AIIntegrationConfig.asset
++++ /dev/null
+@@ -1,18 +0,0 @@
+-%YAML 1.1
+-%TAG !u! tag:unity3d.com,2011:
+---- !u!114 &11400000
+-MonoBehaviour:
+-  m_ObjectHideFlags: 0
+-  m_CorrespondingSourceObject: {fileID: 0}
+-  m_PrefabInstance: {fileID: 0}
+-  m_PrefabAsset: {fileID: 0}
+-  m_GameObject: {fileID: 0}
+-  m_Enabled: 1
+-  m_EditorHideFlags: 0
+-  m_Script: {fileID: 11500000, guid: de32d06641a8b2842be59d5ab78f0b6c, type: 3}
+-  m_Name: AIIntegrationConfig
+-  m_EditorClassIdentifier: Assembly-CSharp::AIIntegrationConfig
+-  baseUrl: https://rehear.chobab.app/odi/xreal_rehear/evc
+-  useMockServer: 0
+-  requestTimeoutSeconds: 20
+-  audioChunkSeconds: 5
+diff --git a/Assets/Settings/AIIntegrationConfig.asset.meta b/Assets/Settings/AIIntegrationConfig.asset.meta
+deleted file mode 100644
+index 9894ac1..0000000
+--- a/Assets/Settings/AIIntegrationConfig.asset.meta
++++ /dev/null
+@@ -1,8 +0,0 @@
+-fileFormatVersion: 2
+-guid: 4d42b612e38fda74f817ce7273c2abc2
+-NativeFormatImporter:
+-  externalObjects: {}
+-  mainObjectFileID: 11400000
+-  userData: 
+-  assetBundleName: 
+-  assetBundleVariant: 

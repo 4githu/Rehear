@@ -16,14 +16,15 @@ from pydantic import Field
 
 from .behavior_engine import (build_candidate_set, commit_selection, select_behaviors,
     limit_synchronized_core_choice, limit_synchronized_action_choice,
-    update_engagement_counters, action_clip_matches)
+    update_engagement_counters, action_clip_matches, score_core_candidate, SelectionResult)
 from .clip_pool import load_clip_pool
 from .audience_config import bind_audience_catalog
-from .command_builder import build_unity_commands, commit_command_times
-from .schema import (StrictModel, AudienceDecision, AudienceRuntimeState, AudienceState,
+from .command_builder import START_OFFSETS, build_unity_commands, commit_command_times
+from .schema import (StrictModel, AudienceDecision, AudienceRuntimeState, AudienceState, BehaviorChoice,
     SegmentContext, SpeechMetrics, UnityCommand)
 from .state_engine import update_audience_state
 from .playback_policy import PlaybackPolicy
+from .semantic_reaction import BEHAVIORS, STATE_DELTAS, SemanticCue
 from .session_store import SessionCapacityError
 
 
@@ -71,6 +72,11 @@ class Listener:
 class AudienceReactionScheduler:
     # A stalled poll must not release six overdue decisions in one frame.
     MIN_SEPARATION = 0.35
+    MAX_SEMANTIC_CUES = 4
+    SEMANTIC_POSITION = "utterance_boundary"
+    SEMANTIC_METRICS = SpeechMetrics(duration_s=0, word_count=0, speech_rate_wps=0,
+        pause_count=0, pause_total_s=0, filler_count=0, repeated_word_count=0,
+        avg_confidence=0, vocal_delivery_score=0)
 
     def __init__(self, agents, seed, interest, knowledge, *, policy=None, monotonic_clock=time.monotonic):
         self.policy = policy or PlaybackPolicy()
@@ -97,6 +103,19 @@ class AudienceReactionScheduler:
         self.playback_drops = deque(maxlen=128)
         self.dropped_playback_count = 0
         self.last_tick_metadata = {}
+        self.semantic_cues: list[SemanticCue] = []
+
+    def publish_semantic(self, cue: SemanticCue) -> bool:
+        if cue.valid_until_s <= self.last_time or cue in self.semantic_cues:
+            return False
+        self.semantic_cues = sorted(
+            [item for item in self.semantic_cues if item.valid_until_s > self.last_time] + [cue],
+            key=lambda item: (item.valid_until_s, item.preferred_start_s),
+        )[:self.MAX_SEMANTIC_CUES]
+        return cue in self.semantic_cues
+
+    def clear_semantic(self) -> None:
+        self.semantic_cues.clear()
 
     def ensure_evidence_capacity(self):
         if any(len(listener.pending) >= self.policy.max_pending_evidence for listener in self.listeners.values()):
@@ -119,14 +138,23 @@ class AudienceReactionScheduler:
         decisions, commands, source_steps = [], [], []
         due = sorted((l for l in self.listeners.values() if l.next_at <= now),
                      key=lambda l: l.next_at)
-        backup = self._snapshot()
+        can_dispatch = not paused and now - self.last_dispatch >= self.MIN_SEPARATION
+        backup = self._snapshot() if can_dispatch and (due or self.semantic_cues) else None
+        old_semantic_cues = self.semantic_cues
         old_dispatch, old_drops = self.last_dispatch, list(self.playback_drops)
         old_drop_count = self.dropped_playback_count
         waits = {}
         assessments = []
+        semantic_kind = None
         batch_size = min(self.policy.max_batch, max(1, (len(self.listeners) + 5) // 6))
         try:
-            if not paused and now - self.last_dispatch >= self.MIN_SEPARATION:
+            if self.semantic_cues and can_dispatch:
+                semantic = self._dispatch_semantic(now)
+                if semantic:
+                    semantic_kind, decision, commands = semantic
+                    decisions.append(decision)
+                    self.last_dispatch = now
+            if can_dispatch and semantic_kind is None:
                 for source in due:
                     listener = self.listeners[source.agent.agent_id]
                     if not listener.pending:
@@ -158,7 +186,9 @@ class AudienceReactionScheduler:
                     if len(decisions) >= batch_size:
                         break
         except Exception:
-            self.listeners = backup
+            if backup is not None:
+                self.listeners = backup
+            self.semantic_cues = old_semantic_cues
             self.last_dispatch = old_dispatch
             self.playback_drops = deque(old_drops, maxlen=128)
             self.dropped_playback_count = old_drop_count
@@ -180,7 +210,62 @@ class AudienceReactionScheduler:
             "source_steps": list(dict.fromkeys(source_steps)), "playback_assessments": assessments,
             "playback_drops": list(self.playback_drops)[-new_drops:] if new_drops else [],
         }
+        if semantic_kind is not None:
+            self.last_tick_metadata["semantic_kind"] = semantic_kind
         return response
+
+    def _dispatch_semantic(self, now: float):
+        command_start = now + START_OFFSETS[self.SEMANTIC_POSITION]
+        self.semantic_cues = [item for item in self.semantic_cues if command_start < item.valid_until_s]
+        for cue in self.semantic_cues:
+            if now < cue.preferred_start_s:
+                continue
+            context = SegmentContext(client_time_s=cue.observed_s, utterance_position=self.SEMANTIC_POSITION)
+            candidate = self._semantic_listener(cue, context, now)
+            if candidate is None:
+                continue
+            listener, variation, projected_state, sensitivity, axis, direction = candidate
+            agent = listener.agent
+            choice = BehaviorChoice(behavior_id=variation.behavior_id, variation_id=variation.variation_id,
+                                    probability=1.0)
+            commands = build_unity_commands(agent=agent, core=choice, action=None,
+                catalog=self.catalog, context=context, accepted_time_s=now)
+            if not commands or len(commands) > self.policy.command_budget:
+                continue
+            for command in commands:
+                command.valid_until_s = cue.valid_until_s
+            # The confirmed transcript will update the analytical state through
+            # the normal evidence path. A cue changes the displayed motion once.
+            commit_selection(agent, SelectionResult(agent.previous_dominant_axis, None,
+                             choice, None, None, {}), now)
+            commit_command_times(agent, commands)
+            listener.current_core = choice.variation_id
+            listener.core_state = projected_state
+            listener.last_core_at = now
+            self.semantic_cues.remove(cue)
+            decision = AudienceDecision(agent_id=agent.agent_id, previous_state=agent.state,
+                sensitivity=sensitivity, state=agent.state, dominant_axis=axis,
+                direction=direction, core_behavior=choice, action_overlay=None,
+                no_op_reason=None)
+            return cue.kind, decision, commands
+        return None
+
+    def _semantic_listener(self, cue, context, now):
+        delta = STATE_DELTAS[cue.kind]
+        ranked = []
+        showing = {listener.current_core for listener in self.listeners.values()}
+        for listener in self.listeners.values():
+            agent = listener.agent.model_copy()
+            agent.state, sensitivity = update_audience_state(agent, delta, self.interest, self.knowledge)
+            candidates = build_candidate_set(agent=agent, context=context, catalog=self.catalog,
+                speech_metrics=self.SEMANTIC_METRICS, current_slide_text="", delta=delta, now_s=now)
+            for clip in candidates.core:
+                if clip.behavior_id not in BEHAVIORS[cue.kind] or clip.variation_id in showing:
+                    continue
+                score, _ = score_core_candidate(agent, clip, candidates.dominant_axis, candidates.direction)
+                ranked.append((score + agent.profile.responsiveness,
+                    (listener, clip, agent.state, sensitivity, candidates.dominant_axis, candidates.direction)))
+        return max(ranked, key=lambda item: item[0])[1] if ranked else None
 
     def _snapshot(self):
         result = {}

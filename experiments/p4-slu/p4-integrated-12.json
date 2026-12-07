@@ -1,0 +1,151 @@
+{
+  "window_packets": 12,
+  "cases": [
+    {
+      "case_id": "inconsistent-number",
+      "final_step": 2,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 11,
+          "elapsed_s": 3.239
+        },
+        {
+          "last_seq": 23,
+          "elapsed_s": 5.5271
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 3.6358
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "unclear-term",
+      "final_step": 3,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 11,
+          "elapsed_s": 3.0992
+        },
+        {
+          "last_seq": 23,
+          "elapsed_s": 5.4114
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 5.0455
+        },
+        {
+          "last_seq": 36,
+          "elapsed_s": 0.9206
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "delayed-conclusion",
+      "final_step": 4,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 11,
+          "elapsed_s": 2.693
+        },
+        {
+          "last_seq": 23,
+          "elapsed_s": 4.5788
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 5.9571
+        },
+        {
+          "last_seq": 47,
+          "elapsed_s": 5.2017
+        },
+        {
+          "last_seq": 57,
+          "elapsed_s": 2.6768
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "emphasis",
+      "final_step": 3,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 11,
+          "elapsed_s": 2.6618
+        },
+        {
+          "last_seq": 23,
+          "elapsed_s": 4.5356
+        },
+        {
+          "last_seq": 35,
+          "elapsed_s": 4.8277
+        },
+        {
+          "last_seq": 37,
+          "elapsed_s": 1.059
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 1
+        },
+        "in_window_delays_s": [],
+        "targets": 1
+      }
+    },
+    {
+      "case_id": "ordinary-listening",
+      "final_step": 3,
+      "commands": [],
+      "commits": [
+        {
+          "last_seq": 11,
+          "elapsed_s": 2.9757
+        },
+        {
+          "last_seq": 23,
+          "elapsed_s": 5.154
+        },
+        {
+          "last_seq": 33,
+          "elapsed_s": 5.0306
+        }
+      ],
+      "score": {
+        "counts": {
+          "missed": 0
+        },
+        "in_window_delays_s": [],
+        "targets": 0
+      }
+    }
+  ]
+}

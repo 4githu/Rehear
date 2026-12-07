@@ -1,0 +1,10 @@
+ts	phase	decision	why	evidence	result
+2026-12-03T10:52:08Z	start	P2–P6 실행	P1 P50과 Unity 수동 테스트를 비교 기준으로 사용	/Users/user1/Rehear/docs/rehear-p1-p6-execution-plan.md	제품 경로는 기본 설정 유지
+2026-12-03T10:52:08Z	p2	로컬 PCM와 기존 시선 재생기 연결	추가 공급자 왕복 없이 시작과 쉼을 검증	/Users/user1/Rehear/experiments/p2-vad/unity/results/p2-editor-v2.xml	Unity 감지 및 동일 시선 억제 통과
+2026-12-03T10:52:08Z	p3	마지막 조각 전송과 마감	Q&A와 리포트가 같은 확정 발표를 쓰도록 함	/Users/user1/Rehear/experiments/p3-stream/p3p5-editor.xml	루프백 Unity 통과, 실제 질의 전사는 별도 실측
+2026-12-03T10:52:08Z	p4	세 경로 비교	의미 동작의 실제 도착을 평가	/Users/user1/Rehear/experiments/p4-slu/results.json	현재 조합의 적시 의미 명령 0/4, 활성화 보류
+2026-12-03T10:52:08Z	p5	근거가 있는 전체 발표 코칭 실험	기존 점수와 새 코칭의 성공률을 별도 계측	/Users/user1/Rehear/experiments/p5-p6/p5-live.json	기본 리포트 5/5, 코칭 3/5
+2026-12-03T10:52:09Z	p6	승인된 공개 주장 3개 실제 검색	검색 성공과 리포트 독립성을 함께 확인	/Users/user1/Rehear/experiments/p5-p6/p6-live.json	지지·반박·근거 부족 확인
+2026-12-03T10:57:00Z	p3	확정 전에 Deepgram 전송 및 Q&A 생략 때도 마이크 잔량 회수	마지막 발언을 질문과 리포트의 동일 자료로 남기기	/Users/user1/Rehear/experiments/p3-stream/p3-live-session.json	169조각, 누락 없음, 전사 13개와 질문·코칭 완료
+2026-12-03T10:58:00Z	p5	좁은 Editor에서 기본 리포트와 추가 코칭 영역 조정	코칭 장애 때에도 피드백을 읽기 쉽게 표시	/Users/user1/Rehear/experiments/p5-p6/editor-feedback-fallback.png	발표·질문·Feedback 실제 Editor 재실행 통과
+2026-12-03T11:04:00Z	p4	후속 OpenAI 음성 모델 재측정	출력 예산으로 인한 미완료와 의미 판단 성능을 구분	/Users/user1/Rehear/experiments/p4-slu/realtime-2.1-mini-results.json	후보 2/4, EVC 의미 동작 0/4

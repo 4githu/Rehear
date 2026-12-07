@@ -1,0 +1,204 @@
+{
+  "configuration": {
+    "stt": "deepgram/nova-3",
+    "evaluation_and_report": "gpt-6-luna",
+    "reasoning": "none",
+    "question_and_follow_up": "gpt-4.1-mini"
+  },
+  "runs": [
+    {
+      "session": 1,
+      "success": false,
+      "failure": "questions: HTTP 502, question_generation_provider_error"
+    }
+  ],
+  "rows": [
+    {
+      "session": 1,
+      "stage": "start",
+      "http_status": 200,
+      "elapsed_ms": 12.368,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 4611.527,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1572",
+          "usage": {
+            "prompt_tokens": 757,
+            "completion_tokens": 131,
+            "total_tokens": 888,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-0.wav",
+      "audio_seconds": 10.542625,
+      "transcript_chars": 55,
+      "stt_ms": 1378.8671250003972,
+      "evaluation_ms": 3228.8701249999576
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 6.208,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 5460.42,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1654",
+          "usage": {
+            "prompt_tokens": 784,
+            "completion_tokens": 129,
+            "total_tokens": 913,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-1.wav",
+      "audio_seconds": 10.3786875,
+      "transcript_chars": 54,
+      "stt_ms": 2767.470125007094,
+      "evaluation_ms": 2688.5103329987032
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 7.839,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "questions",
+      "http_status": 502,
+      "elapsed_ms": 5758.808,
+      "openai": [
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        },
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        },
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        },
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        },
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        },
+        {
+          "status": 429,
+          "model": null,
+          "error_code": "credit_balance_exhausted",
+          "processing_ms": null,
+          "usage": {}
+        }
+      ]
+    },
+    {
+      "session": 1,
+      "stage": "delete",
+      "http_status": 204,
+      "elapsed_ms": 1.052,
+      "openai": []
+    }
+  ],
+  "summary": {
+    "start": {
+      "n": 1,
+      "p50_ms": 12.368,
+      "p95_ms": 12.368,
+      "min_ms": 12.368,
+      "max_ms": 12.368
+    },
+    "update": {
+      "n": 2,
+      "p50_ms": 5035.974,
+      "p95_ms": 5460.42,
+      "min_ms": 4611.527,
+      "max_ms": 5460.42
+    },
+    "stt_ms": {
+      "n": 2,
+      "p50_ms": 2073.169,
+      "p95_ms": 2767.47,
+      "min_ms": 1378.8671250003972,
+      "max_ms": 2767.470125007094
+    },
+    "evaluation_ms": {
+      "n": 2,
+      "p50_ms": 2958.69,
+      "p95_ms": 3228.87,
+      "min_ms": 2688.5103329987032,
+      "max_ms": 3228.8701249999576
+    },
+    "reactions": {
+      "n": 2,
+      "p50_ms": 7.024,
+      "p95_ms": 7.839,
+      "min_ms": 6.208,
+      "max_ms": 7.839
+    }
+  }
+}

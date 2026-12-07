@@ -61,6 +61,7 @@ def build_update_log_event(
             for decision in response.audiences
         ],
         "command_count": len(response.commands),
+        "sync_groups": sorted({str(command.sync_group) for command in response.commands}),
     }
 
 

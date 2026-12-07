@@ -1,0 +1,336 @@
+{
+  "configuration": {
+    "stt": "deepgram/nova-3",
+    "evaluation_and_report": "gpt-6-luna",
+    "reasoning": "none",
+    "question_and_follow_up": "gpt-6-luna"
+  },
+  "runs": [
+    {
+      "session": 1,
+      "success": false,
+      "failure": "report_narrative_fallback"
+    }
+  ],
+  "rows": [
+    {
+      "session": 1,
+      "stage": "start",
+      "http_status": 200,
+      "elapsed_ms": 12.665,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 4617.72,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1596",
+          "usage": {
+            "prompt_tokens": 757,
+            "completion_tokens": 134,
+            "total_tokens": 891,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-0.wav",
+      "audio_seconds": 10.542625,
+      "transcript_chars": 55,
+      "stt_ms": 1355.9819999936735,
+      "evaluation_ms": 3257.935208006529
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 7.044,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "update",
+      "http_status": 200,
+      "elapsed_ms": 4480.122,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1395",
+          "usage": {
+            "prompt_tokens": 782,
+            "completion_tokens": 138,
+            "total_tokens": 920,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "wav": "evaluation-clean-1.wav",
+      "audio_seconds": 10.3786875,
+      "transcript_chars": 54,
+      "stt_ms": 2420.733792001556,
+      "evaluation_ms": 2055.2553750021616
+    },
+    {
+      "session": 1,
+      "stage": "reactions",
+      "http_status": 200,
+      "elapsed_ms": 7.956,
+      "openai": [],
+      "commands": 2
+    },
+    {
+      "session": 1,
+      "stage": "questions",
+      "http_status": 200,
+      "elapsed_ms": 2085.676,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "1828",
+          "usage": {
+            "prompt_tokens": 1317,
+            "completion_tokens": 189,
+            "total_tokens": 1506,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1314,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 44,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "grounded_source_steps": [
+        [
+          2
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "session": 1,
+      "stage": "questions_read",
+      "http_status": 200,
+      "elapsed_ms": 1.26,
+      "openai": []
+    },
+    {
+      "session": 1,
+      "stage": "answer_next",
+      "http_status": 200,
+      "elapsed_ms": 16499.311,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "2436",
+          "usage": {
+            "prompt_tokens": 864,
+            "completion_tokens": 271,
+            "total_tokens": 1135,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 178,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "answer_audio_seconds": 10.02225
+    },
+    {
+      "session": 1,
+      "stage": "answer_final",
+      "http_status": 200,
+      "elapsed_ms": 1376.228,
+      "openai": [],
+      "answer_audio_seconds": 12.3020625
+    },
+    {
+      "session": 1,
+      "stage": "report",
+      "http_status": 200,
+      "elapsed_ms": 17244.222,
+      "openai": [
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "9135",
+          "usage": {
+            "prompt_tokens": 1859,
+            "completion_tokens": 1521,
+            "total_tokens": 3380,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 1856,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        },
+        {
+          "status": 200,
+          "model": "gpt-6-luna",
+          "error_code": null,
+          "processing_ms": "7454",
+          "usage": {
+            "prompt_tokens": 1859,
+            "completion_tokens": 1301,
+            "total_tokens": 3160,
+            "prompt_tokens_details": {
+              "cached_tokens": 1856,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          }
+        }
+      ],
+      "generator": "deterministic-v2",
+      "warnings": [
+        "gaze_coverage:0/2:valid_segments_only",
+        "ai_insight_fallback",
+        "current_slide",
+        "slides_outline",
+        "gaze_delivery_score",
+        "slide_context",
+        "조사 표본 및 대기시간 수치"
+      ],
+      "report_version": "presentation-report-v2"
+    },
+    {
+      "session": 1,
+      "stage": "delete",
+      "http_status": 204,
+      "elapsed_ms": 0.951,
+      "openai": []
+    }
+  ],
+  "summary": {
+    "start": {
+      "n": 1,
+      "p50_ms": 12.665,
+      "p95_ms": 12.665,
+      "min_ms": 12.665,
+      "max_ms": 12.665
+    },
+    "update": {
+      "n": 2,
+      "p50_ms": 4548.921,
+      "p95_ms": 4617.72,
+      "min_ms": 4480.122,
+      "max_ms": 4617.72
+    },
+    "stt_ms": {
+      "n": 2,
+      "p50_ms": 1888.358,
+      "p95_ms": 2420.734,
+      "min_ms": 1355.9819999936735,
+      "max_ms": 2420.733792001556
+    },
+    "evaluation_ms": {
+      "n": 2,
+      "p50_ms": 2656.595,
+      "p95_ms": 3257.935,
+      "min_ms": 2055.2553750021616,
+      "max_ms": 3257.935208006529
+    },
+    "reactions": {
+      "n": 2,
+      "p50_ms": 7.5,
+      "p95_ms": 7.956,
+      "min_ms": 7.044,
+      "max_ms": 7.956
+    },
+    "questions": {
+      "n": 1,
+      "p50_ms": 2085.676,
+      "p95_ms": 2085.676,
+      "min_ms": 2085.676,
+      "max_ms": 2085.676
+    },
+    "questions_read": {
+      "n": 1,
+      "p50_ms": 1.26,
+      "p95_ms": 1.26,
+      "min_ms": 1.26,
+      "max_ms": 1.26
+    },
+    "answer_next": {
+      "n": 1,
+      "p50_ms": 16499.311,
+      "p95_ms": 16499.311,
+      "min_ms": 16499.311,
+      "max_ms": 16499.311
+    },
+    "answer_final": {
+      "n": 1,
+      "p50_ms": 1376.228,
+      "p95_ms": 1376.228,
+      "min_ms": 1376.228,
+      "max_ms": 1376.228
+    },
+    "report": {
+      "n": 1,
+      "p50_ms": 17244.222,
+      "p95_ms": 17244.222,
+      "min_ms": 17244.222,
+      "max_ms": 17244.222
+    }
+  }
+}

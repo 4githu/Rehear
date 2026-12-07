@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.5328577">
+  <test-suite type="TestSuite" id="1026" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.532858" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1019" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.527571" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="43143" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1020" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.525990" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1021" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.524715" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1022" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.523441" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1015" name="P3StreamPlayModeTests" fullname="Rehear.Evc.Tests.P3StreamPlayModeTests" classname="Rehear.Evc.Tests.P3StreamPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:39Z" duration="0.096446" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1016" name="UnityStreamSendsFinalPacketAndSharesItWithCoaching" fullname="Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching" methodname="UnityStreamSendsFinalPacketAndSharesItWithCoaching" classname="Rehear.Evc.Tests.P3StreamPlayModeTests" runstate="Runnable" seed="1971463541" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:39Z" duration="0.087286" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching
+[Rehear Stream] sealed final_step=1
+[P3 P5 VERIFIED] partial packet sealed, one final segment, four coaching criteria received.
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P3StreamPlayModeTests.UnityStreamSendsFinalPacketAndSharesItWithCoaching, ResultState: Passed, Duration: 0.087s
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1017" name="P4DeadlinePlayModeTests" fullname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" classname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.425118" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1018" name="ScenePlaysFreshServerCueAndDropsExpiredCue" fullname="Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue" methodname="ScenePlaysFreshServerCueAndDropsExpiredCue" classname="Rehear.Evc.Tests.P4DeadlinePlayModeTests" runstate="Runnable" seed="1238497752" result="Passed" start-time="2026-12-04 00:30:39Z" end-time="2026-12-04 00:30:47Z" duration="8.422463" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[대본] Firebase 대본이 없어 기본 대본을 사용합니다.
+[발표 타이머] 세션 시간이 없어 기본 1분을 사용합니다.
+[발표자료] Firebase 이미지가 없어 기본 발표자료를 사용합니다.
+[청중 전환] Aud_M_01_MY2_SmartCasual: EM_01.approving_smile, 요청 Infinitys, 블렌드 1.3s
+[EVC 청중 애니메이션 재생]
+Agent ID: audience_01
+Action ID: body.catalog_variation
+Variation ID: EM_01.approving_smile
+EVC command dropped request_id=stale-757b9aa5-99e5-4ca8-b09f-43a6080b0f44 agent=audience_01 layer=Face reason=semantic_cue_expired
+EVC command dropped request_id=stale-757b9aa5-99e5-4ca8-b09f-43a6080b0f44 agent=audience_01 layer=GazeHead reason=semantic_cue_expired
+EVC command dropped request_id=later-stale-757b9aa5-99e5-4ca8-b09f-43a6080b0f44 agent=audience_01 layer=Face reason=semantic_cue_expired
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P4DeadlinePlayModeTests.ScenePlaysFreshServerCueAndDropsExpiredCue, ResultState: Passed, Duration: 8.422s
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

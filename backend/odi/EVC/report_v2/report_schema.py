@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import AliasChoices, Field, model_validator
 
+from .coaching import CoachingResult
 from .report_metric_catalog import CONTENT_METRIC_SPECS, DELIVERY_METRIC_SPECS
 
 from ..schema import (
@@ -284,10 +285,12 @@ class ReportFeedback(StrictModel):
     recommended_trainings: list[TrainingRecommendation] = Field(default_factory=list)
     evidence: list[ReportEvidence] = Field(default_factory=list)
     reaction_trace: list[ReportReactionTrace] = Field(default_factory=list)
+    coaching: CoachingResult | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ReportFinishRequest(StrictModel):
     request_id: UUID
+    coaching_rubric: bool = Field(default=False, strict=True)
     planned_seconds: int = Field(default=0, ge=0, le=86400)
     qa_seconds: int = Field(default=0, ge=0, le=86400)
 

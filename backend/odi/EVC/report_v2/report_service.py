@@ -8,6 +8,7 @@ from uuid import UUID
 
 from odi.db import odidb
 
+from .coaching import CoachingProvider, generate_coaching
 from .report_aggregation import aggregate_report
 from .report_generation import (
     ReportInsightProvider,
@@ -30,6 +31,7 @@ from .report_schema import (
     ProvisionalScores,
 )
 from ..session_store import SessionStore, session_store
+from ..stream_state import require_sealed_audio
 from ..observability import record_report_generation
 
 
@@ -133,10 +135,12 @@ async def finish_session_with_report(
     token: str,
     payload: ReportFinishRequest,
     provider: ReportInsightProvider | None = None,
+    coaching_provider: CoachingProvider | None = None,
     store: SessionStore = session_store,
 ) -> ReportFinishResponse:
     started_at = time.perf_counter()
     async with store.locked_session(session_id, token) as record:
+        require_sealed_audio(record)
         cached = record.report_response_cache.get(payload.request_id)
         if cached is not None:
             return cached
@@ -190,6 +194,10 @@ async def finish_session_with_report(
             # Provisional scores are optional and must not block final generation.
             record.provisional_scores = None
         reactions = [item.model_copy(deep=True) for item in record.report_reactions]
+        stream = getattr(record, "audio_stream", None)
+        seal = stream.seal if stream is not None else None
+        source_version = str(seal.seal_id) if seal is not None else f"report-snapshot.v1:{segments[-1].step}"
+        missing_ranges = tuple({"first_seq": first, "last_seq": last} for first, last in seal.missing) if seal is not None else ()
         persistence_record = record
         if record.pre_session_pin:
             job = odidb.start_report_job(
@@ -222,20 +230,36 @@ async def finish_session_with_report(
         record.report_generation_request_id = payload.request_id
         record.report_generation_error = None
 
-    narrative = None
     warnings: list[str] = []
     generator = "deterministic-v2"
+
+    async def generate_narrative():
+        if provider is None and not os.getenv("OPENAI_API_KEY"):
+            return None
+        try:
+            return await generate_report_insight(
+                {**build_report_insight_payload(title, slides, segments, reactions),
+                 "qa_history": [v.model_dump() for v in qa_history]},
+                provider=provider,
+            )
+        except ReportInsightProviderError:
+            warnings.append("ai_insight_fallback")
+            return None
+
     try:
-        if provider is not None or os.getenv("OPENAI_API_KEY"):
-            try:
-                narrative = await generate_report_insight(
-                    {**build_report_insight_payload(title, slides, segments, reactions),
-                     "qa_history": [v.model_dump() for v in qa_history]},
-                    provider=provider,
-                )
-                generator = "deterministic-v2+openai-insight"
-            except ReportInsightProviderError:
-                warnings.append("ai_insight_fallback")
+        coaching = None
+        if payload.coaching_rubric:
+            async with asyncio.TaskGroup() as tasks:
+                narrative_task = tasks.create_task(generate_narrative())
+                coaching_task = tasks.create_task(generate_coaching(
+                    segments, slides, qa_history, source_version=source_version,
+                    missing_ranges=missing_ranges, provider=coaching_provider,
+                ))
+            narrative, coaching = narrative_task.result(), coaching_task.result()
+        else:
+            narrative = await generate_narrative()
+        if narrative is not None:
+            generator = "deterministic-v2+openai-insight"
         report = aggregate_report(
             segments=segments,
             planned_seconds=payload.planned_seconds,
@@ -250,18 +274,37 @@ async def finish_session_with_report(
         report.qa_history = qa_history
         report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds)
         report.generation.stt_provider = persistence_record.stt_provider_name
+        if coaching is not None:
+            report.coaching = coaching
         feedback_json = report.model_dump(mode="json")
-        if persistence_record.pre_session_pin:
-            persistent_session_id = odidb.finish_linked_pre_session(
-                pin_code=persistence_record.pre_session_pin,
-                user_id=persistence_record.owner_user_id,
-                template_id=persistence_record.template_id,
-                feedback=feedback_json,
-                evc_session_id=str(persistence_record.session_id),
-                report_request_id=str(payload.request_id),
+        async with store.locked_session(session_id, token) as record:
+            persistent_session_id = None
+            if record.pre_session_pin:
+                persistent_session_id = odidb.finish_linked_pre_session(
+                    pin_code=record.pre_session_pin,
+                    user_id=record.owner_user_id,
+                    template_id=record.template_id,
+                    feedback=feedback_json,
+                    evc_session_id=str(record.session_id),
+                    report_request_id=str(payload.request_id),
+                )
+            else:
+                persistent_session_id = _persist_report(record, feedback_json)
+            generated_at = report.generation.generated_at
+            record.presentation_status = "finished"
+            record.report_generation_status = "ready"
+            record.report_generation_error = None
+            record.report_feedback = report
+            record.report_generated_at = generated_at
+            record.persistent_session_id = persistent_session_id
+            response = ReportFinishResponse(
+                session_id=record.session_id,
+                generated_at=generated_at,
+                persistent_session_id=persistent_session_id,
+                provisional_scores=record.provisional_scores,
+                report=report,
             )
-        else:
-            persistent_session_id = _persist_report(persistence_record, feedback_json)
+            _cache_response(record, payload.request_id, response)
     except (Exception, asyncio.CancelledError) as exc:
         if persistence_record.pre_session_pin:
             try:
@@ -286,34 +329,18 @@ async def finish_session_with_report(
         )
         raise
 
-    async with store.locked_session(session_id, token) as record:
-        generated_at = report.generation.generated_at
-        record.presentation_status = "finished"
-        record.report_generation_status = "ready"
-        record.report_generation_error = None
-        record.report_feedback = report
-        record.report_generated_at = generated_at
-        record.persistent_session_id = persistent_session_id
-        response = ReportFinishResponse(
-            session_id=record.session_id,
-            generated_at=generated_at,
-            persistent_session_id=persistent_session_id,
-            provisional_scores=record.provisional_scores,
-            report=report,
-        )
-        _cache_response(record, payload.request_id, response)
-        record_report_generation(
-            session_id=str(session_id),
-            request_id=str(payload.request_id),
-            status="ready",
-            latency_ms=(time.perf_counter() - started_at) * 1000,
-            segment_count=len(segments),
-            word_count=report.generation.transcript_word_count,
-            generator=report.generation.generator,
-            persistent=bool(persistent_session_id),
-            warning_codes=report.generation.warnings,
-        )
-        return response
+    record_report_generation(
+        session_id=str(session_id),
+        request_id=str(payload.request_id),
+        status="ready",
+        latency_ms=(time.perf_counter() - started_at) * 1000,
+        segment_count=len(segments),
+        word_count=report.generation.transcript_word_count,
+        generator=report.generation.generator,
+        persistent=bool(persistent_session_id),
+        warning_codes=report.generation.warnings,
+    )
+    return response
 
 
 async def get_session_report_status(

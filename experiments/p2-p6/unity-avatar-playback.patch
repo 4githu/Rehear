@@ -1,0 +1,144 @@
+diff --git a/Assets/02_Scripts/Evc/Audience/AudienceAgent.cs b/Assets/02_Scripts/Evc/Audience/AudienceAgent.cs
+index 131298d..ebb09fe 100644
+--- a/Assets/02_Scripts/Evc/Audience/AudienceAgent.cs
++++ b/Assets/02_Scripts/Evc/Audience/AudienceAgent.cs
+@@ -25,6 +25,8 @@ namespace Rehear.Evc.Audience
+         void StopCommand();
+     }
+ 
++    public interface IWholeBodyVariationPlayer : IRawCommandPlayer { }
++
+     public interface IAudienceStateReceiver
+     {
+         void ApplyAudienceState(float engagement, float clarity);
+@@ -56,6 +58,16 @@ namespace Rehear.Evc.Audience
+ 
+         public string AgentId => agentId;
+         public AudienceActionRegistry ActionRegistry => actionRegistry;
++        internal bool PlaysWholeBodyVariations =>
++            rawCommandPlayers.Exists(player => player is IWholeBodyVariationPlayer);
++
++        internal bool CanRouteLayer(UnityCommandDto command)
++        {
++            if (rawCommandPlayers.Exists(player => player.Layer == command.layer))
++                return true;
++            return actionRegistry && actionRegistry.TryGet(command.action_id, out var action)
++                && action.layer == command.layer && players.ContainsKey(command.layer);
++        }
+ 
+         private void Awake()
+         {
+@@ -191,17 +203,18 @@ namespace Rehear.Evc.Audience
+             players.Clear();
+             rawCommandPlayers.Clear();
+ 
+-            if (actionPlayerBehaviours == null || actionPlayerBehaviours.Length == 0)
+-                actionPlayerBehaviours = GetComponents<MonoBehaviour>();
++            var behaviours = actionPlayerBehaviours != null && actionPlayerBehaviours.Length > 0
++                ? actionPlayerBehaviours
++                : GetComponents<MonoBehaviour>();
+ 
+-            for (var index = 0; index < actionPlayerBehaviours.Length; index++)
+-            {   if (actionPlayerBehaviours[index]
++            for (var index = 0; index < behaviours.Length; index++)
++            {   if (behaviours[index]
+                     is IRawCommandPlayer rawPlayer)
+                 {
+                     rawCommandPlayers.Add(rawPlayer);
+                 }
+ 
+-                if (!(actionPlayerBehaviours[index] is IActionPlayer player) || string.IsNullOrWhiteSpace(player.Layer))
++                if (!(behaviours[index] is IActionPlayer player) || string.IsNullOrWhiteSpace(player.Layer))
+                     continue;
+                 if (!players.TryGetValue(player.Layer, out var layerPlayers))
+                 {
+diff --git a/Assets/02_Scripts/Evc/Audience/AudienceReactionCoordinator.cs b/Assets/02_Scripts/Evc/Audience/AudienceReactionCoordinator.cs
+index c4398fd..01a3733 100644
+--- a/Assets/02_Scripts/Evc/Audience/AudienceReactionCoordinator.cs
++++ b/Assets/02_Scripts/Evc/Audience/AudienceReactionCoordinator.cs
+@@ -141,6 +141,12 @@ namespace Rehear.Evc.Audience
+                     continue;
+                 }
+ 
++                if (IsExpired(command.valid_until_s, Math.Max(clock.ElapsedSeconds, command.start_time)))
++                {
++                    EvcSafeDiagnostics.CommandDropped(requestId, command.agent_id, command.layer, "semantic_cue_expired");
++                    continue;
++                }
++
+                 var sync = string.IsNullOrWhiteSpace(command.sync_group)
+                     ? command.action_id + "@" + command.start_time.ToString("R")
+                     : command.sync_group;
+@@ -237,8 +243,16 @@ namespace Rehear.Evc.Audience
+                 yield break;
+             if (!latestAgentVersion.TryGetValue(commands[0].agent_id, out var current) || current != version) yield break;
+ 
++            foreach (var command in commands)
++            {
++                if (!IsExpired(command.valid_until_s, clock.ElapsedSeconds)) continue;
++                EvcSafeDiagnostics.CommandDropped(requestId, command.agent_id, command.layer, "semantic_cue_expired");
++                yield break;
++            }
++
+             // All commands in this sync group execute in this same frame.
+             commands.Sort((left, right) => right.priority.CompareTo(left.priority));
++            ResolveAvatarCommands(commands);
+             var touchedLayers = new HashSet<string>(StringComparer.Ordinal);
+             for (var index = 0; index < commands.Count; index++)
+             {
+@@ -292,6 +306,30 @@ namespace Rehear.Evc.Audience
+             }
+         }
+ 
++        private void ResolveAvatarCommands(List<UnityCommandDto> commands)
++        {
++            var source = commands[0];
++            var agent = agentLookup[source.agent_id];
++            if (!agent.PlaysWholeBodyVariations || string.IsNullOrWhiteSpace(source.selected_variation_id))
++                return;
++
++            // This avatar catalog stores a complete clip for each variation.
++            // Keep any layers the avatar actually exposes.
++            commands.RemoveAll(command => !agent.CanRouteLayer(command));
++            if (commands.Count != 0)
++                return;
++            commands.Add(new UnityCommandDto
++            {
++                agent_id = source.agent_id, layer = "Body", action_id = "body.catalog_variation",
++                start_time = source.start_time, duration = source.duration, sync_group = source.sync_group,
++                selected_behavior_id = source.selected_behavior_id, selected_variation_id = source.selected_variation_id,
++                priority = source.priority, blend_mode = "override", intensity = source.intensity
++            });
++        }
++
++        private static bool IsExpired(float expiresAt, double clockSeconds) =>
++            expiresAt != 0 && (float.IsNaN(expiresAt) || float.IsInfinity(expiresAt) || expiresAt <= clockSeconds);
++
+         private bool TryValidate(UnityCommandDto command, out string reason)
+         {
+             reason = string.Empty;
+diff --git a/Assets/02_Scripts/Evc/Contracts/EvcContracts.cs b/Assets/02_Scripts/Evc/Contracts/EvcContracts.cs
+index cf3f41d..9078956 100644
+--- a/Assets/02_Scripts/Evc/Contracts/EvcContracts.cs
++++ b/Assets/02_Scripts/Evc/Contracts/EvcContracts.cs
+@@ -78,6 +78,7 @@ namespace Rehear.Evc.Contracts
+     [Serializable]
+     public sealed class UnityCommandDto
+     {
++        public float valid_until_s;
+         public string agent_id;
+         public float start_time;
+         public string layer;
+diff --git a/Assets/02_Scripts/LegacyAudienceEvcPlayer.cs b/Assets/02_Scripts/LegacyAudienceEvcPlayer.cs
+index 11e3367..9f730cf 100644
+--- a/Assets/02_Scripts/LegacyAudienceEvcPlayer.cs
++++ b/Assets/02_Scripts/LegacyAudienceEvcPlayer.cs
+@@ -4,7 +4,7 @@ using UnityEngine;
+ 
+ public class LegacyAudienceEvcPlayer :
+     MonoBehaviour,
+-    IRawCommandPlayer
++    IWholeBodyVariationPlayer
+ {
+     [SerializeField]
+     private AudienceAnimationPlayer

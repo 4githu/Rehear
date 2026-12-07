@@ -1,0 +1,183 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.15",
+  "numpy": "2.5.5",
+  "onnxruntime": "1.32.0",
+  "frame_ms": 32.0,
+  "calibration_wavs": 16,
+  "evaluation_wavs": 20,
+  "results": {
+    "rms": {
+      "evaluation": {
+        "start": {
+          "matched": 16,
+          "missed": 16,
+          "false_alarms": 13,
+          "f1": 0.5245901639344263,
+          "latency": {
+            "n": 16,
+            "p50_ms": 63.0,
+            "p95_ms": 136.0,
+            "range_ms": [
+              35.875,
+              136.0
+            ]
+          }
+        },
+        "pause": {
+          "matched": 16,
+          "missed": 16,
+          "false_alarms": 2,
+          "f1": 0.64,
+          "latency": {
+            "n": 16,
+            "p50_ms": 248.8125,
+            "p95_ms": 277.3125,
+            "range_ms": [
+              231.5625,
+              277.3125
+            ]
+          }
+        }
+      },
+      "by_condition": {
+        "clean": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "quiet": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "fan_snr8": {
+          "matched": 0,
+          "missed": 16,
+          "false_alarms": 4,
+          "f1": 0
+        },
+        "keyboard_mix": {
+          "matched": 0,
+          "missed": 16,
+          "false_alarms": 4,
+          "f1": 0
+        },
+        "silence_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "fan_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        },
+        "keyboard_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        },
+        "music_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 1,
+          "f1": 0
+        }
+      },
+      "matches_recorded_event_results": true,
+      "threshold": -56
+    },
+    "silero": {
+      "evaluation": {
+        "start": {
+          "matched": 32,
+          "missed": 0,
+          "false_alarms": 5,
+          "f1": 0.927536231884058,
+          "latency": {
+            "n": 32,
+            "p50_ms": 113.96875,
+            "p95_ms": 154.0,
+            "range_ms": [
+              63.0,
+              177.0
+            ]
+          }
+        },
+        "pause": {
+          "matched": 32,
+          "missed": 0,
+          "false_alarms": 5,
+          "f1": 0.927536231884058,
+          "latency": {
+            "n": 32,
+            "p50_ms": 279.875,
+            "p95_ms": 311.875,
+            "range_ms": [
+              241.9375,
+              313.75
+            ]
+          }
+        }
+      },
+      "by_condition": {
+        "clean": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 4,
+          "f1": 0.8888888888888888
+        },
+        "quiet": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "fan_snr8": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "keyboard_mix": {
+          "matched": 16,
+          "missed": 0,
+          "false_alarms": 2,
+          "f1": 0.9411764705882353
+        },
+        "silence_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "fan_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "keyboard_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        },
+        "music_only": {
+          "matched": 0,
+          "missed": 0,
+          "false_alarms": 0,
+          "f1": 0
+        }
+      },
+      "matches_recorded_event_results": true,
+      "threshold": 0.8
+    }
+  }
+}

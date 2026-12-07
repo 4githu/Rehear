@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.640298">
+  <test-suite type="TestSuite" id="1023" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.640298" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1016" name="Rehear.Evc.Tests.PlayMode.dll" fullname="/private/tmp/rehear-unity-p1.UPk1uG/editor-project/Library/ScriptAssemblies/Rehear.Evc.Tests.PlayMode.dll" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.635127" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="74614" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1017" name="Rehear" fullname="Rehear" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.633809" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1018" name="Evc" fullname="Rehear.Evc" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.632792" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1019" name="Tests" fullname="Rehear.Evc.Tests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.631760" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1011" name="P1LiveSceneTests" fullname="Rehear.Evc.Tests.P1LiveSceneTests" classname="Rehear.Evc.Tests.P1LiveSceneTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.630149" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1012" name="PresentationToFeedback" fullname="Rehear.Evc.Tests.P1LiveSceneTests.PresentationToFeedback" methodname="PresentationToFeedback" classname="Rehear.Evc.Tests.P1LiveSceneTests" runstate="Runnable" seed="1273974414" result="Passed" start-time="2026-12-03 08:46:47Z" end-time="2026-12-03 08:48:01Z" duration="73.613999" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[TestRunnerTools] Test Started: Rehear.Evc.Tests.P1LiveSceneTests.PresentationToFeedback
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[AI 청중 연결] 등록된 청중 수: 6
+[대본] Firebase 대본 적용 완료
+글자 수: 14
+[발표 타이머] Firebase 발표 시간 적용: 2분
+[발표자료] Firebase 이미지가 없어 기본 발표자료를 사용합니다.
+Aud_M_02_MU2_Casual: Target Animator 또는 Idle Clip이 연결되지 않았습니다.
+[EVC] 발표 서버 세션 시작 완료
+[P1 flow] running clock=10.830
+[P1 capture] index=1 clock=18.811
+[EVC] 청중 명령 수신
+Step: 1
+명령 개수: 0
+EVC segment processed request_id=299c1ba4-c7cc-4526-b3a4-b96ddd542e5c step=1 queue_length=0 elapsed_ms=4264.0
+[EVC] 발표 음성 주기 전송
+슬라이드: 0
+[EVC 청중 액션 매핑 실패]
+Agent ID: audience_02
+Action ID: gaze_head.stable_comprehension
+Layer: GazeHead
+Blend Mode: override
+원인: unknown_action
+EVC command dropped request_id=559aa45b-b573-4cff-a576-7d4be5b1a286 agent=audience_02 layer=GazeHead reason=unknown_action
+[청중 전환] Aud_M_02_MU2_Casual: CT_01.stable_comprehension, 요청 Infinitys, 블렌드 1.3s
+[EVC 청중 애니메이션 재생]
+Agent ID: audience_02
+Action ID: body.stable_comprehension
+Variation ID: CT_01.stable_comprehension
+[P1 reaction] request_id=559aa45b-b573-4cff-a576-7d4be5b1a286 sync_group=154204e3-1c78-4f33-89f8-5a0c46cfd909 actor=audience_02 layer=Body clock=23.218
+[P1 flow] weighted clip clock=23.301 play_call_clock=23.218 presentation_elapsed=12.387
+[P1 flow] slide=1 clock=23.307
+[P1 capture] index=2 clock=23.336
+[EVC] 청중 명령 수신
+Step: 2
+명령 개수: 0
+EVC segment processed request_id=e0b6d195-2600-4d3e-abd1-ab07013f473d step=2 queue_length=0 elapsed_ms=3960.0
+[EVC] 서버 질문 적용 완료: 2개
+[청중 전환] Aud_W_01_FT2_Business: QS_01.raise_hand_question, 요청 10.9s, 블렌드 1.5s
+[P1 question audio] local AudioSource without native lip sync
+[P1 flow] first_question_ready clock=43.759 final_step=2
+[청중 전환] Aud_M_02_MU2_Casual: QS_01.raise_hand_question, 요청 10.9s, 블렌드 1.3s
+[P1 question audio] local AudioSource without native lip sync
+[P1 flow] followup_ready clock=63.152 changed_initial_second=True
+[EVC] AI 리포트 생성 요청
+발표 예정 시간: 120초
+질의응답 시간: 36초
+[P1 flow] answers_saved clock=66.417
+[EVC] AI 리포트 생성 완료
+종합 점수: 60
+참여도: 70
+명확도: 58
+신뢰도: 51
+Some objects were not cleaned up when closing the scene. (Did you spawn new GameObjects from OnDestroy?)
+The following scene GameObjects were found:
+Blur texture retirement
+
+OvrLipSync Awake: Queried SampleRate: 48000 BufferSize: 1024
+DllNotFoundException: OVRLipSync assembly:<unknown assembly> type:<unknown type> member:(null)
+OVRLipSync.Initialize () (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:267)
+OVRLipSync.CreateContext (System.UInt32& context, OVRLipSync+ContextProviders provider, System.Int32 sampleRate, System.Boolean enableAcceleration) (at Assets/Oculus/LipSync/Scripts/OVRLipSync.cs:309)
+OVRLipSyncContextBase.Awake () (at Assets/Oculus/LipSync/Scripts/OVRLipSyncContextBase.cs:113)
+UnityEngine.GameObject:SetActive(Boolean)
+AudienceSeating:Apply(AudienceAgent[], Boolean[]) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:157)
+AudienceSeating:SetAudienceCount(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:114)
+AudienceSeating:Initialize(Int32) (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:96)
+AudienceSeating:Awake() (at Assets/02_Scripts/Evc/Audience/AudienceSeating.cs:51)
+
+[피드백] AI 리포트 적용 완료
+종합 점수: 60
+몰입도: 70 → 우수
+명확도: 58 → 보통
+신뢰도: 51 → 보통
+[대본] Firebase 대본 적용 완료
+글자 수: 14
+[청중 전환] Aud_M_01_MY2_SmartCasual: AP_01.polite_applause, 요청 Infinitys, 블렌드 1.3s
+[청중 전환] Aud_M_02_MU2_Casual: AP_02.enthusiastic_applause, 요청 Infinitys, 블렌드 1.3s
+[청중 전환] Aud_M_03_MU2_SmartCasual: AP_03.light_applause, 요청 Infinitys, 블렌드 1.3s
+[청중 전환] Aud_W_01_FT2_Business: AP_01.polite_applause, 요청 Infinitys, 블렌드 1.5s
+[청중 전환] Aud_W_02_FK2_Business: AP_02.enthusiastic_applause, 요청 Infinitys, 블렌드 1.2s
+[청중 전환] Aud_W_03_FF2_Casual: AP_03.light_applause, 요청 Infinitys, 블렌드 1.5s
+[P1 flow] feedback clock=77.340 score=60 generator=deterministic-v2+openai-insight
+[TestRunnerTools] Test Finished: Rehear.Evc.Tests.P1LiveSceneTests.PresentationToFeedback, ResultState: Passed, Duration: 73.614s
+Saving results to: /Users/user1/Library/Application Support/DefaultCompany/Rehear/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

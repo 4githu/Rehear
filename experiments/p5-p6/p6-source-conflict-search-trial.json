@@ -1,0 +1,54 @@
+[
+  {
+    "case": "different_published_estimates",
+    "expected": "conflicting",
+    "elapsed_ms": 9585,
+    "http_status": 200,
+    "result": {
+      "claim": {
+        "evidence_id": "segment-1",
+        "quote": "The 26 December 2004 Sumatra earthquake measured magnitude 9.3.",
+        "start_sec": 0.0,
+        "end_sec": 5.0
+      },
+      "status": "refuted",
+      "sources": [
+        {
+          "url": "https://science.nasa.gov/earth/earth-observatory/sumatra-subduction-zone-43506/",
+          "title": "Sumatra Subduction Zone",
+          "excerpt": "a magnitude 9.1 on December 26, 2004",
+          "stance": "refutes",
+          "retrieved_on": "2026-12-04",
+          "published_on": "2010-04-18"
+        }
+      ],
+      "check_version": "official-sources.v1"
+    },
+    "provider": [
+      {
+        "http_status": 200,
+        "error_code": null,
+        "model": "gpt-6-luna",
+        "usage": {
+          "input_tokens": 12818,
+          "input_tokens_details": {
+            "cache_write_tokens": 4653,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 4653
+            },
+            "cached_tokens": 0
+          },
+          "output_tokens": 453,
+          "output_tokens_details": {
+            "reasoning_tokens": 313
+          },
+          "total_tokens": 13271
+        },
+        "search_calls": 1
+      }
+    ],
+    "coaching_report_unchanged": true,
+    "search_mode": "live"
+  }
+]

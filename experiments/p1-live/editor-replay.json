@@ -1,0 +1,64 @@
+{
+  "unity_editor": "6000.3.9f1",
+  "platform": "macOS arm64",
+  "branch": "feature/lhj-dynamic-audience",
+  "revision": "54d253677e688a718b0ff2c4346144f5dc19f896",
+  "test_scenario": "keyless P1 normal with an injected 8-second WAV",
+  "scene": "Scene_02_Presentation",
+  "playmode_passed": 10,
+  "playmode_failed": 0,
+  "request_id": "db61216d-247d-46de-975c-be49fc651b1a",
+  "sync_group": "52ebcacf-5f7f-4cfb-b74a-73c48d9bd7d8",
+  "agent": "audience_05",
+  "body_variation": "AL_01.stable_attention",
+  "clip": "Scene",
+  "first_weighted_frame": 3575,
+  "clip_time_advance_s": 0.0157,
+  "duplicate_replayed_during_observation": false,
+  "duplicate_observation_s": 0.658,
+  "expected_non_arm64_lipsync_exception": true,
+  "test_copy_lfs_assets": "fully restored",
+  "server_log_line": 4,
+  "test_cases": [
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.AudienceStarts_AreStaggeredButEachActorsLayersStayTogether",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.BodyCoreAndAction_AreBothDeliveredEvenWhenOverlayIsListedFirst",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.CompositeLayers_StartInSameFrameAndDuplicateResponseIsIgnored",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.FreshEvaluation_InterruptsHigherPriorityAndCancelsOlderScheduledReaction",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.HigherPriorityWinsSameLayerCollisionAndUnknownActionDoesNotStopOtherLayer",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.IndependentPair_KeepsServerTimingAndQaCancelsPendingCommands",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.OneToTenDynamicAgents_AreValidatedAsUnique",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.RemappingIds_RefreshesCommandLookupAndClearsDedupe",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.AudienceAgentSmokeTests.ScheduledCommand_WaitsWhilePresentationClockIsPaused",
+      "result": "Passed"
+    },
+    {
+      "name": "Rehear.Evc.Tests.P1LocalReplayTests.ServerCommandsAdvanceARealAudienceClipInThePresentationScene",
+      "result": "Passed"
+    }
+  ]
+}

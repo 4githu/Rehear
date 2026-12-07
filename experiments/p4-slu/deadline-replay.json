@@ -1,0 +1,549 @@
+{
+  "criteria": {
+    "early_tolerance_s": 0.25,
+    "late_s": 1.5
+  },
+  "summary": {
+    "batch": {
+      "playback": {
+        "targets": 4,
+        "counts": {
+          "missed": 4
+        },
+        "matched_p50_s": null,
+        "matched_p95_s": null
+      }
+    },
+    "stream_text": {
+      "detection": {
+        "targets": 4,
+        "counts": {
+          "in_window": 4,
+          "missed": 0
+        },
+        "matched_p50_s": 0.3498,
+        "matched_p95_s": 0.6898
+      },
+      "playback": {
+        "targets": 4,
+        "counts": {
+          "in_window": 4,
+          "missed": 0
+        },
+        "matched_p50_s": 0.45285000000000003,
+        "matched_p95_s": 0.7496
+      }
+    },
+    "native_audio": {
+      "detection": {
+        "targets": 4,
+        "counts": {
+          "missed": 2,
+          "in_window": 2,
+          "early": 1
+        },
+        "matched_p50_s": 1.0088,
+        "matched_p95_s": 1.1889
+      },
+      "playback": {
+        "targets": 4,
+        "counts": {
+          "missed": 2,
+          "in_window": 2,
+          "early": 1
+        },
+        "matched_p50_s": 1.1655,
+        "matched_p95_s": 1.3314
+      }
+    }
+  },
+  "cases": {
+    "batch": [
+      {
+        "case_id": "inconsistent-number",
+        "status": "ok",
+        "replay_cpu_s": 0.0,
+        "detector_events": [],
+        "command_count": 6,
+        "actors": [
+          "audience_01",
+          "audience_03",
+          "audience_05"
+        ],
+        "dropped": {},
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "unclear-term",
+        "status": "ok",
+        "replay_cpu_s": 0.0,
+        "detector_events": [],
+        "command_count": 12,
+        "actors": [
+          "audience_01",
+          "audience_02",
+          "audience_03",
+          "audience_04",
+          "audience_05"
+        ],
+        "dropped": {},
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "delayed-conclusion",
+        "status": "ok",
+        "replay_cpu_s": 0.0,
+        "detector_events": [],
+        "command_count": 8,
+        "actors": [
+          "audience_01",
+          "audience_02",
+          "audience_04",
+          "audience_05"
+        ],
+        "dropped": {},
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "emphasis",
+        "status": "ok",
+        "replay_cpu_s": 0.0,
+        "detector_events": [],
+        "command_count": 8,
+        "actors": [
+          "audience_01",
+          "audience_02",
+          "audience_04",
+          "audience_05"
+        ],
+        "dropped": {},
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "ordinary-listening",
+        "status": "ok",
+        "replay_cpu_s": 0.0,
+        "detector_events": [],
+        "command_count": 8,
+        "actors": [
+          "audience_01",
+          "audience_02",
+          "audience_04",
+          "audience_05"
+        ],
+        "dropped": {},
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 0
+          },
+          "in_window_delays_s": [],
+          "targets": 0
+        }
+      }
+    ],
+    "stream_text": [
+      {
+        "case_id": "inconsistent-number",
+        "status": "ok",
+        "replay_cpu_s": 0.04458,
+        "detector_events": [
+          {
+            "kind": "confusion",
+            "at_s": 7.2184,
+            "observed_s": 6.87
+          }
+        ],
+        "command_count": 2,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {
+          "duplicate": 1
+        },
+        "detection": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.1278
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 7.3,
+            "kind": "confusion"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.2094
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "unclear-term",
+        "status": "ok",
+        "replay_cpu_s": 0.04265,
+        "detector_events": [
+          {
+            "kind": "confusion",
+            "at_s": 7.2241,
+            "observed_s": 6.98
+          }
+        ],
+        "command_count": 2,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {
+          "duplicate": 1
+        },
+        "detection": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.0055
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 7.3,
+            "kind": "confusion"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.0814
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "delayed-conclusion",
+        "status": "ok",
+        "replay_cpu_s": 0.06905,
+        "detector_events": [
+          {
+            "kind": "emphasis",
+            "at_s": 13.1756,
+            "observed_s": 12.440001
+          }
+        ],
+        "command_count": 2,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.5718
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 13.3,
+            "kind": "emphasis"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.6963
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "emphasis",
+        "status": "ok",
+        "replay_cpu_s": 0.04427,
+        "detector_events": [
+          {
+            "kind": "emphasis",
+            "at_s": 8.2402,
+            "observed_s": 7.4300003
+          }
+        ],
+        "command_count": 2,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.6898
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 8.3,
+            "kind": "emphasis"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.7496
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "ordinary-listening",
+        "status": "ok",
+        "replay_cpu_s": 0.00157,
+        "detector_events": [],
+        "command_count": 0,
+        "actors": [],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "missed": 0
+          },
+          "in_window_delays_s": [],
+          "targets": 0
+        },
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 0
+          },
+          "in_window_delays_s": [],
+          "targets": 0
+        }
+      }
+    ],
+    "native_audio": [
+      {
+        "case_id": "inconsistent-number",
+        "status": "ok",
+        "replay_cpu_s": 0.00157,
+        "detector_events": [],
+        "command_count": 0,
+        "actors": [],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        },
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "unclear-term",
+        "status": "ok",
+        "replay_cpu_s": 0.04717,
+        "detector_events": [
+          {
+            "kind": "confusion",
+            "at_s": 8.4075,
+            "observed_s": 7.5
+          }
+        ],
+        "command_count": 2,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            1.1889
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 8.55,
+            "kind": "confusion"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            1.3314
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "delayed-conclusion",
+        "status": "ok",
+        "replay_cpu_s": 0.0015,
+        "detector_events": [],
+        "command_count": 0,
+        "actors": [],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        },
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 1
+          },
+          "in_window_delays_s": [],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "emphasis",
+        "status": "ok",
+        "replay_cpu_s": 0.04541,
+        "detector_events": [
+          {
+            "kind": "emphasis",
+            "at_s": 5.288,
+            "observed_s": 4.5
+          },
+          {
+            "kind": "emphasis",
+            "at_s": 8.3791,
+            "observed_s": 7.5
+          }
+        ],
+        "command_count": 4,
+        "actors": [
+          "audience_01"
+        ],
+        "dropped": {
+          "duplicate": 1
+        },
+        "detection": {
+          "counts": {
+            "early": 1,
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.8287
+          ],
+          "targets": 1
+        },
+        "semantic_commands": [
+          {
+            "at_s": 5.55,
+            "kind": "emphasis"
+          },
+          {
+            "at_s": 8.55,
+            "kind": "emphasis"
+          }
+        ],
+        "playback": {
+          "counts": {
+            "early": 1,
+            "in_window": 1,
+            "missed": 0
+          },
+          "in_window_delays_s": [
+            0.9996
+          ],
+          "targets": 1
+        }
+      },
+      {
+        "case_id": "ordinary-listening",
+        "status": "ok",
+        "replay_cpu_s": 0.00153,
+        "detector_events": [],
+        "command_count": 0,
+        "actors": [],
+        "dropped": {},
+        "detection": {
+          "counts": {
+            "missed": 0
+          },
+          "in_window_delays_s": [],
+          "targets": 0
+        },
+        "semantic_commands": [],
+        "playback": {
+          "counts": {
+            "missed": 0
+          },
+          "in_window_delays_s": [],
+          "targets": 0
+        }
+      }
+    ]
+  }
+}

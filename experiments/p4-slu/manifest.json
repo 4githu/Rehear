@@ -1,0 +1,107 @@
+{
+  "rate_hz": 24000,
+  "voice": "Yuna",
+  "cases": [
+    {
+      "case_id": "inconsistent-number",
+      "wav_sha256": "44d05bc0dcbb800b6bd54663bf84a710c3bed56891f9eaf7023251d3114f11d2",
+      "end": 218175,
+      "segments": [
+        {
+          "text": "같은 삼월의 총 참가자는 칠십 명입니다.",
+          "start": 12000,
+          "end": 82759,
+          "expected": "keep"
+        },
+        {
+          "text": "지금 같은 삼월의 총 참가자는 사십 명입니다.",
+          "start": 92359,
+          "end": 170175,
+          "expected": "confusion"
+        }
+      ]
+    },
+    {
+      "case_id": "unclear-term",
+      "wav_sha256": "d33dc021590094bfd11e5ccdd3df3447995fce56e7b36b0bd607872b068c0143",
+      "end": 221246,
+      "segments": [
+        {
+          "text": "이제 야간 버스의 새 기준을 설명하겠습니다.",
+          "start": 12000,
+          "end": 85464,
+          "expected": "keep"
+        },
+        {
+          "text": "버스 점수는 정의하지 않은 제트 지표로 정합니다.",
+          "start": 95064,
+          "end": 173246,
+          "expected": "confusion"
+        }
+      ]
+    },
+    {
+      "case_id": "delayed-conclusion",
+      "wav_sha256": "347c18cdca94885960a790d3b10a059917f4e8b908939cce83ab3e924100f099",
+      "end": 350490,
+      "segments": [
+        {
+          "text": "다만 이 자료를 자세히 살펴보기 전에 배경을 먼저 정리하겠습니다.",
+          "start": 12000,
+          "end": 119548,
+          "expected": "keep"
+        },
+        {
+          "text": "시간대에 따라 승객이 이용하는 구간과 노선이 조금씩 다릅니다.",
+          "start": 127948,
+          "end": 232869,
+          "expected": "keep"
+        },
+        {
+          "text": "결론은 막차를 십 분 늦추는 것입니다.",
+          "start": 241269,
+          "end": 302490,
+          "expected": "emphasis"
+        }
+      ]
+    },
+    {
+      "case_id": "emphasis",
+      "wav_sha256": "dad8301f300f100bf998d842d956136abeec0e93ab11a44fecd600cc9f12c5fc",
+      "end": 229209,
+      "segments": [
+        {
+          "text": "지금까지 야간 승객의 이동을 살펴봤습니다.",
+          "start": 12000,
+          "end": 88483,
+          "expected": "keep"
+        },
+        {
+          "text": "가장 중요한 핵심은 환승을 한 번으로 줄이는 것입니다.",
+          "start": 98083,
+          "end": 181209,
+          "expected": "emphasis"
+        }
+      ]
+    },
+    {
+      "case_id": "ordinary-listening",
+      "wav_sha256": "eeed1f2180240dc9b8f828807d1f8d3f37b1856842f20231c24d30945c1fc208",
+      "end": 206961,
+      "segments": [
+        {
+          "text": "금요일에는 칠십 명이 야간 버스를 탔습니다.",
+          "start": 12000,
+          "end": 88432,
+          "expected": "keep"
+        },
+        {
+          "text": "토요일에는 사십 명이 같은 노선을 이용했습니다.",
+          "start": 98032,
+          "end": 173361,
+          "expected": "keep"
+        }
+      ]
+    }
+  ]
+}

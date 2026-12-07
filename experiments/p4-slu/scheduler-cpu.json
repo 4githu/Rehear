@@ -1,0 +1,85 @@
+{
+  "ticks_per_run": 480,
+  "summary": {
+    "before": {
+      "p50_cpu_ms": 668.189,
+      "range_cpu_ms": [
+        662.383,
+        754.435
+      ]
+    },
+    "after": {
+      "p50_cpu_ms": 332.124,
+      "range_cpu_ms": [
+        330.052,
+        369.698
+      ]
+    }
+  },
+  "runs": {
+    "before": [
+      {
+        "cpu_ms": 754.435,
+        "snapshots": 570,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 667.086,
+        "snapshots": 570,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 668.189,
+        "snapshots": 570,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 672.27,
+        "snapshots": 570,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 662.383,
+        "snapshots": 570,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      }
+    ],
+    "after": [
+      {
+        "cpu_ms": 369.698,
+        "snapshots": 279,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 338.181,
+        "snapshots": 279,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 331.255,
+        "snapshots": 279,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 330.052,
+        "snapshots": 279,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      },
+      {
+        "cpu_ms": 332.124,
+        "snapshots": 279,
+        "command_count": 48,
+        "command_digest": "ed95241a1b517304a9a4e8a0971e2e10cd1de3db1db2cbaffce25f94b42a53a5"
+      }
+    ]
+  }
+}

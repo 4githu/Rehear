@@ -1,0 +1,65 @@
+{
+  "session_id": "b7b5db5a-9a86-4d64-9d6f-da0c07eba5ae",
+  "request_id": "757b9aa5-99e5-4ca8-b09f-43a6080b0f44",
+  "sequence": 34,
+  "audiences": [
+    {
+      "agent_id": "audience_01",
+      "previous_state": {
+        "E": 0.20459584826597088,
+        "V": 0.0,
+        "C": -0.3628454703324324
+      },
+      "sensitivity": {
+        "E": 1.0,
+        "V": 1.0,
+        "C": 1.0
+      },
+      "state": {
+        "E": 0.20459584826597088,
+        "V": 0.0,
+        "C": -0.3628454703324324
+      },
+      "dominant_axis": "V",
+      "direction": "positive",
+      "core_behavior": {
+        "behavior_id": "EM_01",
+        "variation_id": "EM_01.approving_smile",
+        "probability": 1.0
+      },
+      "action_overlay": null,
+      "no_op_reason": null
+    }
+  ],
+  "commands": [
+    {
+      "agent_id": "audience_01",
+      "start_time": 8.439341542002513,
+      "layer": "Face",
+      "action_id": "face.approving_smile",
+      "duration": 1.5,
+      "sync_group": "9928ccde-88d1-4296-a596-2f82e53a2399",
+      "selected_behavior_id": "EM_01",
+      "selected_variation_id": "EM_01.approving_smile",
+      "priority": 50,
+      "blend_mode": "additive",
+      "intensity": 1.0,
+      "valid_until_s": 8.93
+    },
+    {
+      "agent_id": "audience_01",
+      "start_time": 8.439341542002513,
+      "layer": "GazeHead",
+      "action_id": "gaze_head.approving_smile",
+      "duration": 1.5,
+      "sync_group": "9928ccde-88d1-4296-a596-2f82e53a2399",
+      "selected_behavior_id": "EM_01",
+      "selected_variation_id": "EM_01.approving_smile",
+      "priority": 50,
+      "blend_mode": "override",
+      "intensity": 1.0,
+      "valid_until_s": 8.93
+    }
+  ],
+  "source_steps": []
+}

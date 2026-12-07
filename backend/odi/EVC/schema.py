@@ -548,6 +548,8 @@ class UnityCommand(StrictModel):
     priority: int = Field(ge=0, le=255)
     blend_mode: BlendMode
     intensity: float = Field(ge=0.0, le=1.0)
+    valid_until_s: float | None = Field(default=None, gt=0.0, allow_inf_nan=False,
+                                       exclude_if=lambda value: value is None)
 
     @field_validator("start_time", "duration", "intensity")
     @classmethod

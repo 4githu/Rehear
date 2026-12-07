@@ -36,6 +36,7 @@ from .schema import (
     SegmentContext,
     SlideInfo,
     SpeechMetrics,
+    SpeechTextResult,
     SmartStartOptions,
     SmartStartResponseV2,
     StateDeltaBreakdown,
@@ -47,6 +48,7 @@ from .report_schema import ReportSegmentRecord
 from .config import EVC_TRANSCRIPT_RETENTION_DAYS
 from odi.db import odidb
 from .speech2text import SpeechToTextProvider, provider_for_name, transcribe_audio
+from .stream_state import AudioStreamConflict
 from .state_engine import aggregate_state, compute_state_delta, update_audience_state
 from .reaction_scheduler import AudienceReactionScheduler, Evidence
 
@@ -151,6 +153,15 @@ async def read_pipeline_session(
     )
 
 
+def _validate_audio_update(record, finalized_speech: SpeechTextResult | None) -> None:
+    if record.audio_stream is None:
+        return
+    if record.audio_stream.seal is not None:
+        raise AudioStreamConflict("stream_finalized")
+    if finalized_speech is None:
+        raise AudioStreamConflict("stream_in_use")
+
+
 async def update_pipeline(
     *,
     session_id: UUID,
@@ -161,11 +172,15 @@ async def update_pipeline(
     audio_path,
     stt_provider: SpeechToTextProvider | None = None,
     evaluation_provider: SegmentEvaluationProvider | None = None,
+    finalized_speech: SpeechTextResult | None = None,
     store: SessionStore = session_store,
     monotonic_clock=time.monotonic,
+    handler_entered_monotonic: float | None = None,
 ) -> EVCUpdateResponseV2:
-    trace = TimingTrace(monotonic_clock(), context.client_time_s)
+    trace = TimingTrace(monotonic_clock(), context.client_time_s,
+                        handler_entered_monotonic=handler_entered_monotonic)
     authorized = await store.get_authorized_session(session_id, token)
+    _validate_audio_update(authorized, finalized_speech)
     cached = authorized.request_cache.get(request_id)
     if cached is not None:
         return cached
@@ -173,6 +188,7 @@ async def update_pipeline(
     async with store.locked_update(session_id, token) as record:
         trace.lock_acquired_monotonic = monotonic_clock()
         catalog = bind_audience_catalog(catalog, record.audiences)
+        _validate_audio_update(record, finalized_speech)
         cached = record.request_cache.get(request_id)
         if cached is not None:
             return cached
@@ -188,12 +204,15 @@ async def update_pipeline(
         if record.reaction_scheduler is not None:
             record.reaction_scheduler.ensure_evidence_capacity()
 
-        selected_stt_provider = stt_provider or provider_for_name(record.stt_provider_name)
-        stt_result = await transcribe_audio(
-            audio_path,
-            context.language,
-            provider=selected_stt_provider,
-        )
+        if finalized_speech is None:
+            selected_stt_provider = stt_provider or provider_for_name(record.stt_provider_name)
+            stt_provider_name = type(selected_stt_provider).__name__
+            stt_result = await transcribe_audio(
+                audio_path, context.language, provider=selected_stt_provider,
+            )
+        else:
+            stt_provider_name = "DeepgramLive"
+            stt_result = finalized_speech
         trace.stt_finished_monotonic = monotonic_clock()
         evaluation_provider = evaluation_provider or default_segment_provider()
         evaluation, speech_metrics, warnings = await evaluate_presentation_segment(
@@ -220,7 +239,7 @@ async def update_pipeline(
             record_update(
                 response,
                 latency_ms=trace.processing_s * 1000,
-                stt_provider=type(selected_stt_provider).__name__,
+                stt_provider=stt_provider_name,
                 evaluation_provider="skipped_empty_transcript",
                 timing=trace,
             )
@@ -318,6 +337,7 @@ async def update_pipeline(
             )
             diagnostics[agent.agent_id] = selection.diagnostics
 
+        trace.audience_finished_monotonic = monotonic_clock()
         decision_order = {agent.agent_id: i for i, agent in enumerate(working_agents)}
         decisions.sort(key=lambda decision: decision_order[decision.agent_id])
         aggregate = aggregate_state(working_agents)
@@ -394,7 +414,7 @@ async def update_pipeline(
         record_update(
             response,
             latency_ms=trace.processing_s * 1000,
-            stt_provider=type(selected_stt_provider).__name__,
+            stt_provider=stt_provider_name,
             evaluation_provider=(
                 type(evaluation_provider).__name__ if evaluation_provider else "OpenAI"
             ),

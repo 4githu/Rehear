@@ -1,0 +1,262 @@
+{
+  "playmode_passed": 1,
+  "motion": {
+    "runs": [
+      {
+        "pair": "0",
+        "mode": "off",
+        "session": "4a74aceb-7cf2-4a4b-af87-d66b21b6933d",
+        "request": "a202b18a-e17b-4700-b593-45c8e391464b",
+        "sync": "3a6fea5d-9079-47f5-948c-3836bfc81c03",
+        "actor": "audience_04",
+        "layer": "Body",
+        "onset_clock": 17.661708,
+        "command_ms": 7773.46,
+        "motion_ms": 7943.2,
+        "motion_degrees": 1.06,
+        "projected_distance": 0.00064,
+        "largest_frame_gap_ms": 35.7,
+        "recorded": "False",
+        "capture_ms": 6677.98,
+        "captured_samples": 116850,
+        "upload_request": "bf1fb862-10e5-439d-9b72-1841875a297b",
+        "send_ms": 6692.9,
+        "backend_update_http_ms": 36.05,
+        "received_ms": 7745.48,
+        "backend_reaction_http_ms": 26.37
+      },
+      {
+        "pair": "0",
+        "mode": "play",
+        "session": "0e213aa0-26e0-4d90-b1ab-ffbdeaedb038",
+        "request": "local",
+        "sync": "local",
+        "actor": "audience_01",
+        "layer": "GazeHead",
+        "onset_clock": 29.695521,
+        "command_ms": 106.47,
+        "motion_ms": 274.91,
+        "motion_degrees": 1.08,
+        "projected_distance": 0.00017,
+        "largest_frame_gap_ms": 12.2,
+        "recorded": "False"
+      },
+      {
+        "pair": "1",
+        "mode": "off",
+        "session": "814ab086-b5d3-4342-b38d-9b11937eeee9",
+        "request": "38a9d0e7-2cf1-4b96-a636-9b80e6ff1209",
+        "sync": "bd2c9e62-5c4d-4165-b98f-06c51ef8cdd6",
+        "actor": "audience_03",
+        "layer": "Body",
+        "onset_clock": 32.397944,
+        "command_ms": 7225.76,
+        "motion_ms": 9354.14,
+        "motion_degrees": 1.0,
+        "projected_distance": 0.00066,
+        "largest_frame_gap_ms": 18.6,
+        "recorded": "False",
+        "capture_ms": 6684.86,
+        "captured_samples": 117055,
+        "upload_request": "a271cd26-15c5-4ba4-b892-0a60525f559f",
+        "send_ms": 6692.2,
+        "backend_update_http_ms": 10.09,
+        "received_ms": 7170.43,
+        "backend_reaction_http_ms": 10.44
+      },
+      {
+        "pair": "1",
+        "mode": "play",
+        "session": "a1a2039a-0497-4fe1-a06f-e4e900c31e88",
+        "request": "local",
+        "sync": "local",
+        "actor": "audience_01",
+        "layer": "GazeHead",
+        "onset_clock": 45.296825,
+        "command_ms": 105.93,
+        "motion_ms": 275.45,
+        "motion_degrees": 1.07,
+        "projected_distance": 1e-05,
+        "largest_frame_gap_ms": 15.4,
+        "recorded": "False"
+      },
+      {
+        "pair": "2",
+        "mode": "off",
+        "session": "12b1b0b1-0e7c-4927-8e73-a45804acd00d",
+        "request": "6f06d060-eaac-4baa-84c5-924ddfceafb1",
+        "sync": "7747def0-8aee-4076-a3b2-379c1203d7d6",
+        "actor": "audience_03",
+        "layer": "Body",
+        "onset_clock": 47.441843,
+        "command_ms": 7310.53,
+        "motion_ms": 7600.07,
+        "motion_degrees": 1.03,
+        "projected_distance": 0.00012,
+        "largest_frame_gap_ms": 17.4,
+        "recorded": "False",
+        "capture_ms": 6689.41,
+        "captured_samples": 117129,
+        "upload_request": "0b3e5632-c44b-49c9-a793-0375d7ae03a8",
+        "send_ms": 6695.89,
+        "backend_update_http_ms": 7.76,
+        "received_ms": 7308.75,
+        "backend_reaction_http_ms": 9.62
+      },
+      {
+        "pair": "2",
+        "mode": "play",
+        "session": "da9564f1-4ee8-4cc9-955e-9c04d065ffc8",
+        "request": "local",
+        "sync": "local",
+        "actor": "audience_01",
+        "layer": "GazeHead",
+        "onset_clock": 58.061314,
+        "command_ms": 112.38,
+        "motion_ms": 277.28,
+        "motion_degrees": 1.01,
+        "projected_distance": 0.00013,
+        "largest_frame_gap_ms": 13.0,
+        "recorded": "False"
+      },
+      {
+        "pair": "3",
+        "mode": "off",
+        "session": "56b84818-bfa0-4f62-ae67-15f7e68e03a7",
+        "request": "565b8a99-9878-4712-aa89-b7ae47e08bde",
+        "sync": "5e851583-9800-49c1-bd58-2ac0f28cb643",
+        "actor": "audience_03",
+        "layer": "Body",
+        "onset_clock": 60.253791,
+        "command_ms": 7193.83,
+        "motion_ms": 7498.49,
+        "motion_degrees": 1.02,
+        "projected_distance": 0.00011,
+        "largest_frame_gap_ms": 19.6,
+        "recorded": "False",
+        "capture_ms": 6688.58,
+        "captured_samples": 117117,
+        "upload_request": "efe5a3ca-6c07-4d36-8ab5-94c206b026dc",
+        "send_ms": 6697.06,
+        "backend_update_http_ms": 20.81,
+        "received_ms": 7147.35,
+        "backend_reaction_http_ms": 37.15
+      },
+      {
+        "pair": "3",
+        "mode": "play",
+        "session": "b2f1f374-41fe-42a8-a27a-3c29991df449",
+        "request": "local",
+        "sync": "local",
+        "actor": "audience_01",
+        "layer": "GazeHead",
+        "onset_clock": 70.790181,
+        "command_ms": 113.96,
+        "motion_ms": 284.75,
+        "motion_degrees": 1.07,
+        "projected_distance": 0.00013,
+        "largest_frame_gap_ms": 16.9,
+        "recorded": "False"
+      },
+      {
+        "pair": "4",
+        "mode": "off",
+        "session": "7dca0d7f-8d54-40d9-b34c-bf20a456dbe2",
+        "request": "ab52f8b6-51d9-4017-a7e3-ac42eadda26d",
+        "sync": "12cdec48-7ac0-46eb-9701-283598b99ecf",
+        "actor": "audience_03",
+        "layer": "Body",
+        "onset_clock": 72.99378,
+        "command_ms": 7191.41,
+        "motion_ms": 7496.94,
+        "motion_degrees": 1.01,
+        "projected_distance": 0.00011,
+        "largest_frame_gap_ms": 19.4,
+        "recorded": "False",
+        "capture_ms": 6693.67,
+        "captured_samples": 117192,
+        "upload_request": "27e39426-6ee9-4074-b850-84826bfa7f47",
+        "send_ms": 6701.39,
+        "backend_update_http_ms": 33.58,
+        "received_ms": 7134.94,
+        "backend_reaction_http_ms": 27.38
+      },
+      {
+        "pair": "4",
+        "mode": "play",
+        "session": "59818dcb-6537-437a-b5d2-a9bdbdf8a222",
+        "request": "local",
+        "sync": "local",
+        "actor": "audience_01",
+        "layer": "GazeHead",
+        "onset_clock": 83.581807,
+        "command_ms": 109.37,
+        "motion_ms": 278.18,
+        "motion_degrees": 1.04,
+        "projected_distance": 0.00013,
+        "largest_frame_gap_ms": 12.3,
+        "recorded": "False"
+      }
+    ],
+    "summary": {
+      "off": {
+        "command_ms": {
+          "n": 5,
+          "p50_ms": 7225.76,
+          "p95_ms": 7773.46,
+          "range_ms": [
+            7191.41,
+            7773.46
+          ]
+        },
+        "motion_ms": {
+          "n": 5,
+          "p50_ms": 7600.07,
+          "p95_ms": 9354.14,
+          "range_ms": [
+            7496.94,
+            9354.14
+          ]
+        },
+        "largest_frame_gap_ms": {
+          "n": 5,
+          "p50_ms": 19.4,
+          "p95_ms": 35.7,
+          "range_ms": [
+            17.4,
+            35.7
+          ]
+        }
+      },
+      "play": {
+        "command_ms": {
+          "n": 5,
+          "p50_ms": 109.37,
+          "p95_ms": 113.96,
+          "range_ms": [
+            105.93,
+            113.96
+          ]
+        },
+        "motion_ms": {
+          "n": 5,
+          "p50_ms": 277.28,
+          "p95_ms": 284.75,
+          "range_ms": [
+            274.91,
+            284.75
+          ]
+        },
+        "largest_frame_gap_ms": {
+          "n": 5,
+          "p50_ms": 13.0,
+          "p95_ms": 16.9,
+          "range_ms": [
+            12.2,
+            16.9
+          ]
+        }
+      }
+    }
+  }
+}
