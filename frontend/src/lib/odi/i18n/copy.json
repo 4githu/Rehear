@@ -708,5 +708,9 @@
   "결과 리포트를 생성하고 있습니다": "Preparing your report",
   "분석이 완료되었습니다": "Your analysis is complete",
   "발표 결과를 확인해 주세요": "Your presentation results are being prepared",
-  "리포트의 일부 항목은 분석 완료 후 표시됩니다.": "All report details will be available after analysis."
+  "리포트의 일부 항목은 분석 완료 후 표시됩니다.": "All report details will be available after analysis.",
+  "VR 세션을 완료했습니다. 발표와 Q&A를 분석 중입니다.": "Your VR session is complete. We are analyzing your presentation and Q&A.",
+  "리포트 보러가기": "View report",
+  "리포트 생성이 완료되면 버튼이 활성화됩니다.": "The button will be available when your report is ready.",
+  "다시 시도해 주세요": "Please try again."
 }

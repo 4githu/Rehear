@@ -23,8 +23,6 @@
 	let pollingError = $state('');
 	let reportStatus = $state('not_started');
 	let sessionDetails = $state<any>(null);
-	let provisional = $state<any>(null);
-	let provisionalScores = $state<{ source_segment_count: number; overall_score: number; engagement: number; clarity: number; credibility: number } | null>(null);
 	let isRetryingReport = $state(false);
 	const isExperienceSession = $derived(sessionMode === 'experience');
 	const EXPERIENCE_ACCOUNT_EMAIL = 'xrealrehear@gmail.com';
@@ -38,8 +36,6 @@
 		sessionId = preSession.session_id ?? preSession.sessionId ?? null;
 		reportStatus = preSession.report_status ?? 'not_started';
 		sessionDetails = preSession.template_snapshot ?? null;
-		provisional = preSession.provisional_scores ?? null;
-		provisionalScores = preSession.provisional_scores ?? null;
 	}
 
 	onMount(() => {
@@ -196,11 +192,11 @@
 						? copy($locale, 'VR에서 세션을 진행해 주세요')
 						: reportStatus === 'ready'
 							? copy($locale, '분석이 완료되었습니다')
-							: copy($locale, '발표 결과를 확인해 주세요')}
+							: reportStatus === 'failed' ? copy($locale, '다시 시도해 주세요') : copy($locale, 'VR 세션을 완료했습니다. 발표와 Q&A를 분석 중입니다.')}
 				</p>
 			</div>
 			<div class="session-result" aria-live="polite">
-                <img class="session-image" src="/rehear/vr-session-illustration.png" alt="" />
+                <div class="session-image-wrap"><img class="session-image" src="/rehear/vr-session-illustration.png" alt="" />{#if reportStatus === 'queued' || reportStatus === 'generating'}<span class="image-overlay" aria-hidden="true"><span class="spinner"></span></span>{/if}</div>
                 <div class="session-info">
                     <span class="session-badge">{copy($locale, "발표")}</span>
                     <h2>{sessionDetails?.environment?.title || copy($locale, "발표 세션")}</h2>
@@ -212,9 +208,7 @@
                     </div>
                 </div>
             </div>
-            {#if provisional && (reportStatus === 'queued' || reportStatus === 'generating')}
-                <div class="provisional-scores" aria-label={copy($locale, "잠정 점수")}><p>{copy($locale, "현재까지 분석한 발표 기준 · 최종 결과와 달라질 수 있습니다")}</p><div><span>{copy($locale, "몰입도")} <strong>{provisional.engagement}</strong></span><span>{copy($locale, "명확도")} <strong>{provisional.clarity}</strong></span><span>{copy($locale, "신뢰도")} <strong>{provisional.credibility}</strong></span></div></div>
-            {/if}
+
 			<div class="ready-actions result-actions">
 				{#if canOpenReport}
 					<Button variant="primary" size="lg" width="464px" onclick={openReport}
@@ -222,11 +216,11 @@
 					>
 				{:else}
 					<Button variant="primary" size="lg" width="464px" disabled
-						>{copy($locale, "발표가 완료되면 볼 수 있습니다")}</Button
+						>{copy($locale, "리포트 보러가기")}</Button
 					>
 				{/if}
 				{#if reportStatus === 'queued' || reportStatus === 'generating'}
-					<p class="report-help">{copy($locale, "리포트의 일부 항목은 분석 완료 후 표시됩니다.")}</p>
+					<p class="report-help">{copy($locale, "리포트 생성이 완료되면 버튼이 활성화됩니다.")}</p>
 				{/if}
 				{#if reportStatus === 'failed'}
 					<Button
@@ -419,8 +413,8 @@
 	}
 
 	.session-result {width:min(760px,100%);margin-top:clamp(48px,8vh,90px);padding:14px;display:flex;gap:18px;text-align:left;border:1px solid #e6e8f1;border-radius:12px;background:#fff;box-shadow:0 3px 8px #05063214;align-items:stretch}
-    .session-image{width:31%;min-width:0;object-fit:cover;border-radius:6px}
-    .session-info{min-width:0;flex:1;padding:3px 0}.session-info h2{font-size:20px;line-height:1.35;margin:10px 0 14px;overflow-wrap:anywhere}.session-badge{font-size:12px;color:#493fe0;background:#eeedff;border-radius:6px;padding:4px 8px}.session-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.session-facts div{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:5px;background:#f2f2f5;font-size:12px;color:#858898}.session-facts strong{color:#505669;text-align:right;overflow-wrap:anywhere}.provisional-scores{width:min(760px,100%);margin-top:20px;padding:16px;border-radius:12px;background:#fff;box-shadow:0 3px 8px #05063214}.provisional-scores p{font-size:12px;color:#777e90}.provisional-scores div{display:flex;justify-content:space-around;gap:10px}.provisional-scores span{display:grid;gap:4px;font-size:12px;color:#777e90}.provisional-scores strong{font-size:22px;color:#0033ff}@media(max-width:600px){.ready-title-group h1{font-size:24px;line-height:1.35;word-break:keep-all}.pin-help{font-size:14px}.session-result{flex-direction:column}.session-image{width:100%;height:150px}.session-facts{grid-template-columns:1fr 1fr}}
+    .session-image-wrap{position:relative;width:31%;min-width:0;align-self:stretch}.session-image{display:block;width:100%;height:100%;min-height:135px;object-fit:cover;border-radius:6px}.image-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0003;border-radius:6px}.spinner{width:40px;height:40px;border:5px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+    .session-info{min-width:0;flex:1;padding:3px 0}.session-info h2{font-size:20px;line-height:1.35;margin:10px 0 14px;overflow-wrap:anywhere}.session-badge{font-size:12px;color:#493fe0;background:#eeedff;border-radius:6px;padding:4px 8px}.session-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.session-facts div{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:5px;background:#f2f2f5;font-size:12px;color:#858898}.session-facts strong{color:#505669;text-align:right;overflow-wrap:anywhere}@media(max-width:600px){.ready-title-group h1{font-size:24px;line-height:1.35;word-break:keep-all}.pin-help{font-size:14px}.session-result{flex-direction:column}.session-image-wrap{width:100%;height:150px}.session-image{height:100%}.session-facts{grid-template-columns:1fr 1fr}}
 
 	.result-actions {
 		margin-top: 36px;

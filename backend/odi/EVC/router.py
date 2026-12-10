@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import logging
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import UUID
@@ -76,6 +79,18 @@ from .report_service import (
     get_session_report_status,
 )
 from odi.db import odidb
+
+
+_report_tasks: set[asyncio.Task] = set()
+_logger = logging.getLogger(__name__)
+
+
+def _report_task_finished(task: asyncio.Task) -> None:
+    _report_tasks.discard(task)
+    if not task.cancelled():
+        error = task.exception()
+        if error is not None:
+            _logger.warning("Report generation task failed: %s", type(error).__name__)
 
 
 router = APIRouter(
@@ -351,11 +366,17 @@ async def finish_presentation_session(
     x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
 ):
     try:
-        return await finish_session_with_report(
+        token = _required_token(x_evc_session_token)
+        # Preserve the existing response contract for Unity, while allowing the
+        # accepted server-side work to continue if the client disconnects.
+        task = asyncio.create_task(finish_session_with_report(
             session_id=session_id,
-            token=_required_token(x_evc_session_token),
+            token=token,
             payload=payload,
-        )
+        ))
+        _report_tasks.add(task)
+        task.add_done_callback(_report_task_finished)
+        return await asyncio.shield(task)
     except Exception as exc:
         raise _http_error(exc) from exc
 
