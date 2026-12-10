@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+from odi.operator_secrets import provider_setting
 import re
 import wave
 from datetime import datetime, timedelta
@@ -113,12 +114,12 @@ def assessment_feedback(assessment, sentences):
 
 
 def structured(model, instruction, payload):
-    if not os.getenv("OPENAI_API_KEY"):
+    if not provider_setting("OPENAI_API_KEY"):
         raise HTTPException(503, "AI 분석 서비스가 설정되지 않았습니다.")
     from openai import OpenAI
 
     try:
-        result = OpenAI(timeout=90, max_retries=1).chat.completions.parse(
+        result = OpenAI(api_key=provider_setting("OPENAI_API_KEY"), timeout=90, max_retries=1).chat.completions.parse(
             model=COACHING_MODEL,
             messages=[
                 {

@@ -3,6 +3,7 @@ import asyncio
 import io
 import json
 import os
+from odi.operator_secrets import provider_setting
 import re
 import wave
 from xml.sax.saxutils import escape
@@ -14,7 +15,7 @@ from fastapi import HTTPException
 _stt_slot = asyncio.Semaphore(1)
 MAX_WAV_BYTES = 20_000_000
 def setting(name):
-    value = os.environ.get(name, "").strip()
+    value = provider_setting(name).strip()
     if not value:
         raise HTTPException(503, f"Server configuration missing: {name}")
     return value

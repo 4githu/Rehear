@@ -57,6 +57,10 @@
 				throw new Error(data.message ?? "이메일 또는 비밀번호가 올바르지 않습니다.");
 			}
 
+			if (new URLSearchParams(window.location.search).get('next') === '/secret-settings') {
+				await goto('/secret-settings');
+				return;
+			}
 			const access = await odiuser.checkAccess();
 
 			if (access.status === "odi_authenticated") {

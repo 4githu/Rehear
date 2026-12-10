@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from odi.operator_secrets import provider_setting
 import time
 from datetime import datetime, timezone
 from uuid import UUID
@@ -226,7 +227,7 @@ async def finish_session_with_report(
     warnings: list[str] = []
     generator = "deterministic-v2"
     try:
-        if provider is not None or os.getenv("OPENAI_API_KEY"):
+        if provider is not None or provider_setting("OPENAI_API_KEY"):
             try:
                 narrative = await generate_report_insight(
                     {**build_report_insight_payload(title, slides, segments, reactions),
@@ -386,7 +387,7 @@ async def recover_pre_session_report(
     if qa_state is None:
         warnings.append("qa_history_unavailable")
     generator = "deterministic-v2-recovery"
-    if provider is not None or os.getenv("OPENAI_API_KEY"):
+    if provider is not None or provider_setting("OPENAI_API_KEY"):
         try:
             narrative = await generate_report_insight(
                 {**build_report_insight_payload(title, [], segments, reactions),

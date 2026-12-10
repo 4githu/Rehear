@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import os
+from odi.operator_secrets import provider_setting
 from typing import get_args
 
 import httpx
@@ -47,7 +48,7 @@ def bounded_number(value, upper):
 
 class JevSegmentEvaluationProvider:
     def __init__(self, api_key=None, model=None, transport=None):
-        self.api_key = api_key or os.getenv("TYPESAFE_API_KEY")
+        self.api_key = api_key or provider_setting("TYPESAFE_API_KEY")
         self.model = model or os.getenv("TYPESAFE_JEV_MODEL", "jev-latest")
         self.transport = transport
 

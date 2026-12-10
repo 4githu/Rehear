@@ -10,6 +10,8 @@ router = APIRouter(
     tags=["odi"],
 )
 
+from odi.operator_secrets import router as operator_router
+router.include_router(operator_router)
 router.include_router(evc_router)
 router.include_router(db_router)
 router.include_router(files_router)
