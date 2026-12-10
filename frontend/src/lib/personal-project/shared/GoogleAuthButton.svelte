@@ -5,7 +5,7 @@
 	let failure = $state<'link' | 'login' | ''>('');
 	onMount(() => {
 		const url = new URL(location.href);
-		returnTo = ['/login', '/register'].includes(url.pathname) ? '/' : url.pathname + url.search;
+		returnTo = ['/login', '/register'].includes(url.pathname) ? (url.searchParams.get('next') === '/secret-settings' ? '/secret-settings' : '/') : url.pathname + url.search;
 		if (url.searchParams.has('google_error'))
 			failure =
 				url.searchParams.get('google_error') === 'account_link_required'

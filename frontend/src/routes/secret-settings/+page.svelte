@@ -7,9 +7,12 @@
   let provider = $state('');
   let sttProvider = $state('');
   let selectedProvider = $state('');
-  let status = $state<'loading' | 'ready' | 'denied' | 'error'>('loading');
+  let status = $state<'loading' | 'ready' | 'denied' | 'locked' | 'error'>('loading');
   let message = $state('');
   let saving = $state(false);
+  let password = $state('');
+  let unlockError = $state('');
+  let unlocking = $state(false);
   const fields: { name: KeyName; title: string; description: string; secret: boolean; optional?: boolean }[] = [
     {name:'AZURE_SPEECH_KEY',title:'Azure Speech 키',description:'발표와 답변의 음성 인식 및 질문 음성 합성에 함께 사용합니다.',secret:true},
     {name:'AZURE_SPEECH_REGION',title:'Azure 지역',description:'Speech 리소스의 지역 코드 (예: koreacentral)',secret:false},
@@ -20,6 +23,7 @@
   async function load() {
     try {
       const response = await fetch(`${API_BASE}/odi/db/operator/secrets`, {credentials:'include',cache:'no-store'});
+      if (response.status === 428) { status='locked'; return; }
       if (response.status === 401 || response.status === 403) { status='denied'; return; }
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -27,6 +31,16 @@
     } catch { status='error'; }
   }
   onMount(load);
+  async function unlock() {
+    if (!password || unlocking) return;
+    unlocking=true; unlockError='';
+    try {
+      const response=await fetch(`${API_BASE}/odi/db/operator/unlock`, {method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({password})});
+      if (!response.ok) { unlockError = response.status === 429 ? '시도 횟수를 초과했습니다. 잠시 후 다시 시도해 주세요.' : '추가 비밀번호를 확인해 주세요.'; return; }
+      password=''; await load();
+    } catch { unlockError='인증하지 못했습니다. 다시 시도해 주세요.'; }
+    finally { unlocking=false; }
+  }
   async function save() {
     const changed = Object.fromEntries(Object.entries(values).filter(([key,value]) => value.trim() && (key !== 'AZURE_SPEECH_REGION' || value.trim() !== regionAtLoad)));
     if (selectedProvider !== (provider === 'jev' ? 'jev' : 'gpt')) changed.EVC_EVALUATION_PROVIDER = selectedProvider;
@@ -49,7 +63,8 @@
     <h1>서비스 연결 설정</h1>
     <p class="intro">리히어가 사용하는 서비스의 키를 등록하고 변경합니다.</p>
     {#if status === 'loading'}<p>설정을 불러오는 중입니다.</p>
-    {:else if status === 'denied'}<div class="notice"><strong>운영 계정 로그인이 필요합니다.</strong><p>xrealrehear@gmail.com 계정으로 로그인한 뒤 이 주소를 다시 열어주세요.</p><a class="login" href="/login?next=%2Fsecret-settings">로그인하기</a></div>
+    {:else if status === 'denied'}<div class="notice"><strong>운영 계정 로그인이 필요합니다.</strong><p>권한이 있는 계정으로 로그인해 주세요.</p><a class="login" href="/login?next=%2Fsecret-settings">로그인하기</a></div>
+    {:else if status === 'locked'}<form onsubmit={(e) => {e.preventDefault(); void unlock();}}><div class="field"><label for="operator-password">운영진 추가 비밀번호</label><p>운영 설정을 열기 위해 추가 인증이 필요합니다.</p><input id="operator-password" type="password" bind:value={password} autocomplete="current-password" /></div>{#if unlockError}<p role="alert">{unlockError}</p>{/if}<div class="actions"><span></span><button type="submit" disabled={unlocking || !password}>{unlocking ? '확인 중…' : '확인'}</button></div></form>
     {:else if status === 'error'}<div class="notice"><strong>설정을 불러오지 못했습니다.</strong><button class="secondary" onclick={load}>다시 시도</button></div>
     {:else}
       <div class="notice"><strong>키는 저장 후 다시 표시되지 않습니다.</strong><p>변경할 항목만 입력하세요. 빈 칸은 기존 설정을 유지합니다.</p></div>

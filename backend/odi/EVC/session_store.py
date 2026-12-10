@@ -71,6 +71,7 @@ class SessionRecord:
     created_at: datetime
     updated_at: datetime
     last_access_monotonic: float
+    evaluation_provider_name: str | None = None
     step: int = 0
     pending_updates: int = 0
     timing_traces: OrderedDict[UUID, TimingTrace] = field(default_factory=OrderedDict)
@@ -144,6 +145,7 @@ class SessionStore:
         template_id: str | None = None,
         pre_session_pin: str | None = None,
         stt_provider_name: Literal["deepgram", "azure"] = "deepgram",
+        evaluation_provider_name: str | None = None,
     ) -> tuple[SessionRecord, str]:
         async with self._store_lock:
             self._cleanup_expired_locked()
@@ -171,6 +173,7 @@ class SessionStore:
                 template_id=template_id,
                 pre_session_pin=pre_session_pin,
                 stt_provider_name=stt_provider_name,
+                evaluation_provider_name=evaluation_provider_name,
                 created_at=now,
                 updated_at=now,
                 last_access_monotonic=self._clock(),

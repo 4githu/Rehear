@@ -95,8 +95,8 @@ class OpenAISegmentEvaluationProvider:
             raise EvaluationProviderError(f"OpenAI segment evaluation failed: {exc}") from exc
 
 
-def default_segment_provider() -> SegmentEvaluationProvider:
-    name = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+def default_segment_provider(selection: str | None = None) -> SegmentEvaluationProvider:
+    name = (selection or provider_setting("EVC_EVALUATION_PROVIDER", "gpt")).strip().lower()
     if name in {"gpt", "openai"}:
         return OpenAISegmentEvaluationProvider()
     if name == "jev":

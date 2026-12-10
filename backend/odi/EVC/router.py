@@ -15,6 +15,7 @@ from .audience_config import resolve_audience_count
 from .azure_speech import synthesize, VOICES, MAX_WAV_BYTES
 
 from .config import EVC_TRANSCRIPT_RETENTION_DAYS, EVC_UPLOAD_DIR
+from odi.operator_secrets import provider_setting
 from .reaction_scheduler import ReactionRequest, ReactionResponse
 from .playback_policy import PlaybackClockError
 from .provider_execution import ProviderCapacityError
@@ -125,6 +126,7 @@ async def smart_start(
         owner_user_id = None
         template_id = None
         selected_stt_provider = normalize_provider_name(None)
+        selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
         normalized_pin = pre_session_pin.strip() if pre_session_pin else None
         if normalized_pin:
             if len(normalized_pin) != 4 or not normalized_pin.isdigit():
@@ -166,6 +168,13 @@ async def smart_start(
             owner = odidb.get_user(owner_user_id)
             preferences = (owner or {}).get("config", {}).get("preferences", {})
             selected_stt_provider = normalize_provider_name(preferences.get("stt_provider"))
+            selected_evaluation_provider = preferences.get("evaluation_provider") or selected_evaluation_provider
+            if selected_evaluation_provider == "default":
+                selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+        if selected_evaluation_provider not in ("gpt", "openai", "jev"):
+            raise HTTPException(422, "지원하지 않는 평가 방식입니다.")
+        if selected_evaluation_provider == "jev" and not provider_setting("TYPESAFE_API_KEY").strip():
+            raise HTTPException(503, "Jev 평가가 아직 준비되지 않았습니다. 다른 평가 방식을 선택해 주세요.")
         validate_provider_configuration(selected_stt_provider)
         if normalized_pin:
             try:
@@ -182,6 +191,7 @@ async def smart_start(
                 template_id=template_id,
                 pre_session_pin=normalized_pin,
                 stt_provider_name=selected_stt_provider,
+                evaluation_provider_name=selected_evaluation_provider,
             )
             if normalized_pin:
                 odidb.bind_pre_session_evc(normalized_pin, str(created.session_id))

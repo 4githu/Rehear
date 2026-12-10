@@ -2,6 +2,7 @@
 <script lang="ts">
  import { locale, copy } from "$lib/odi/i18n";
 	import { goto } from "$app/navigation";
+ import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
 
 	import "$lib/odi/styles/globals.css";
 
@@ -54,6 +55,10 @@
 				throw new Error(data.message ?? "이메일 또는 비밀번호가 올바르지 않습니다.");
 			}
 
+			if (new URLSearchParams(window.location.search).get("next") === "/secret-settings") {
+				await goto("/secret-settings");
+				return;
+			}
 			const access = await odiuser.checkAccess();
 
 			if (access.status === "odi_authenticated") {
@@ -78,6 +83,7 @@
 			<p class="subtitle text-caption-main">{copy($locale, "이메일과 비밀번호로 Re:hear에 접속하세요")}</p>
 		</div>
 
+		<GoogleAuthButton loginLabel={copy($locale, "Google로 로그인")} linkError={copy($locale, "기존 계정과 연결이 필요합니다. 이메일·비밀번호로 로그인해주세요.")} loginError={copy($locale, "Google 로그인을 완료하지 못했습니다. 다시 시도해주세요.")} />
 		<div class="form">
 			<AuthField
 				label={copy($locale, "이메일")}

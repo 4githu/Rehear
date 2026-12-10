@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from auth import JMT
+from odi.operator_guard import require_unlock, verify_unlock
 
 NAMES = frozenset({'AZURE_SPEECH_KEY', 'AZURE_SPEECH_REGION', 'TYPESAFE_API_KEY', 'OPENAI_API_KEY', 'TYPECAST_API_KEY'})
 NAMES = NAMES | {'EVC_EVALUATION_PROVIDER'}
@@ -57,6 +58,7 @@ def _authorize(request: Request) -> None:
 @router.get('/secrets')
 def status(request: Request, response: Response):
     _authorize(request)
+    require_unlock(request)
     response.headers["Cache-Control"] = "no-store"
     return {'configured': {name: bool(provider_setting(name).strip()) for name in NAMES if name != 'EVC_EVALUATION_PROVIDER'},
             'region': provider_setting('AZURE_SPEECH_REGION'),
@@ -67,6 +69,7 @@ def status(request: Request, response: Response):
 @router.post('/secrets')
 async def update(request: Request):
     _authorize(request)
+    require_unlock(request)
     if request.headers.get('origin') not in ORIGINS:
         raise HTTPException(403, '요청 출처를 확인해 주세요.')
     if request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
@@ -115,3 +118,22 @@ async def update(request: Request):
             if os.path.exists(temp):
                 os.unlink(temp)
     return {'saved': True}
+
+
+@router.post('/unlock')
+async def unlock(request: Request, response: Response):
+    _authorize(request)
+    if request.headers.get('origin') not in ORIGINS or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
+        raise HTTPException(403, '요청을 확인해 주세요.')
+    body = await request.body()
+    if len(body) > 1024:
+        raise HTTPException(413, '입력값이 너무 깁니다.')
+    try:
+        data = json.loads(body)
+        password = data['password']
+        if set(data) != {'password'} or not isinstance(password, str) or not 1 <= len(password) <= 256:
+            raise ValueError()
+    except (ValueError, TypeError, KeyError):
+        raise HTTPException(422, '입력값을 확인해 주세요.') from None
+    verify_unlock(request, response, password)
+    return {'ok': True}

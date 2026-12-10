@@ -712,5 +712,9 @@
   "VR 세션을 완료했습니다. 발표와 Q&A를 분석 중입니다.": "Your VR session is complete. We are analyzing your presentation and Q&A.",
   "리포트 보러가기": "View report",
   "리포트 생성이 완료되면 버튼이 활성화됩니다.": "The button will be available when your report is ready.",
-  "다시 시도해 주세요": "Please try again."
+  "다시 시도해 주세요": "Please try again.",
+  "발화 구간 평가 방식": "Speech segment evaluation",
+  "서비스 기본 설정": "Service default",
+  "운영자가 설정한 평가 방식을 사용합니다.": "Use the evaluation method selected by the service.",
+  "다음 XR 세션부터 적용됩니다. 선택한 평가 서비스가 준비되지 않았다면 세션을 시작할 수 없습니다.": "Applies to your next XR session. The session cannot start if the selected service is unavailable."
 }

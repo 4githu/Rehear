@@ -87,7 +87,7 @@ def test_smart_start_binds_pre_session_on_server(monkeypatch) -> None:
     monkeypatch.setattr(
         odidb,
         "get_user",
-        lambda user_id: {"user_id": user_id, "config": {"preferences": {"stt_provider": "deepgram"}}},
+        lambda user_id: {"user_id": user_id, "config": {"preferences": {"stt_provider": "deepgram", "evaluation_provider": "gpt"}}},
     )
     monkeypatch.setattr(odidb, "claim_pre_session", lambda pin: claimed.append(pin))
     monkeypatch.setattr(odidb, "bind_pre_session_evc", lambda pin, session_id: None)
@@ -110,6 +110,7 @@ def test_smart_start_binds_pre_session_on_server(monkeypatch) -> None:
             assert record.template_id == "template-1"
             assert record.pre_session_pin == "1234"
             assert record.stt_provider_name == "deepgram"
+            assert record.evaluation_provider_name == "gpt"
             assert payload["stt_provider"] == "deepgram"
             assert claimed == ["1234"]
             await session_store.delete_session(record.session_id, payload["session_token"])
