@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from odi.operator_secrets import provider_setting
 from typing import Any, Protocol
 
 from .config import (
@@ -45,7 +46,7 @@ class OpenAIQuestionGenerationProvider:
         api_key: str | None = None,
         model: str = OPENAI_QUESTION_MODEL,
     ) -> None:
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
+        self.api_key = api_key or provider_setting("OPENAI_API_KEY")
         self.model = model
 
     def generate(self, payload: dict[str, Any]) -> GeneratedQuestionSet:

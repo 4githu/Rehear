@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from odi.operator_secrets import provider_setting
 from typing import Any, Protocol
 
 from .config import EVC_LLM_TIMEOUT_S, EVC_PROVIDER_RETRIES, OPENAI_EVC_MODEL, OPENAI_EVC_REASONING_EFFORT
@@ -54,7 +55,7 @@ class OpenAISegmentEvaluationProvider:
         model: str = OPENAI_EVC_MODEL,
         reasoning_effort: str | None = OPENAI_EVC_REASONING_EFFORT,
     ) -> None:
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
+        self.api_key = api_key or provider_setting("OPENAI_API_KEY")
         self.model = model
         self.reasoning_effort = reasoning_effort
 
@@ -95,7 +96,7 @@ class OpenAISegmentEvaluationProvider:
 
 
 def default_segment_provider() -> SegmentEvaluationProvider:
-    name = os.getenv("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+    name = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
     if name in {"gpt", "openai"}:
         return OpenAISegmentEvaluationProvider()
     if name == "jev":

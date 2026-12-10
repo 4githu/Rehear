@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import os
+from odi.operator_secrets import provider_setting
 from collections import OrderedDict
 from typing import Any, Protocol
 from uuid import uuid4
@@ -69,7 +70,7 @@ class ReportInsightProvider(Protocol):
 
 class OpenAIReportInsightProvider:
     def __init__(self, api_key: str | None = None, model: str = OPENAI_EVC_MODEL, reasoning_effort: str | None = OPENAI_EVC_REASONING_EFFORT) -> None:
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
+        self.api_key = api_key or provider_setting("OPENAI_API_KEY")
         self.model = model
         self.reasoning_effort = reasoning_effort
         self._report_cache_namespace = hashlib.sha256((self.api_key or "unconfigured").encode()).hexdigest()

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import os
+from odi.operator_secrets import provider_setting
 import tempfile
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -69,7 +70,7 @@ def validate_provider_configuration(name: object | None) -> STTProviderName:
     missing = [
         setting
         for setting in ("AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION")
-        if not os.getenv(setting, "").strip()
+        if not provider_setting(setting).strip()
     ]
     if missing:
         raise STTProviderConfigurationError(f"{', '.join(missing)} is not configured")
