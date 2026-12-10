@@ -71,6 +71,7 @@ async def create_pipeline_session(
     template_id: str | None = None,
     pre_session_pin: str | None = None,
     stt_provider_name: str = "deepgram",
+    evaluation_provider_name: str | None = None,
     store: SessionStore = session_store,
 ) -> SmartStartResponseV2:
     record, raw_token = await store.create_session(
@@ -81,6 +82,7 @@ async def create_pipeline_session(
         template_id=template_id,
         pre_session_pin=pre_session_pin,
         stt_provider_name=stt_provider_name,
+        evaluation_provider_name=evaluation_provider_name,
     )
     try:
         snapshots = [
@@ -195,7 +197,7 @@ async def update_pipeline(
             provider=selected_stt_provider,
         )
         trace.stt_finished_monotonic = monotonic_clock()
-        evaluation_provider = evaluation_provider or default_segment_provider()
+        evaluation_provider = evaluation_provider or default_segment_provider(record.evaluation_provider_name)
         evaluation, speech_metrics, warnings = await evaluate_presentation_segment(
             presentation_title=record.presentation_title,
             slides=record.slides,

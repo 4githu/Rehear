@@ -28,6 +28,9 @@ class ConfigUpdateRequest(BaseModel):
         provider = value.get("preferences", {}).get("stt_provider")
         if provider is not None and provider not in ("deepgram", "azure"):
             raise ValueError("preferences.stt_provider must be deepgram or azure")
+        evaluation = value.get("preferences", {}).get("evaluation_provider")
+        if evaluation is not None and evaluation not in ("default", "gpt", "jev"):
+            raise ValueError("preferences.evaluation_provider must be default, gpt or jev")
         return value
 
 

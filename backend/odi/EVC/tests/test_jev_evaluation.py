@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from odi.EVC.evaluation import EvaluationProviderError, default_segment_provider
+from odi.EVC.evaluation import EvaluationProviderError, OpenAISegmentEvaluationProvider, default_segment_provider
 from odi.EVC.jev_evaluation import JevSegmentEvaluationProvider, RUBRICS
 from odi.EVC.report_v2.report_generation import OpenAIReportInsightProvider
 
@@ -64,3 +64,10 @@ def test_gpt_default_and_explicit_selection(monkeypatch, selection):
     else:
         monkeypatch.setenv("EVC_EVALUATION_PROVIDER", selection)
     assert isinstance(default_segment_provider(), OpenAISegmentEvaluationProvider)
+
+
+def test_personal_evaluation_choice_overrides_service_default(monkeypatch):
+    monkeypatch.setenv('EVC_EVALUATION_PROVIDER', 'gpt')
+    assert isinstance(default_segment_provider('jev'), JevSegmentEvaluationProvider)
+    monkeypatch.setenv('EVC_EVALUATION_PROVIDER', 'jev')
+    assert isinstance(default_segment_provider('gpt'), OpenAISegmentEvaluationProvider)

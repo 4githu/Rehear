@@ -2,6 +2,7 @@
 <script lang="ts">
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy, setLocale } from "$lib/odi/i18n";
+	import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
 	import Modal from "$lib/odi/components/login/Modal.svelte";
 
     import Lock from "$lib/odi/icons/lock.png";
@@ -94,6 +95,7 @@
 			</div>
 		</div>
 
+		<div class="google-entry"><GoogleAuthButton loginLabel={copy($locale, "Google로 로그인")} signupLabel={copy($locale, "Google로 가입 / 로그인")} linkError={copy($locale, "기존 계정과 연결이 필요합니다. 이메일·비밀번호로 로그인해주세요.")} loginError={copy($locale, "Google 로그인을 완료하지 못했습니다. 다시 시도해주세요.")} /></div>
 		<div class="actions">
 			<button
 				type="button"
@@ -115,6 +117,7 @@
 </Modal>
 
 <style>
+    .google-entry { width: 100%; max-width: 400px; }
     .guest-language { display: flex; gap: 6px; margin-bottom: 12px; }
     .guest-language button { border: 1px solid #c4c8d7; border-radius: 6px; padding: 6px 10px; background: white; color: #30364c; cursor: pointer; }
     .guest-language button[aria-pressed="true"] { background: #343660; color: white; border-color: #343660; }

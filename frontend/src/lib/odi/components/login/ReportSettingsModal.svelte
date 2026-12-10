@@ -19,6 +19,7 @@
 	let selectedVersion = $state<AvailableReportViewVersion>(DEFAULT_REPORT_VIEW_VERSION);
 	let showTimelineVideo = $state(true);
 	let sttProvider = $state<STTProviderPreference>('deepgram');
+	let evaluationProvider = $state<'default' | 'gpt' | 'jev'>('default');
 	let initialized = $state(false);
 	let saving = $state(false);
 	let message = $state('');
@@ -31,6 +32,8 @@
 			$odiuser.config?.preferences?.show_timeline_video
 		);
 		sttProvider = resolveSTTProviderPreference($odiuser.config?.preferences?.stt_provider);
+		const choice = $odiuser.config?.preferences?.evaluation_provider;
+		evaluationProvider = choice === 'gpt' || choice === 'jev' ? choice : 'default';
 		initialized = true;
 	});
 
@@ -50,7 +53,8 @@
 					...(user.config.preferences ?? {}),
 					report_view_version: selectedVersion,
 					show_timeline_video: showTimelineVideo,
-					stt_provider: sttProvider
+					stt_provider: sttProvider,
+					evaluation_provider: evaluationProvider
 				}
 			});
 			message = '계정 설정을 저장했습니다. 다음 XR 세션부터 적용됩니다.';
@@ -111,6 +115,14 @@
 			</label>
 			<p class="provider-note">{tr($siteLocale, "서버에 선택한 공급자의 API 키가 없으면 XR 세션 시작이 차단되며 자동 전환되지 않습니다.")}</p>
 		</fieldset>
+
+        <fieldset>
+            <legend>{tr($siteLocale, "발화 구간 평가 방식")}</legend>
+            <label class:selected={evaluationProvider === 'default'}><input type="radio" name="evaluation-provider" value="default" bind:group={evaluationProvider} /><span><strong>{tr($siteLocale, "서비스 기본 설정")}</strong><small>{tr($siteLocale, "운영자가 설정한 평가 방식을 사용합니다.")}</small></span></label>
+            <label class:selected={evaluationProvider === 'gpt'}><input type="radio" name="evaluation-provider" value="gpt" bind:group={evaluationProvider} /><span><strong>GPT</strong></span></label>
+            <label class:selected={evaluationProvider === 'jev'}><input type="radio" name="evaluation-provider" value="jev" bind:group={evaluationProvider} /><span><strong>Jev</strong></span></label>
+            <p class="provider-note">{tr($siteLocale, "다음 XR 세션부터 적용됩니다. 선택한 평가 서비스가 준비되지 않았다면 세션을 시작할 수 없습니다.")}</p>
+        </fieldset>
 
 		{#if message}<p class="message" role="status">{message}</p>{/if}
 		{#if errorMessage}<p class="error-message" role="alert">{errorMessage}</p>{/if}
