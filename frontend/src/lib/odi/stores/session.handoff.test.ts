@@ -88,3 +88,45 @@ it('uses a new request ID when the user clears and regenerates the PIN', async (
 	await session.startExperiencePresentation();
 	expect(requests[1].body.request_id).not.toBe(first);
 });
+
+it.each(['ready', 'failed'] as const)('polls through report generation until %s', async (status) => {
+	const pending = { pin_code: '8732', state: 'running', session_id: null };
+	const terminal = status === 'ready'
+		? { ...pending, state: 'finished', session_id: 'session-1', report_status: status }
+		: { ...pending, report_status: status };
+	const getStatus = vi.fn()
+		.mockResolvedValueOnce(Response.json({ pre_session: { ...pending, report_status: 'queued' } }))
+		.mockResolvedValueOnce(Response.json({ pre_session: { ...pending, report_status: 'generating' } }))
+		.mockResolvedValueOnce(Response.json({ pre_session: terminal }));
+	vi.stubGlobal('fetch', getStatus);
+
+	await expect(session.pollUntilFinished('8732', 0, 1000)).resolves.toEqual(terminal);
+	expect(session.get().pre_session).toEqual(terminal);
+	expect(session.get().polling).toBe(false);
+	expect(getStatus).toHaveBeenCalledTimes(3);
+});
+
+it('keeps a new PIN when the previous poll responds late', async () => {
+	await session.startFromCurrentTemplate();
+	let respond!: (response: Response) => void;
+	const previousResponse = new Promise<Response>((resolve) => {
+		respond = resolve;
+	});
+	vi.stubGlobal('fetch', vi.fn()
+		.mockReturnValueOnce(previousResponse)
+		.mockResolvedValueOnce(Response.json({
+			pin_code: '2345',
+			pre_session: { pin_code: '2345', state: 'waiting', session_id: null }
+		})));
+
+	const oldPoll = session.pollUntilFinished('8732');
+	session.clear();
+	await session.startFromCurrentTemplate();
+	respond(Response.json({
+		pre_session: { pin_code: '8732', state: 'finished', session_id: 'previous-session' }
+	}));
+
+	await expect(oldPoll).resolves.toBeNull();
+	expect(session.get().pin_code).toBe('2345');
+	expect(session.get().pre_session?.session_id).toBeNull();
+});

@@ -1,177 +1,143 @@
-<!-- src/routes/odi/session/presentation/ready/+page.svelte -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { locale, copy } from '$lib/odi/i18n';
 	import { page } from '$app/state';
-	import { onDestroy, onMount } from 'svelte';
-
-	import { session } from '$lib/odi/stores';
-
-	import { auth } from '$lib/stores/mainauth';
+	import { onMount } from 'svelte';
 	import Button from '$lib/odi/components/common/Button.svelte';
+	import { copy, locale } from '$lib/odi/i18n';
+	import { session } from '$lib/odi/stores';
+	import { auth } from '$lib/stores/mainauth';
 
-	const sessionStore = session as any;
-
-	let pinCode = $state('');
-	let preSessionState = $state('waiting');
-	let sessionId = $state(null as string | null);
-	let isRegenerating = $state(false);
-	let sessionMode = $state<'waiting' | 'experience' | 'regular'>('waiting');
-	let isExperienceStarting = $state(false);
-	let isRegularStarting = $state(false);
-	let experienceError = $state('');
-	let pollingError = $state('');
-	let reportStatus = $state('not_started');
-	let sessionDetails = $state<any>(null);
-	let isRetryingReport = $state(false);
-	const isExperienceSession = $derived(sessionMode === 'experience');
 	const EXPERIENCE_ACCOUNT_EMAIL = 'xrealrehear@gmail.com';
+	const statusCopy = {
+		preparing: {
+			title: '세션을 준비하고 있습니다',
+			help: '잠시만 기다려 주세요'
+		},
+		startFailed: { title: '세션을 시작하지 못했습니다.' },
+		waiting: {
+			title: '설정한 세션이 준비되었습니다',
+			help: '생성된 PIN 번호를 가상 환경에서 입력하여 준비된 세션을 진행하세요'
+		},
+		running: {
+			title: 'VR 세션을 진행 중입니다',
+			help: 'VR에서 세션을 진행해 주세요'
+		},
+		queued: {
+			title: '리포트 생성 대기 중입니다',
+			help: '분석이 시작되면 이 화면이 자동으로 갱신됩니다.'
+		},
+		generating: {
+			title: '결과 리포트를 생성하고 있습니다',
+			help: '완료되면 이 화면에서 리포트를 열 수 있습니다.'
+		},
+		ready: { title: '리포트 생성이 완료되었습니다' },
+		failed: { title: '리포트를 생성하지 못했어요' },
+		expired: { title: 'PIN이 만료되었습니다.' },
+		cancelled: { title: '세션이 취소되었습니다.' }
+	} satisfies Record<string, { title: string; help?: string }>;
 
+	let mounted = false;
+	let isExperienceSession = $state(false);
+	let isStarting = $state(false);
+	let isRetryingReport = $state(false);
+	let startError = $state('');
+	let retryError = $state('');
+	let pollingError = $state('');
 
-	function syncFromSessionStore(value: any = sessionStore) {
-		const preSession = value.pre_session ?? value.preSession ?? {};
-
-		pinCode = value.pin_code ?? value.pinCode ?? '';
-		preSessionState = preSession.state ?? 'waiting';
-		sessionId = preSession.session_id ?? preSession.sessionId ?? null;
-		reportStatus = preSession.report_status ?? 'not_started';
-		sessionDetails = preSession.template_snapshot ?? null;
-	}
+	const pinCode = $derived($session.pin_code);
+	const preSession = $derived($session.pre_session);
+	const status = $derived.by(() => {
+		if (!pinCode || !preSession) return startError ? 'startFailed' : 'preparing';
+		if (preSession.state === 'expired' || preSession.state === 'cancelled') return preSession.state;
+		const reportStatus = preSession.report_status;
+		if (reportStatus === 'queued' || reportStatus === 'generating' || reportStatus === 'failed') {
+			return reportStatus;
+		}
+		if (reportStatus === 'ready' || preSession.state === 'finished') {
+			return preSession.session_id ? 'ready' : 'generating';
+		}
+		return preSession.state;
+	});
+	const message = $derived(statusCopy[status]);
+	const snapshot = $derived(preSession?.template_snapshot);
+	const presentation = $derived(snapshot?.type === 'interview' ? null : snapshot);
+	const isInterview = $derived(snapshot?.type === 'interview');
+	const showSession = $derived(
+		status === 'running' ||
+			status === 'queued' ||
+			status === 'generating' ||
+			status === 'ready' ||
+			status === 'failed'
+	);
 
 	onMount(() => {
-		syncFromSessionStore();
-
-		if (pinCode) {
-			sessionMode = page.url.searchParams.get('mode') === 'experience' ? 'experience' : 'regular';
+		mounted = true;
+		if (session.get().pin_code) {
+			isExperienceSession = page.url.searchParams.get('mode') === 'experience';
 			void startPolling();
 		} else {
-			void startRequestedSession();
+			void startSession();
 		}
-		const unsubscribe = sessionStore.subscribe?.((value: any) => {
-			syncFromSessionStore(value);
-		});
-
 		return () => {
-			if (typeof unsubscribe === 'function') {
-				unsubscribe();
-			}
+			mounted = false;
+			session.stopPolling();
 		};
 	});
 
-	onDestroy(() => {
-		sessionStore.stopPolling?.();
-	});
-
-	const canOpenReport = $derived(preSessionState === 'finished' && !!sessionId && reportStatus !== 'queued' && reportStatus !== 'generating' && reportStatus !== 'failed');
-
-
 	async function startPolling() {
+		const targetPin = session.get().pin_code;
+		if (!mounted || !targetPin) return;
 		pollingError = '';
 
 		try {
-			await sessionStore.pollUntilFinished?.();
+			await session.pollUntilFinished(targetPin);
 		} catch (error) {
-			pollingError = error instanceof Error ? error.message : '세션 상태를 확인하지 못했습니다.';
-		}
-	}
-
-	async function startRequestedSession() {
-		try {
-			const requestedMode = page.url.searchParams.get('mode');
-			// 체험 권한은 메모리에 남은 계정값이 아니라 현재 인증 쿠키로 매번 확인합니다.
-			const payload = await auth.check();
-			const email = payload?.data?.email?.trim().toLowerCase() ?? '';
-			const canUseExperience = email === EXPERIENCE_ACCOUNT_EMAIL;
-
-			sessionStore.clear?.();
-
-			if (requestedMode === 'experience' && canUseExperience) {
-				await startExperienceSession();
-				return;
+			if (mounted && session.get().pin_code === targetPin) {
+				pollingError = error instanceof Error ? error.message : '세션 상태를 확인하지 못했습니다.';
 			}
-
-			await startRegularSession();
-		} catch (error) {
-			sessionMode = 'waiting';
-			experienceError = error instanceof Error ? error.message : '세션을 시작하지 못했습니다.';
 		}
 	}
 
-	async function startExperienceSession() {
-		if (isExperienceStarting || isRegularStarting) return;
-
-		isExperienceStarting = true;
-		experienceError = '';
-		sessionMode = 'experience';
-
-		try {
-			await sessionStore.startExperiencePresentation?.();
-			syncFromSessionStore(sessionStore.get?.());
-			void startPolling();
-		} catch (error) {
-			sessionMode = 'waiting';
-			experienceError = error instanceof Error ? error.message : '체험 세션을 시작하지 못했습니다.';
-		} finally {
-			isExperienceStarting = false;
-		}
-	}
-
-	async function startRegularSession() {
-		if (isExperienceStarting || isRegularStarting) return;
-
-		isRegularStarting = true;
-		experienceError = '';
-		sessionMode = 'regular';
+	async function startSession(regenerate = false) {
+		if (isStarting) return;
+		isStarting = true;
+		startError = '';
+		pollingError = '';
+		retryError = '';
 
 		try {
-			pollingError = '';
-			await sessionStore.startFromCurrentTemplate?.();
-			syncFromSessionStore(sessionStore.get?.());
-			void startPolling();
-		} catch (error) {
-			sessionMode = 'waiting';
-			experienceError = error instanceof Error ? error.message : '일반 세션을 시작하지 못했습니다.';
-		} finally {
-			isRegularStarting = false;
-		}
-	}
-
-	async function regeneratePin() {
-		if (isRegenerating) return;
-
-		isRegenerating = true;
-
-		try {
-			const modeToRestart = sessionMode;
-			sessionStore.clear?.();
-
-			if (modeToRestart === 'experience') {
-				await startExperienceSession();
+			if (regenerate) {
+				session.clear();
 			} else {
-				await startRegularSession();
+				const requestedMode = page.url.searchParams.get('mode');
+				const payload = await auth.check();
+				if (!mounted) return;
+				const email = payload?.data?.email?.trim().toLowerCase() ?? '';
+				isExperienceSession = requestedMode === 'experience' && email === EXPERIENCE_ACCOUNT_EMAIL;
 			}
-			return;
+
+			if (isExperienceSession) {
+				await session.startExperiencePresentation();
+			} else {
+				await session.startFromCurrentTemplate();
+			}
+			void startPolling();
+		} catch (error) {
+			startError = error instanceof Error ? error.message : '세션을 시작하지 못했습니다.';
 		} finally {
-			isRegenerating = false;
+			isStarting = false;
 		}
 	}
 
-	async function openReport() {
-		if (!canOpenReport || !sessionId) return;
-
-		await goto(`/report/${sessionId}`);
-	}
 	async function retryReport() {
 		if (!pinCode || isRetryingReport) return;
 		isRetryingReport = true;
-		experienceError = '';
+		retryError = '';
+
 		try {
-			await sessionStore.retryReport?.(pinCode);
-			await sessionStore.refreshPreSession?.(pinCode);
-			void startPolling();
+			await session.retryReport(pinCode);
+			await startPolling();
 		} catch (error) {
-			experienceError =
-				error instanceof Error ? error.message : '리포트 생성 재시도에 실패했습니다.';
+			retryError = error instanceof Error ? error.message : '리포트 생성 재시도에 실패했습니다.';
 		} finally {
 			isRetryingReport = false;
 		}
@@ -182,149 +148,106 @@
 	<div class="glow" aria-hidden="true"></div>
 
 	<section class="ready-content">
-		{#if preSessionState === 'running' || preSessionState === 'finished'}
-			<div class="ready-title-group" aria-live="polite">
-				<h1 class="text-title-main">
-					{copy($locale, preSessionState === 'running' && reportStatus === 'not_started' ? 'VR 세션을 진행 중입니다' : reportStatus === 'ready' ? '리포트 생성이 완료되었습니다' : reportStatus === 'failed' ? '리포트를 생성하지 못했어요' : '결과 리포트를 생성하고 있습니다')}
-				</h1>
-				<p class="pin-help text-title-middle">
-					{preSessionState === 'running' && reportStatus === 'not_started'
-						? copy($locale, 'VR에서 세션을 진행해 주세요')
-						: reportStatus === 'ready'
-							? copy($locale, '분석이 완료되었습니다')
-							: reportStatus === 'failed' ? copy($locale, '다시 시도해 주세요') : copy($locale, 'VR 세션을 완료했습니다. 발표와 Q&A를 분석 중입니다.')}
-				</p>
-			</div>
-			<div class="session-result" aria-live="polite">
-                <div class="session-image-wrap"><img class="session-image" src="/rehear/vr-session-illustration.png" alt="" />{#if reportStatus === 'queued' || reportStatus === 'generating'}<span class="image-overlay" aria-hidden="true"><span class="spinner"></span></span>{/if}</div>
-                <div class="session-info">
-                    <span class="session-badge">{copy($locale, "발표")}</span>
-                    <h2>{sessionDetails?.environment?.title || copy($locale, "발표 세션")}</h2>
-                    <div class="session-facts">
-                        {#if sessionDetails?.environment?.duration_minutes != null}<div><span>{copy($locale, "발표 시간")}</span><strong>{sessionDetails.environment.duration_minutes} {copy($locale, "분")}</strong></div>{/if}
-                        {#if sessionDetails?.audience?.audience_count != null}<div><span>{copy($locale, "청중 규모")}</span><strong>{sessionDetails.audience.audience_count} {copy($locale, "명")}</strong></div>{/if}
-                        {#if sessionDetails?.environment?.place}<div><span>{copy($locale, "발표 환경")}</span><strong>{copy($locale, sessionDetails.environment.place)}</strong></div>{/if}
-                        {#if sessionDetails?.audience?.audience_type}<div><span>{copy($locale, "청중 유형")}</span><strong>{copy($locale, sessionDetails.audience.audience_type)}</strong></div>{/if}
-                    </div>
-                </div>
-            </div>
-
-			<div class="ready-actions result-actions">
-				{#if canOpenReport}
-					<Button variant="primary" size="lg" width="464px" onclick={openReport}
-						>{copy($locale, "결과 리포트 보기")}</Button
-					>
-				{:else}
-					<Button variant="primary" size="lg" width="464px" disabled
-						>{copy($locale, "리포트 보러가기")}</Button
-					>
-				{/if}
-				{#if reportStatus === 'queued' || reportStatus === 'generating'}
-					<p class="report-help">{copy($locale, "리포트 생성이 완료되면 버튼이 활성화됩니다.")}</p>
-				{/if}
-				{#if reportStatus === 'failed'}
-					<Button
-						variant="soft"
-						size="lg"
-						width="464px"
-						disabled={isRetryingReport}
-						onclick={retryReport}
-					>
-						{copy($locale, isRetryingReport ? '리포트 재생성 중...' : '리포트 생성 다시 시도')}
-					</Button>
-				{/if}
-				{#if experienceError}<p class="experience-error" role="alert">{experienceError}</p>{/if}
-				{#if pollingError}
-					<div class="polling-error" role="alert">
-						<p>{pollingError}</p>
-						<button type="button" class="retry-button clickable" onclick={startPolling}
-							>{copy($locale, "상태 다시 확인")}</button
-						>
-					</div>
-				{/if}
-			</div>
-		{:else}
-			<div class="ready-title-group">
-				<h1 class="text-title-main">
-					{copy($locale, sessionMode === 'waiting' ? '세션을 준비하고 있습니다' : '설정한 세션이 준비되었습니다')}
-				</h1>
-				<p class="pin-help text-title-middle">
-					{copy($locale, sessionMode === 'waiting' ? '잠시만 기다려 주세요' : '생성된 PIN 번호를 가상 환경에서 입력하여 준비된 세션을 진행하세요')}
-				</p>
-			</div>
-
-			{#if isExperienceSession}
-				<p class="experience-chip">{copy($locale, "체험 세션")}</p>
+		<div class="ready-title-group" aria-live="polite" aria-atomic="true">
+			<h1 class="text-title-main">{copy($locale, message.title)}</h1>
+			{#if 'help' in message && message.help}
+				<p class="pin-help text-title-middle">{copy($locale, message.help)}</p>
 			{/if}
-			<p class="pin-code" class:demo-pin={isExperienceSession}>{pinCode || '----'}</p>
+		</div>
 
-			<div class="ready-actions">
-				{#if sessionMode === 'waiting'}
-					<Button
-						variant="primary"
-						size="lg"
-						width="464px"
-						disabled={!experienceError || isExperienceStarting || isRegularStarting}
-						onclick={startRequestedSession}
-					>
-						{copy($locale, experienceError ? '다시 시도하기' : '세션 준비 중...')}
-					</Button>
-				{:else}
-					<Button
-						variant="soft"
-						size="lg"
-						width="464px"
-						disabled={isRegenerating}
-						onclick={regeneratePin}>{copy($locale, "PIN 번호 다시 생성하기")}</Button
-					>
-				{/if}
-
-				{#if canOpenReport}
-					<Button variant="primary" size="lg" width="464px" onclick={openReport}>
-						{copy($locale, "결과 리포트 보기")}
-					</Button>
-				{:else}
-					<Button variant="primary" size="lg" width="464px" disabled>
-						{copy($locale, "발표가 완료되면 볼 수 있습니다")}
-					</Button>
-				{/if}
-
-				{#if reportStatus === 'failed'}
-					<Button
-						variant="soft"
-						size="lg"
-						width="464px"
-						disabled={isRetryingReport}
-						onclick={retryReport}
-					>
-						{copy($locale, isRetryingReport ? '리포트 재생성 중...' : '리포트 생성 다시 시도')}
-					</Button>
-				{/if}
-
-				<p class="report-help text-caption-medium">
-					{copy($locale, reportStatus === 'generating' || reportStatus === 'queued'
-						? '전체 발표를 분석하고 있어요. 잠시만 기다려 주세요.'
-						: reportStatus === 'failed'
-							? '리포트 생성에 실패했습니다. 발표 데이터는 보존되어 있습니다.'
-							: canOpenReport
-								? '세션이 완료되었습니다. 리포트를 확인할 수 있습니다.'
-								: '발표가 끝나고 분석이 완료되면 리포트를 확인할 수 있습니다.')}
-				</p>
-
-				{#if experienceError}
-					<p class="experience-error" role="alert">{experienceError}</p>
-				{/if}
-
-				{#if pollingError}
-					<div class="polling-error" role="alert">
-						<p>{pollingError}</p>
-						<button type="button" class="retry-button clickable" onclick={startPolling}
-							>{copy($locale, "상태 다시 확인")}</button
-						>
+		{#if status === 'waiting'}
+			{#if isExperienceSession}
+				<p class="experience-chip">{copy($locale, '체험 세션')}</p>
+			{/if}
+			<p class="pin-code" class:demo-pin={isExperienceSession}>{pinCode}</p>
+		{:else if showSession}
+			<div class="session-result">
+				<div class="session-image-wrap">
+					<img class="session-image" src="/rehear/vr-session-illustration.png" alt="" />
+					{#if status === 'queued' || status === 'generating' || isRetryingReport}
+						<span class="image-overlay" aria-hidden="true"><span class="spinner"></span></span>
+					{/if}
+				</div>
+				<div class="session-info">
+					<span class="session-badge">{copy($locale, isInterview ? '면접' : '발표')}</span>
+					<h2>
+						{snapshot?.type === 'interview'
+							? snapshot.environment?.company_name || copy($locale, '면접')
+							: presentation?.environment?.title || copy($locale, '발표 세션')}
+					</h2>
+					<div class="session-facts">
+						{#if snapshot?.environment?.duration_minutes != null}
+							<div>
+								<span>{copy($locale, isInterview ? '면접 시간' : '발표 시간')}</span>
+								<strong
+									>{snapshot.environment.duration_minutes}
+									{copy($locale, '분')}</strong
+								>
+							</div>
+						{/if}
+						{#if presentation?.audience?.audience_count != null}
+							<div>
+								<span>{copy($locale, '청중 규모')}</span>
+								<strong
+									>{presentation.audience.audience_count}
+									{copy($locale, '명')}</strong
+								>
+							</div>
+						{/if}
+						{#if presentation?.environment?.place}
+							<div>
+								<span>{copy($locale, '발표 환경')}</span>
+								<strong>{copy($locale, presentation.environment.place)}</strong>
+							</div>
+						{/if}
+						{#if presentation?.audience?.audience_type}
+							<div>
+								<span>{copy($locale, '청중 유형')}</span>
+								<strong>{copy($locale, presentation.audience.audience_type)}</strong>
+							</div>
+						{/if}
 					</div>
-				{/if}
+				</div>
 			</div>
 		{/if}
+
+		<div class="ready-actions" class:result-actions={showSession}>
+			{#if status === 'ready' && preSession?.session_id}
+				<Button size="lg" block href={'/report/' + preSession.session_id}>
+					{copy($locale, '결과 리포트 보기')}
+				</Button>
+			{:else if status === 'failed' && !pollingError}
+				<Button size="lg" block disabled={isRetryingReport} onclick={retryReport}>
+					{copy($locale, isRetryingReport ? '리포트 재생성 중...' : '리포트 생성 다시 시도')}
+				</Button>
+			{:else if status === 'waiting' || status === 'expired' || status === 'cancelled'}
+				<Button
+					variant="soft"
+					size="lg"
+					block
+					disabled={isStarting}
+					onclick={() => void startSession(true)}
+				>
+					{copy($locale, 'PIN 번호 다시 생성하기')}
+				</Button>
+			{:else if status === 'startFailed'}
+				<Button size="lg" block disabled={isStarting} onclick={() => void startSession()}>
+					{copy($locale, '다시 시도하기')}
+				</Button>
+			{/if}
+
+			{#if (startError && startError !== message.title) || retryError}
+				<p class="action-error" role="alert">
+					{copy($locale, startError || retryError)}
+				</p>
+			{/if}
+			{#if pollingError}
+				<p class="action-error" role="alert">{copy($locale, pollingError)}</p>
+				<Button variant="secondary" size="lg" block onclick={startPolling}>
+					{copy($locale, '상태 다시 확인')}
+				</Button>
+			{/if}
+		</div>
 	</section>
 </main>
 
@@ -412,39 +335,140 @@
 		gap: var(--space-4);
 	}
 
-	.session-result {width:min(760px,100%);margin-top:clamp(48px,8vh,90px);padding:14px;display:flex;gap:18px;text-align:left;border:1px solid #e6e8f1;border-radius:12px;background:#fff;box-shadow:0 3px 8px #05063214;align-items:stretch}
-    .session-image-wrap{position:relative;width:31%;min-width:0;align-self:stretch}.session-image{display:block;width:100%;height:100%;min-height:135px;object-fit:cover;border-radius:6px}.image-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0003;border-radius:6px}.spinner{width:40px;height:40px;border:5px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
-    .session-info{min-width:0;flex:1;padding:3px 0}.session-info h2{font-size:20px;line-height:1.35;margin:10px 0 14px;overflow-wrap:anywhere}.session-badge{font-size:12px;color:#493fe0;background:#eeedff;border-radius:6px;padding:4px 8px}.session-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.session-facts div{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:5px;background:#f2f2f5;font-size:12px;color:#858898}.session-facts strong{color:#505669;text-align:right;overflow-wrap:anywhere}@media(max-width:600px){.ready-title-group h1{font-size:24px;line-height:1.35;word-break:keep-all}.pin-help{font-size:14px}.session-result{flex-direction:column}.session-image-wrap{width:100%;height:150px}.session-image{height:100%}.session-facts{grid-template-columns:1fr 1fr}}
+	.session-result {
+		width: min(760px, 100%);
+		margin-top: clamp(48px, 8vh, 90px);
+		padding: 14px;
+		display: flex;
+		gap: 18px;
+		text-align: left;
+		border: 1px solid #e6e8f1;
+		border-radius: 12px;
+		background: #fff;
+		box-shadow: 0 3px 8px #05063214;
+		align-items: stretch;
+	}
+
+	.session-image-wrap {
+		position: relative;
+		width: 31%;
+		min-width: 0;
+		align-self: stretch;
+	}
+
+	.session-image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		min-height: 135px;
+		object-fit: cover;
+		border-radius: 6px;
+	}
+
+	.image-overlay {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: #0003;
+		border-radius: 6px;
+	}
+
+	.spinner {
+		width: 40px;
+		height: 40px;
+		border: 5px solid #ffffff66;
+		border-top-color: white;
+		border-radius: 50%;
+		animation: spin 1s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
+		}
+	}
+
+	.session-info {
+		min-width: 0;
+		flex: 1;
+		padding: 3px 0;
+	}
+
+	.session-info h2 {
+		font-size: 20px;
+		line-height: 1.35;
+		margin: 10px 0 14px;
+		overflow-wrap: anywhere;
+	}
+
+	.session-badge {
+		font-size: 12px;
+		color: #493fe0;
+		background: #eeedff;
+		border-radius: 6px;
+		padding: 4px 8px;
+	}
+
+	.session-facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
+	}
+
+	.session-facts div {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 8px 10px;
+		border-radius: 5px;
+		background: #f2f2f5;
+		font-size: 12px;
+		color: #686e81;
+	}
+
+	.session-facts strong {
+		color: #505669;
+		text-align: right;
+		overflow-wrap: anywhere;
+	}
 
 	.result-actions {
 		margin-top: 36px;
 	}
 
-	.report-help {
-		color: var(--text-disabled);
-	}
-
-	.experience-error {
+	.action-error {
 		margin: 0;
 		color: var(--accent);
 	}
 
-	.polling-error {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: center;
-		color: var(--accent);
-	}
-	.polling-error p {
-		margin: 0;
-	}
-	.retry-button {
-		padding: 8px 14px;
-		border: 1px solid currentColor;
-		border-radius: var(--radius-sm);
-		background: var(--surface);
-		color: var(--primary);
-		font-weight: var(--font-medium);
+	@media (max-width: 600px) {
+		.ready-title-group h1 {
+			font-size: 24px;
+			line-height: 1.35;
+			word-break: keep-all;
+		}
+
+		.pin-help {
+			font-size: 14px;
+		}
+		.session-result {
+			flex-direction: column;
+		}
+		.session-image-wrap {
+			width: 100%;
+			height: 150px;
+		}
+
+		.session-facts div {
+			flex-wrap: wrap;
+		}
 	}
 
 	@media (max-height: 760px) and (min-width: 641px) {

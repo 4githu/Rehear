@@ -5,9 +5,10 @@
 	import TrainingRecommendations from '../home/TrainingRecommendations.svelte';
 	import { recommendations, trainingNames } from '$lib/odi/domain/sessionSummary';
 	import ReportMetricCard from './ReportMetricCard.svelte';
-	import { feedbackTone, qaScore, qaMetricAverage } from './reportViewModel';
+	import { feedbackTone, indexReportEvidence, qaScore, qaMetricAverage } from './reportViewModel';
 	import AudienceReactionCard from './AudienceReactionCard.svelte';
 	import DetailAnalysisCard from './DetailAnalysisCard.svelte';
+	import ReportEvidenceDisclosure from './ReportEvidenceDisclosure.svelte';
 	import ScoreOverviewCard from './ScoreOverviewCard.svelte';
 	import TimelineFeedbackCard from './TimelineFeedbackCard.svelte';
 	import {
@@ -28,19 +29,8 @@
 		figmaReportGroup,
 		figmaReportSchedule
 	} from '$lib/odi/icons';
-	import {
-		formatDateTime,
-		formatKoreanDuration,
-		formatSeconds,
-		scoreCardLabel,
-		scoreGrade
-	} from './reportUtils';
-	import type {
-		ReportFeedback,
-		ReportQaQuestion,
-		ReportSession,
-		ReportTraining
-	} from './reportTypes';
+	import { formatDateTime, formatSeconds, scoreGrade } from './reportUtils';
+	import type { ReportFeedback, ReportQaQuestion, ReportSession } from './reportTypes';
 
 	type TabId = 'summary' | 'timeline' | 'details' | 'qa' | 'training';
 	type MetricKey = 'engagement' | 'clarity' | 'credibility';
@@ -71,12 +61,12 @@
 	const audienceCount = $derived(
 		template.audience?.audience_count ?? environment.interviewer_count ?? '-'
 	);
-	const plannedSeconds = $derived(
-		feedback.duration?.planned_seconds ?? Number(environment.duration_minutes ?? 0) * 60
+	const qaSeconds = $derived(feedback.duration?.qa_seconds);
+	const actualSeconds = $derived(feedback.duration?.actual_seconds);
+	const totalSeconds = $derived(
+		actualSeconds == null || qaSeconds == null ? null : actualSeconds + qaSeconds
 	);
-	const qaSeconds = $derived(feedback.duration?.qa_seconds ?? 0);
-	const actualSeconds = $derived(feedback.duration?.actual_seconds ?? plannedSeconds);
-	const totalSeconds = $derived(actualSeconds + qaSeconds);
+	const unmeasured = $derived(copy($locale, '미측정'));
 	const overall = $derived(feedback.score?.overall_score);
 	const percentile = $derived(feedback.score?.percentile);
 	const previousDelta = $derived(
@@ -87,21 +77,26 @@
 	const warnings = $derived(feedback.generation?.warnings ?? []);
 	const timeline = $derived(feedback.timeline ?? []);
 	const qaFeedback = $derived(feedback.qa_feedback);
-	const qaQuestions = $derived.by(
-		(): ReportQaQuestion[] =>
-			qaFeedback?.questions ??
-			(feedback.qa_history ?? []).map((item) => ({
-				question: item.question,
-				answer: item.answer
-			}))
+	const qaQuestions: ReportQaQuestion[] = $derived(
+		qaFeedback?.questions ?? feedback.qa_history ?? []
 	);
 	const selectedQuestion = $derived(qaQuestions[selectedQuestionIndex] ?? qaQuestions[0]);
+	const answerStart = $derived(selectedQuestion?.time_sec);
+	const answerDuration = $derived(selectedQuestion?.answer_duration_sec);
+	const answerEnd = $derived(
+		selectedQuestion?.answer_end_sec ??
+			(answerStart == null || answerDuration == null ? null : answerStart + answerDuration)
+	);
+	const averageAnswerSeconds = $derived(qaFeedback?.average_answer_seconds);
+	const averageAnswerTime = $derived(
+		averageAnswerSeconds == null
+			? unmeasured
+			: `${averageAnswerSeconds}${$locale === 'en' ? ' s' : '초'}`
+	);
 	const visibleTimelineSeries = $derived(
 		timelineFilter === 'all' ? (['E', 'V', 'C'] as const) : [timelineFilter]
 	);
-	const evidenceById = $derived(
-		new Map((feedback.evidence ?? []).map((item) => [item.evidence_id, item]))
-	);
+	const evidenceById = $derived(indexReportEvidence(feedback));
 
 	const fileNames = $derived(
 		[
@@ -142,18 +137,18 @@
 	];
 
 	const keyFeedback = $derived.by(() => {
-		const generated = [
+		const items = [
 			...(feedback.ai_insight?.strengths ?? []).map((item) => ({ ...item, type: 'positive' })),
 			...(feedback.ai_insight?.improvements ?? []).map((item) => ({ ...item, type: 'warning' }))
 		];
-		const items = generated.slice(0, 3);
 		items.push(
 			...timeline.slice(0, Math.max(0, 3 - items.length)).map((item) => ({
 				type: item.type,
 				title: item.title,
 				description: item.description,
 				action: '',
-				evidence_ids: item.evidence_ids ?? [`segment-${item.source_step}`]
+				evidence_ids:
+					item.evidence_ids ?? (item.source_step == null ? [] : [`segment-${item.source_step}`])
 			}))
 		);
 
@@ -167,7 +162,7 @@
 			});
 		}
 
-		return items.slice(0, 3);
+		return items;
 	});
 
 	const trainingIds = $derived(recommendations(session));
@@ -186,6 +181,10 @@
 		window.requestAnimationFrame(() => {
 			document.querySelector<HTMLElement>('.v3-tab-panel')?.focus({ preventScroll: true });
 		});
+	}
+
+	function durationLabel(seconds: number | null | undefined) {
+		return seconds == null ? unmeasured : duration($locale, seconds);
 	}
 </script>
 
@@ -206,9 +205,12 @@
 					)}</span
 				>
 				<span><img src={figmaReportGroup} alt="" />{audienceCount}{$locale === "en" ? " people" : "인"}</span>
-				<span
-					><img src={figmaReportSchedule} alt="" />{$locale === "en" ? "Presentation " : "발표 "}{duration($locale, actualSeconds)} · Q&A {duration($locale, qaSeconds)} · {$locale === "en" ? "Total " : "총 "}{duration($locale, totalSeconds)}</span
-				>
+				<span>
+					<img src={figmaReportSchedule} alt="" />
+					{$locale === 'en' ? 'Presentation ' : '발표 '}{durationLabel(actualSeconds)} ·
+					Q&A {durationLabel(qaSeconds)} ·
+					{$locale === 'en' ? 'Total ' : '총 '}{durationLabel(totalSeconds)}
+				</span>
 			</div>
 
 			{#if fileNames.length > 0}
@@ -294,12 +296,7 @@
 								{#if item.action}<p class="feedback-action">
 										<strong>{copy($locale, "다음 행동")}</strong>{item.action}
 									</p>{/if}
-								{#if item.evidence_ids?.[0] && evidenceById.get(item.evidence_ids[0])}
-									<small class="evidence-link"
-										>근거 {formatSeconds(evidenceById.get(item.evidence_ids[0])?.start_sec)} · 슬라이드
-										{evidenceById.get(item.evidence_ids[0])?.slide}</small
-									>
-								{/if}
+								<ReportEvidenceDisclosure evidenceIds={item.evidence_ids} {evidenceById} />
 							</article>
 						{/each}
 					</div>
@@ -346,9 +343,8 @@
 						<div>
 							<strong>{qaFeedback?.summary ?? tr($siteLocale, "질문과 답변 기록이 연결되었습니다.")}</strong>
 							<p>
-								총 {qaQuestions.length}개 질문 · 평균 답변 {Math.round(
-									qaFeedback?.average_answer_seconds ?? 0
-								)}초
+								{copy($locale, 'Q&A 질문 수')} {qaQuestions.length} ·
+								{copy($locale, '평균 답변 시간')} {averageAnswerTime}
 							</p>
 						</div>
 						<button type="button" onclick={() => changeTab('qa')}
@@ -452,25 +448,21 @@
 					<div class="qa-summary-copy">
 						<h3>{qaFeedback?.summary ?? tr($siteLocale, "질문과 답변 기록을 바탕으로 응답 내용을 확인했어요.")}</h3>
 						<ul>
-							<li>총 {qaQuestions.length}개의 질문에 답변했어요.</li>
-							<li>
-								평균 답변 시간 {Math.round(qaFeedback?.average_answer_seconds ?? 0)}초를 기록했어요.
-							</li>
+							<li>{copy($locale, 'Q&A 질문 수')} {qaQuestions.length}</li>
 							<li>{tr($siteLocale, "근거가 있는 평가만 점수로 표시해요.")}</li>
 						</ul>
 					</div>
 					<div class="qa-summary-metrics">
-						{#each [{ label: copy($locale, "질문 이해"), value: qaMetricAverage(qaQuestions, 'understanding') }, { label: copy($locale, "답변 명확성"), value: qaMetricAverage(qaQuestions, 'clarity') }, { label: copy($locale, "근거 활용"), value: qaMetricAverage(qaQuestions, 'evidence') }, { label: copy($locale, "평균 답변 시간"), value: qaFeedback?.average_answer_seconds, suffix: tr($siteLocale, "초") }] as metric, rowIndex4 (rowIndex4)}
+						{#each [{ label: copy($locale, "질문 이해"), value: qaMetricAverage(qaQuestions, 'understanding') }, { label: copy($locale, "답변 명확성"), value: qaMetricAverage(qaQuestions, 'clarity') }, { label: copy($locale, "근거 활용"), value: qaMetricAverage(qaQuestions, 'evidence') }] as metric (metric.label)}
 							<div>
 								<span>{metric.label}</span><strong
-									>{metric.value ?? '—'}<small
-										>{metric.value !== null && metric.value !== undefined
-											? (metric.suffix ?? '/100')
-											: ''}</small
-									></strong
+									>{metric.value ?? unmeasured}{#if metric.value != null}<small>/100</small>{/if}</strong
 								>
 							</div>
 						{/each}
+						<div>
+							<span>{copy($locale, '평균 답변 시간')}</span><strong>{averageAnswerTime}</strong>
+						</div>
 					</div>
 				</div>
 
@@ -494,10 +486,8 @@
 						<header>
 							<span>Q{selectedQuestionIndex + 1}</span>
 							<h3>{selectedQuestion?.question}</h3>
-							<time>{formatSeconds(selectedQuestion?.time_sec)}</time><img
-								src={reportBookmark}
-								alt={copy($locale, "북마크")}
-							/>
+							{#if answerStart != null}<time>{formatSeconds(answerStart)}</time>{/if}
+							<img src={reportBookmark} alt={copy($locale, "북마크")} />
 						</header>
 						<div class="question-intent">
 							<strong>{copy($locale, "질문 의도")}</strong><span
@@ -505,13 +495,21 @@
 							>
 						</div>
 						<div class="answer-title">
-							<strong>{copy($locale, "내 답변")}</strong><span
-								>{formatSeconds(selectedQuestion?.time_sec)} ~ {formatSeconds(
-									(selectedQuestion?.time_sec ?? 0) + (selectedQuestion?.answer_duration_sec ?? 0)
-								)} ({Math.round(selectedQuestion?.answer_duration_sec ?? 0)}초)</span
-							>
+							<strong>{copy($locale, "내 답변")}</strong>
+							<span>
+								{#if answerStart != null && answerEnd != null}
+									{formatSeconds(answerStart)}–{formatSeconds(answerEnd)} ·
+								{/if}
+								{durationLabel(answerDuration)}
+							</span>
 						</div>
 						<p class="answer-transcript">{selectedQuestion?.answer}</p>
+						{#key selectedQuestion}
+							<ReportEvidenceDisclosure
+								evidenceIds={selectedQuestion?.evidence_ids}
+								{evidenceById}
+							/>
+						{/key}
 						{#if selectedQuestion?.suggested_answer}
 							<section class="suggested-answer">
 								<h4>{copy($locale, "개선된 답변 예시")}</h4>
@@ -536,8 +534,7 @@
 							{#each [{ label: copy($locale, "질문 이해"), value: selectedQuestion?.scores?.understanding }, { label: copy($locale, "답변 명확성"), value: selectedQuestion?.scores?.clarity }, { label: copy($locale, "근거 활용"), value: selectedQuestion?.scores?.evidence }] as metric, rowIndex5 (rowIndex5)}<div
 								>
 									<span>{metric.label}</span><strong
-										>{metric.value ?? '—'}<small>{metric.value !== undefined ? '/100' : ''}</small
-										></strong
+										>{metric.value ?? unmeasured}{#if metric.value != null}<small>/100</small>{/if}</strong
 									>
 								</div>{/each}
 							<button
@@ -947,6 +944,7 @@
 	}
 
 	.feedback-card {
+		min-width: 0;
 		min-height: 260px;
 		padding: 32px;
 		display: grid;
@@ -955,6 +953,7 @@
 		border: 0;
 		background: #f4f5f7;
 		box-shadow: 4px 4px 3px rgba(0, 0, 0, 0.07);
+		overflow-wrap: anywhere;
 	}
 
 	.feedback-kind {
@@ -1010,11 +1009,6 @@
 		display: block;
 		margin-bottom: 3px;
 		color: var(--primary);
-		font-size: 12px;
-	}
-
-	.evidence-link {
-		color: #686f82;
 		font-size: 12px;
 	}
 
@@ -1301,6 +1295,7 @@
 		font-size: 13px;
 	}
 	.qa-detail-card > header img {
+		grid-column: 4;
 		width: 22px;
 		height: 22px;
 	}
@@ -1331,6 +1326,8 @@
 		font-size: 16px;
 		line-height: 1.7;
 		text-align: center;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
 	}
 	.qa-feedback-grid > div {
 		display: grid;

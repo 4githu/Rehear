@@ -213,12 +213,8 @@
 				</div>
 
 				<div class="field">
-					<div class="label text-title-small">
-						<span>{copy($locale, "질의 응답 개수")}</span>
-						<span class="required">*</span>
-					</div>
-
 					<SessionSlider
+						label={copy($locale, "질의 응답 개수")}
 						mode="node"
 						min={0}
 						max={5}
@@ -227,6 +223,9 @@
 						showCurrentTick
 						bind:value={questionCount}
 					/>
+					<p class="duration-help text-caption-medium">
+						{copy($locale, "발표가 끝나면 발표 내용을 바탕으로 질문합니다. 0개를 선택하면 질의응답을 건너뜁니다.")}
+					</p>
 				</div>
 			</div>
 
