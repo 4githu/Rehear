@@ -226,6 +226,7 @@ class QuestionAnswerEvidence(StrictModel):
     intent: str | None = None
     answer: str
     answer_duration_sec: float | None = Field(default=None, ge=0.0)
+    source_steps: list[int] = Field(default_factory=list)
 
 
 class QuestionScoreValues(StrictModel):
@@ -245,6 +246,8 @@ class QuestionFeedback(StrictModel):
     strength: str | None = None
     improvement: str | None = None
     suggested_answer: str | None = None
+    evidence_id: str | None = Field(default=None, pattern=r"^answer-(0|[1-9][0-9]*)$")
+    source_evidence_ids: list[str] = Field(default_factory=list)
 
 
 class QASessionFeedback(StrictModel):

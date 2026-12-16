@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -179,14 +180,43 @@ def test_report_finish_is_idempotent_and_rejects_empty_source() -> None:
     asyncio.run(scenario())
 
 
-def test_report_finish_and_status_api() -> None:
+def test_report_finish_and_status_api(monkeypatch) -> None:
+    from odi.EVC.report_schema import AIInsight, AIInsightItem
+
+    call_finished_at = None
+
+    class Provider:
+        def generate(self, payload):
+            nonlocal call_finished_at
+            assert payload["segments"][-1]["transcript"].endswith("전력 사용량을 절반으로 낮췄습니다.")
+            answer = payload["qa_history"][0]
+            assert answer["answer"] == "시범 운영에서 확인했습니다."
+            call_finished_at = datetime.now(timezone.utc)
+            return AIInsight(title="답변 피드백", description="답변의 근거를 구체화해 보세요.", improvements=[
+                AIInsightItem(title="비교 기준 제시", description="감소율을 비교한 기준이 빠졌습니다.",
+                    action="비교 기간을 말해 보세요.", evidence_ids=[*answer["source_evidence_ids"], answer["evidence_id"]]),
+            ])
+
+    monkeypatch.setattr("odi.EVC.report_v2.report_service.provider_setting", lambda _: "test-key")
+    monkeypatch.setattr("odi.EVC.report_v2.report_generation.OpenAIReportInsightProvider", Provider)
+
     async def scenario() -> None:
         started = await create_pipeline_session(
             SmartStartOptions(presentation_title="리포트 API", seed=12), store=session_store
         )
         record = await session_store.get_authorized_session(started.session_id, started.session_token)
         record.report_segments.append(segment(1, 0.4, 9.0))
-        record.step = 1
+        last = segment(2, 0.4, 18.0)
+        last.slide_index = 1
+        last.transcript = "앞선 설명 " * 180 + "전력 사용량을 절반으로 낮췄습니다."
+        record.report_segments.append(last)
+        record.step = 2
+        record.qa_answers[0] = {
+            "question": "전력 사용량 감소를 어떻게 확인했나요?",
+            "transcript": "시범 운영에서 확인했습니다.",
+            "source_steps": [2, 2, 999],
+            "response": {"saved": True},
+        }
         app = FastAPI()
         app.include_router(router, prefix="/odi")
         headers = {"X-EVC-Session-Token": started.session_token}
@@ -202,7 +232,20 @@ def test_report_finish_and_status_api() -> None:
             )
             assert fetched.status_code == 200
             assert fetched.json()["status"] == "ready"
-            assert fetched.json()["report"]["score"] == response.json()["report"]["score"]
+            report = fetched.json()["report"]
+            assert report == response.json()["report"]
+            assert datetime.fromisoformat(report["generation"]["generated_at"]) >= call_finished_at
+            answer = report["qa_feedback"]["questions"][0]
+            evidence = {item["evidence_id"]: item for item in report["evidence"]}
+            evidence[answer["evidence_id"]] = answer
+            ids = report["ai_insight"]["improvements"][0]["evidence_ids"]
+            assert ids == ["segment-2", "answer-0"]
+            assert evidence[ids[0]]["slide"] == 2
+            assert evidence[ids[0]]["transcript_excerpt"].endswith("전력 사용량을 절반으로 낮췄습니다.")
+            assert evidence[ids[1]]["answer"] == "시범 운영에서 확인했습니다."
+            assert answer["scores"] is None
+            assert answer["answer_duration_sec"] is None
+            assert report["qa_feedback"]["average_answer_seconds"] is None
             injected = await client.post(
                 f"/odi/xreal_rehear/evc/sessions/{started.session_id}/finish",
                 headers=headers,

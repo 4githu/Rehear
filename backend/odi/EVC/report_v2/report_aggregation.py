@@ -30,6 +30,7 @@ from .report_schema import (
 
 CONTENT_KEYS = ("organization", "supporting_material", "central_message", "cer_validity")
 DELIVERY_KEYS = ("language_clarity", "vocal_delivery", "gaze_delivery", "slide_speech_alignment")
+WORD_TIMESTAMPS_MISSING = "speech_word_timestamps"
 
 
 def _to_score(value: float) -> int:
@@ -44,6 +45,22 @@ def _weighted_average(segments: list[ReportSegmentRecord], getter) -> float:
         weighted += float(getter(segment)) * weight
         total += weight
     return weighted / total if total else 0.0
+
+
+def _has_word_timings(segment: ReportSegmentRecord) -> bool:
+    return segment.speech_metrics.word_count > 0 and segment.speech_metrics.duration_s > 0
+
+
+def _measured_delivery(segment: ReportSegmentRecord) -> dict[str, float]:
+    scores = segment.evaluation.delivery.model_dump()
+    missing = segment.evaluation.missing_inputs
+    if "gaze_delivery_score" in missing:
+        scores.pop("gaze_delivery")
+    if "slide_context" in missing:
+        scores.pop("slide_speech_alignment")
+    if not _has_word_timings(segment):
+        scores.pop("vocal_delivery")
+    return scores
 
 
 def _grade(score: int) -> str:
@@ -83,8 +100,9 @@ def _detail_metrics(
     planned_seconds: int,
     actual_seconds: int,
 ) -> tuple[list[DetailMetricFeedback], list[DetailMetricFeedback]]:
-    total_words = sum(item.speech_metrics.word_count for item in segments)
-    total_fillers = sum(item.speech_metrics.filler_count for item in segments)
+    timed_segments = [item for item in segments if _has_word_timings(item)]
+    total_words = sum(item.speech_metrics.word_count for item in timed_segments)
+    total_fillers = sum(item.speech_metrics.filler_count for item in timed_segments)
     filler_score = (
         round(max(0.0, 100.0 - (total_fillers / total_words) * 500.0))
         if total_words > 0 else None
@@ -101,12 +119,13 @@ def _detail_metrics(
         "content.cer_validity": content["cer_validity"],
         "delivery.language_clarity": delivery["language_clarity"],
         "delivery.gaze_delivery": delivery.get("gaze_delivery"),
-        "delivery.vocal_delivery": delivery["vocal_delivery"],
+        "delivery.vocal_delivery": delivery.get("vocal_delivery"),
         "derived.filler_score": filler_score,
         "derived.time_score": time_score,
     }
 
     valid_gaze = [s for s in segments if "gaze_delivery_score" not in s.evaluation.missing_inputs]
+    timed_evidence = [item for item in evidence if WORD_TIMESTAMPS_MISSING not in item.missing_inputs]
 
     def item(spec: DetailMetricSpec) -> DetailMetricFeedback:
         score = metric_scores.get(spec.source)
@@ -118,6 +137,8 @@ def _detail_metrics(
             reason += f" 시선 입력 {len(valid_gaze)}/{len(segments)} 구간; 유효 구간만 집계했습니다."
             valid_steps = {s.step for s in valid_gaze}
             ids = _metric_evidence_ids([e for e in evidence if e.source_step in valid_steps], spec.axis)
+        if spec.id in {"speech_rate", "filler_words"} and available:
+            ids = _metric_evidence_ids(timed_evidence, spec.axis)
         return DetailMetricFeedback(
             id=spec.id,
             label=spec.label,
@@ -170,20 +191,29 @@ def _training_recommendations(
 
 def _metric_impacts(segment: ReportSegmentRecord) -> dict[str, float]:
     content = segment.evaluation.content
-    delivery = segment.evaluation.delivery
+    delivery = _measured_delivery(segment)
+    clarity = [content.organization, content.central_message, delivery["language_clarity"]]
+    if "slide_speech_alignment" in delivery:
+        clarity.append(delivery["slide_speech_alignment"])
     return {
         "engagement": round(segment.delta.common.E if segment.delta else segment.evc_state.E, 4),
-        "clarity": round(
-            (content.organization + content.central_message + delivery.language_clarity
-             + delivery.slide_speech_alignment) / 4,
-            4,
-        ),
+        "clarity": round(sum(clarity) / len(clarity), 4),
         "credibility": round(
             (content.supporting_material + content.cer_validity
              + (segment.delta.common.V if segment.delta else segment.evc_state.V)) / 3,
             4,
         ),
     }
+
+
+def transcript_excerpt(text: str, limit: int = 800) -> str:
+    if len(text) <= limit:
+        return text
+    if limit < 4:
+        return text[-limit:] if limit > 0 else ""
+    head = (limit - 3) // 2
+    tail = limit - 3 - head
+    return f"{text[:head]} … {text[-tail:]}"
 
 
 def build_report_evidence(segments: list[ReportSegmentRecord]) -> list[ReportEvidence]:
@@ -194,11 +224,12 @@ def build_report_evidence(segments: list[ReportSegmentRecord]) -> list[ReportEvi
             start_sec=round(max(0.0, segment.client_time_s - segment.speech_metrics.duration_s), 3),
             end_sec=round(segment.client_time_s, 3),
             slide=segment.slide_index + 1,
-            transcript_excerpt=segment.transcript[:800],
+            transcript_excerpt=transcript_excerpt(segment.transcript),
             evaluation_summary=segment.evaluation.short_reason,
             metric_impacts=_metric_impacts(segment),
             confidence=segment.evaluation.confidence,
-            missing_inputs=segment.evaluation.missing_inputs,
+            missing_inputs=(segment.evaluation.missing_inputs if _has_word_timings(segment)
+                            else list(dict.fromkeys([*segment.evaluation.missing_inputs, WORD_TIMESTAMPS_MISSING]))),
         )
         for segment in segments
     ]
@@ -221,13 +252,14 @@ def build_reaction_trace(
             for segment in segments
             if segment.commands
         ]
+    source_steps = {segment.step for segment in segments}
     return [
         ReportReactionTrace(
             reaction_id=f"reaction-{record.sequence}",
             sequence=record.sequence,
             time_sec=record.client_time_s,
             source_steps=record.source_steps,
-            evidence_ids=[f"segment-{step}" for step in record.source_steps],
+            evidence_ids=[f"segment-{step}" for step in dict.fromkeys(record.source_steps) if step in source_steps],
             audiences=record.audiences,
             commands=record.commands,
         )
@@ -244,7 +276,7 @@ def _timeline(
     for segment in segments:
         values = [
             *segment.evaluation.content.model_dump().values(),
-            *segment.evaluation.delivery.model_dump().values(),
+            *_measured_delivery(segment).values(),
         ]
         average = sum(values) / len(values)
         severity = abs(average)
@@ -292,18 +324,18 @@ def aggregate_report(
         key: _to_score(_weighted_average(segments, lambda item, key=key: getattr(item.evaluation.content, key)))
         for key in CONTENT_KEYS
     }
+    measured_delivery = {item.step: _measured_delivery(item) for item in segments}
+    delivery_sources = {key: [item for item in segments if key in measured_delivery[item.step]]
+                        for key in DELIVERY_KEYS}
     delivery = {
-        key: _to_score(_weighted_average(segments, lambda item, key=key: getattr(item.evaluation.delivery, key)))
-        for key in DELIVERY_KEYS
+        key: _to_score(_weighted_average(source, lambda item, key=key: measured_delivery[item.step][key]))
+        for key, source in delivery_sources.items() if source
     }
-    valid_gaze = [s for s in segments if "gaze_delivery_score" not in s.evaluation.missing_inputs]
-    # Compatibility-only analysis fields must not impute missing gaze to 50 either.
-    if valid_gaze:
-        delivery["gaze_delivery"] = _to_score(_weighted_average(valid_gaze, lambda s: s.evaluation.delivery.gaze_delivery))
-    else:
-        delivery.pop("gaze_delivery")
     engagement = _to_score(_weighted_average(segments, lambda item: item.evc_state.E))
-    clarity = round((content["organization"] + content["central_message"] + delivery["language_clarity"] + delivery["slide_speech_alignment"]) / 4)
+    clarity_scores = [content["organization"], content["central_message"], delivery["language_clarity"]]
+    if "slide_speech_alignment" in delivery:
+        clarity_scores.append(delivery["slide_speech_alignment"])
+    clarity = round(sum(clarity_scores) / len(clarity_scores))
     credibility = round((content["supporting_material"] + content["cer_validity"] + _to_score(_weighted_average(segments, lambda item: item.evc_state.V))) / 3)
     overall = round((engagement + clarity + credibility) / 3)
     actual_seconds = round(max(item.client_time_s for item in segments))
@@ -340,14 +372,24 @@ def aggregate_report(
         for item in timeline
     ]
     warnings = list(dict.fromkeys([
-        f"gaze_coverage:{len(valid_gaze)}/{len(segments)}:valid_segments_only",
+        f"gaze_coverage:{len(delivery_sources['gaze_delivery'])}/{len(segments)}:valid_segments_only",
         *(extra_warnings or []),
         *(warning for segment in segments for warning in segment.warnings),
-        *(missing for segment in segments for missing in segment.evaluation.missing_inputs),
+        *(missing for item in evidence for missing in item.missing_inputs),
     ]))
     if insight is None:
         weakest = min(all_metrics.items(), key=lambda item: item[1])
         strongest = max(all_metrics.items(), key=lambda item: item[1])
+
+        def metric_value(segment: ReportSegmentRecord, key: str) -> float:
+            if key in delivery_sources:
+                return measured_delivery[segment.step][key]
+            return getattr(segment.evaluation.content, key)
+
+        strongest_segment = max(delivery_sources.get(strongest[0], segments),
+                                key=lambda item: metric_value(item, strongest[0]))
+        weakest_segment = min(delivery_sources.get(weakest[0], segments),
+                              key=lambda item: metric_value(item, weakest[0]))
         insight = AIInsight(
             title=f"가장 강한 요소는 {strongest[0]}, 우선 개선 요소는 {weakest[0]}입니다.",
             description=(
@@ -358,13 +400,13 @@ def aggregate_report(
                 title=f"{strongest[0]}이 안정적이었습니다.",
                 description="해당 평가가 가장 높았던 대표 구간을 근거로 선정했습니다.",
                 action="같은 구성과 전달 방식을 다음 발표에서도 유지해 보세요.",
-                evidence_ids=[max(evidence, key=lambda item: item.metric_impacts.get("clarity", 0)).evidence_id],
+                evidence_ids=[f"segment-{strongest_segment.step}"],
             )],
             improvements=[AIInsightItem(
                 title=f"{weakest[0]}을 먼저 다듬어 보세요.",
                 description="해당 평가가 가장 낮았던 대표 구간을 근거로 선정했습니다.",
                 action="근거를 짧게 제시하고 결론과 직접 연결하는 문장으로 다시 연습해 보세요.",
-                evidence_ids=[min(evidence, key=lambda item: item.metric_impacts.get("clarity", 0)).evidence_id],
+                evidence_ids=[f"segment-{weakest_segment.step}"],
             )],
         )
 

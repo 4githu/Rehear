@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 from uuid import uuid4
@@ -69,6 +70,25 @@ def test_unmeasured_pronunciation_reason_not_overwritten():
     assert metric(report, "gaze").reason == "측정된 결과입니다."  # fully measured narratives still work
 
 
+def test_transcript_without_word_timings_keeps_acoustic_metrics_unmeasured():
+    source = segment(1, .8, 5)
+    source.speech_metrics.word_count = 0
+    source.speech_metrics.duration_s = 0
+    source.evaluation.missing_inputs = ["slide_context"]
+    report = aggregate_report(segments=[source])
+    for name in ("speech_rate", "filler_words", "time_management"):
+        assert metric(report, name).score is None
+        assert metric(report, name).evidence_ids == []
+    assert report.evidence[0].transcript_excerpt == source.transcript
+    assert "slide_speech_alignment" not in report.detail_analysis.delivery_analysis
+    observed = segment(2, .2, 10)
+    report = aggregate_report(segments=[source, observed])
+    assert metric(report, "speech_rate").score == 60
+    assert metric(report, "speech_rate").evidence_ids == ["segment-2"]
+    assert metric(report, "filler_words").score == 100
+    assert metric(report, "filler_words").evidence_ids == ["segment-2"]
+
+
 def test_report_cache_isolated_between_providers():
     class Provider:
         model = "same-model"
@@ -117,7 +137,8 @@ def bind_db(monkeypatch, path):
     template, pin = create_linked_pre_session(path)
     odidb.claim_pre_session(pin, db_path=path)
     # Existing repository injects db_path at these storage seams.
-    names = ["upsert_presentation_segment", "list_presentation_segments", "list_presentation_reactions",
+    names = ["upsert_presentation_segment", "list_presentation_segments",
+        "list_owned_presentation_segments", "list_presentation_reactions", "get_presentation_report",
         "get_pre_session_by_pin", "get_template", "get_evc_session_id_by_pre_session_pin",
         "start_report_job", "finish_linked_pre_session", "fail_report_job",
         "save_presentation_qa", "get_presentation_qa"]
@@ -162,7 +183,38 @@ def test_recovery_restores_qa_and_order(monkeypatch, tmp_path):
         assert [h.answer for h in result.report.qa_history] == ["합성 답변"] * 2
         assert [h.question_index for h in result.report.qa_history] == [0, 1]
         assert result.report.qa_feedback.questions[1].question == expected_questions[1]["question"]
+        saved = odidb.get_presentation_report(str(record.session_id))["feedback"]["qa_feedback"]["questions"]
+        assert [item["evidence_id"] for item in saved] == ["answer-0", "answer-1"]
+        assert saved[0]["source_evidence_ids"] == ["segment-1"]
     asyncio.run(run())
+
+
+def test_recovery_keeps_aggregate_when_qa_lookup_and_narrative_fail(monkeypatch, tmp_path):
+    from odi.EVC.report_service import recover_pre_session_report
+
+    def unavailable(*args, **kwargs):
+        raise sqlite3.OperationalError("synthetic Q&A lookup failure")
+
+    class InvalidProvider:
+        def generate(self, payload):
+            return AIInsight(title="합성", description="존재하지 않는 답변", improvements=[AIInsightItem(
+                title="합성", description="합성", action="합성", evidence_ids=["answer-0"])])
+
+    _, pin = bind_db(monkeypatch, tmp_path / "qa-unavailable.db")
+    evc_session_id = str(uuid4())
+    odidb.upsert_presentation_segment(evc_session_id=evc_session_id, step=1,
+        segment=missing_gaze().model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+    monkeypatch.setattr(odidb, "get_presentation_qa", unavailable)
+
+    result = asyncio.run(recover_pre_session_report(
+        pin_code=pin, owner_user_id="owner", request_id=uuid4(), provider=InvalidProvider(),
+    ))
+    assert result.persistent_session_id
+    assert result.report.qa_feedback is None
+    assert metric(result.report, "gaze").score is None
+    assert result.report.evidence[0].evidence_id == "segment-1"
+    assert {"qa_history_unavailable", "ai_insight_fallback"} <= set(result.report.generation.warnings)
+    assert odidb.get_presentation_report(evc_session_id)["feedback"] == result.report.model_dump(mode="json")
 
 
 def test_recovery_rejects_missing_segment(monkeypatch, tmp_path):
