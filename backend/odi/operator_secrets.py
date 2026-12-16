@@ -1,7 +1,6 @@
 """Restricted, write-only service credential settings."""
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import re
@@ -96,6 +95,10 @@ async def update(request: Request):
         if key == 'EVC_EVALUATION_PROVIDER' and value not in ('gpt', 'jev'):
             raise HTTPException(422, '평가 방식을 확인해 주세요.')
         clean[key] = value
+    try:
+        import fcntl
+    except ImportError as exc:
+        raise HTTPException(503, '이 환경에서는 운영 설정을 저장할 수 없습니다.') from exc
     directory = _directory()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(directory, 0o700)
