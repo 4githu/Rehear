@@ -4,6 +4,8 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import type { ReportFeedback } from './reportTypes';
 	import { figmaArrowForward } from '$lib/odi/icons';
+	import ReportEvidenceDisclosure from './ReportEvidenceDisclosure.svelte';
+	import { indexReportEvidence } from './reportViewModel';
 
 	let {
 		feedback,
@@ -15,6 +17,8 @@
 
 	const title = $derived(feedback.ai_insight?.title ?? 'AI 인사이트가 아직 생성되지 않았습니다.');
 	const description = $derived(feedback.ai_insight?.description ?? '');
+	const improvements = $derived(feedback.ai_insight?.improvements ?? []);
+	const evidenceById = $derived(indexReportEvidence(feedback));
 </script>
 
 <section class="ai-card">
@@ -26,6 +30,19 @@
 			<p>{description}</p>
 		{/if}
 	</div>
+	{#if improvements.length > 0}
+		<section class="improvements">
+			<h3>{tr($siteLocale, '개선 포인트')}</h3>
+			{#each improvements as item}
+				<article>
+					<h4>{item.title}</h4>
+					<p>{item.description}</p>
+					{#if item.action}<p>{tr($siteLocale, '다음 행동')} · {item.action}</p>{/if}
+					<ReportEvidenceDisclosure evidenceIds={item.evidence_ids} {evidenceById} />
+				</article>
+			{/each}
+		</section>
+	{/if}
 
 	<button type="button" class="training-button clickable" onclick={onStartTraining}>
 		<span>{tr($siteLocale, "맞춤 훈련 시작")}</span>
@@ -47,6 +64,22 @@
 		display: flex;
 		flex-direction: column;
 		gap: 11px;
+	}
+
+	.improvements {
+		display: grid;
+		gap: 12px;
+		overflow-wrap: anywhere;
+	}
+
+	.improvements article {
+		padding: 12px;
+		border: 1px solid var(--cool-grey-light-active);
+		border-radius: var(--radius-sm);
+	}
+
+	.improvements article p {
+		font-size: 14px;
 	}
 
 	h2 {

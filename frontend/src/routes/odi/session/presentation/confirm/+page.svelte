@@ -117,6 +117,7 @@
 
 	const slideName = $derived(draft?.files.slide?.original_name ?? '발표자료 없음');
 	const paperName = $derived(draft?.files.paper?.original_name ?? '논문 없음');
+	const questionCount = $derived(draft?.environment.question_count ?? 0);
 
 	const summaryItems = $derived([
 		{ label: copy($locale, "발표 시간"), value: duration, icon: sessiontime },
@@ -150,6 +151,11 @@
 		<div class="file-line text-caption-medium">
 			<span>발표자료: {slideName}</span>
 			<span>논문: {paperName}</span>
+			<span>
+				{questionCount > 0
+					? `${copy($locale, '질의 응답 개수')} ${questionCount}`
+					: copy($locale, '질의응답 없음')}
+			</span>
 		</div>
 	</section>
 
