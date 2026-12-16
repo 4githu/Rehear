@@ -20,10 +20,14 @@ from odi.EVC.router import router
 from odi.EVC.schema import (
     GeneratedQuestion,
     GeneratedQuestionSet,
+    SlideInfo,
     SmartStartOptions,
+    SpeechTextResult,
     TranscriptSegment,
 )
 from odi.EVC.session_store import SessionStore, session_store
+from odi.EVC.tests.test_answer_service import wav
+from odi.EVC.tests.test_command_pipeline_api import EvaluationProvider
 
 
 def question_set(count: int = 3) -> GeneratedQuestionSet:
@@ -248,6 +252,110 @@ def test_question_api_generates_then_returns_stable_get(monkeypatch) -> None:
             assert fetched.status_code == 200, fetched.text
             assert fetched.json()["questions"] == generated.json()["questions"]
             assert fetched.json()["total"] == 3
+        await session_store.delete_session(started.session_id, started.session_token)
+
+    asyncio.run(scenario())
+
+
+def test_question_api_grounds_first_question_in_the_final_update(monkeypatch) -> None:
+    opening = "저희는 발표 연습이 전달력에 미치는 효과를 알아보기 위해 여러 그룹을 비교했습니다. " * 3
+    closing = "마지막으로 발표 경험이 없는 참가자에게서 가장 큰 개선 효과가 나타났습니다."
+    answer = "발표 전후 결과를 비교했습니다."
+
+    async def scenario() -> None:
+        final_update_in_stt = asyncio.Event()
+        finish_stt = asyncio.Event()
+        transcripts = iter([opening.strip(), closing])
+
+        async def transcribe(*args, **kwargs):
+            transcript = next(transcripts)
+            if transcript == closing:
+                final_update_in_stt.set()
+                await finish_stt.wait()
+            return SpeechTextResult(transcript=transcript, words=[])
+
+        class Provider:
+            initial_calls = 0
+            followup_calls = 0
+
+            def generate(self, payload):
+                final_segment = payload["transcript_segments"][-1]
+                assert (final_segment["step"], final_segment["client_time_s"],
+                        final_segment["slide_index"], final_segment["text"]) == (2, 12, 1, closing)
+                if payload.get("mode") == "adaptive_next_question":
+                    self.followup_calls += 1
+                    history = payload["qa_history"][-1]
+                    assert history["answer"] == answer and history["source_steps"] == [2]
+                    question = question_set(1).questions[0].model_copy(update={
+                        "question": "발표 전후의 차이를 어떤 평가 기준으로 계산했나요?",
+                        "source_steps": [2],
+                    })
+                    return GeneratedQuestionSet(questions=[question])
+                self.initial_calls += 1
+                questions = question_set(2)
+                if self.initial_calls > 1:
+                    questions.questions[0].source_steps = [2]
+                    questions.questions[0].question = "발표 경험이 없는 참가자의 개선 폭은 어떻게 측정했나요?"
+                return questions
+
+        provider = Provider()
+
+        async def transcribe_answer(*args, **kwargs):
+            return SpeechTextResult(transcript=answer, words=[])
+
+        monkeypatch.setattr("odi.EVC.question_generation.OpenAIQuestionGenerationProvider", lambda: provider)
+        monkeypatch.setattr("odi.EVC.pipeline.transcribe_audio", transcribe)
+        monkeypatch.setattr("odi.EVC.pipeline.default_segment_provider", lambda _: EvaluationProvider())
+        monkeypatch.setattr("odi.EVC.speech2text.transcribe_wav_bytes", transcribe_answer)
+        monkeypatch.setenv("DEEPGRAM_API_KEY", "test-key")
+        started = await create_pipeline_session(
+            SmartStartOptions(presentation_title="두 슬라이드 발표"),
+            slides=[SlideInfo(index=0, title="연구 설계"), SlideInfo(index=1, title="연구 결과")],
+        )
+        app = FastAPI()
+        app.include_router(router)
+        base = "/xreal_rehear/evc"
+        headers = {"X-EVC-Session-Token": started.session_token}
+        request = {"request_id": str(uuid4()), "question_count": 2}
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            async def update(index, time_s):
+                return await client.post(
+                    f"{base}/update", headers=headers,
+                    data={"session_id": str(started.session_id), "request_id": str(uuid4()),
+                          "expected_step": index, "current_slide_index": index, "client_time_s": time_s},
+                    files={"audio": ("segment.wav", wav(), "audio/wav")},
+                )
+
+            first = await update(0, 5)
+            assert first.status_code == 200, first.text
+            final = asyncio.create_task(update(1, 12))
+            await asyncio.wait_for(final_update_in_stt.wait(), timeout=2)
+            questions_path = f"{base}/sessions/{started.session_id}/questions"
+            generate_path = f"{questions_path}/generate"
+            generation = asyncio.create_task(client.post(generate_path, headers=headers, json=request))
+            await asyncio.sleep(0)
+            finish_stt.set()
+            assert (await final).status_code == 200
+            result = await generation
+            assert result.status_code == 200, result.text
+            question = result.json()["questions"][0]
+            assert question["source_steps"] == [2]
+            assert "발표 경험이 없는 참가자" in question["question"]
+            assert (await client.post(generate_path, headers=headers, json=request)).json() == result.json()
+            assert provider.initial_calls == 2
+
+            answer_headers = {**headers, "X-Request-Id": str(uuid4()), "X-Next-Audience-Id": "audience_02"}
+            answer_path = f"{questions_path}/0/answer"
+            recording = wav()
+            saved = await client.post(answer_path, headers=answer_headers, content=recording)
+            assert saved.status_code == 200, saved.text
+            assert saved.json()["saved"]
+            followup = saved.json()["next_question"]
+            assert followup["order"] == 2 and followup["source_steps"] == [2]
+            assert "평가 기준" in followup["question"]
+            assert (await client.post(answer_path, headers=answer_headers, content=recording)).json() == saved.json()
+            assert (await client.get(questions_path, headers=headers)).json()["questions"] == [question, followup]
+            assert provider.followup_calls == 1
         await session_store.delete_session(started.session_id, started.session_token)
 
     asyncio.run(scenario())

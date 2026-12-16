@@ -81,8 +81,11 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
 
         async with store.locked_session(session_id, token) as record:
             total = len(record.generated_questions)
-            history = [{"question_index": k, "question": v["question"], "answer": v["transcript"]}
-                       for k, v in sorted(record.qa_answers.items()) if v["transcript"]]
+            history = [
+                {"question_index": k, "question": v["question"], "answer": v["transcript"],
+                 "source_steps": v.get("source_steps", [])}
+                for k, v in sorted(record.qa_answers.items()) if v["transcript"]
+            ]
             payload = {
                 "presentation_title": record.presentation_title,
                 "slides_outline": [{"index": s.index, "title": s.title, "summary": s.summary} for s in record.slides],
