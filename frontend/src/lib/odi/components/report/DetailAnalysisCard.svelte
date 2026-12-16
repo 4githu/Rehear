@@ -1,14 +1,15 @@
 <script lang="ts">
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import MetricBadge from './MetricBadge.svelte';
+	import ReportEvidenceDisclosure from './ReportEvidenceDisclosure.svelte';
 	import {
 		contentMetricLabel,
 		deliveryMetricLabel,
-		formatSeconds,
 		scoreGrade,
 		scoreGradeType
 	} from './reportUtils';
 	import type { ReportDetailMetric, ReportFeedback } from './reportTypes';
+	import { indexReportEvidence } from './reportViewModel';
 	import {
 		reportDetailCoaching,
 		reportDetailEvidence,
@@ -22,9 +23,7 @@
 	let { feedback }: { feedback: ReportFeedback } = $props();
 
 	const detail = $derived(feedback.detail_analysis ?? {});
-	const evidenceById = $derived(
-		new Map((feedback.evidence ?? []).map((item) => [item.evidence_id, item]))
-	);
+	const evidenceById = $derived(indexReportEvidence(feedback));
 	let expanded = $state<Record<string, boolean>>({});
 
 	const legacyContentKeys = [
@@ -97,12 +96,6 @@
 	function rowFlag(index: number) {
 		return [reportMetricFlagGreen, reportMetricFlagBlue, reportMetricFlagPurple][index % 3];
 	}
-
-	function evidenceText(metric: ReportDetailMetric) {
-		const evidence = metric.evidence_ids?.map((id) => evidenceById.get(id)).find(Boolean);
-		if (!evidence) return '연결된 수행 근거가 없는 이전 형식의 리포트입니다.';
-		return `${formatSeconds(evidence.start_sec)} · 슬라이드 ${evidence.slide} — ${evidence.evaluation_summary}`;
-	}
 </script>
 
 <div class="detail-analysis">
@@ -160,7 +153,17 @@
 										</div>
 										<div>
 											<img src={reportDetailEvidence} alt="" /><strong>{tr($siteLocale, "평가 근거")}</strong>
-											<p>{evidenceText(metric)}</p>
+											{#if metric.evidence_ids?.length}
+												<div class="metric-evidence">
+													<ReportEvidenceDisclosure
+														evidenceIds={metric.evidence_ids}
+														{evidenceById}
+														initiallyOpen
+													/>
+												</div>
+											{:else}
+												<p>{tr($siteLocale, '연결된 근거가 없습니다.')}</p>
+											{/if}
 										</div>
 										<div>
 											<img src={reportDetailCoaching} alt="" /><strong>{tr($siteLocale, "코칭 제안")}</strong>
@@ -340,7 +343,8 @@
 		.metric-detail > div {
 			grid-template-columns: 24px 1fr;
 		}
-		.metric-detail p {
+		.metric-detail p,
+		.metric-evidence {
 			grid-column: 2;
 		}
 	}

@@ -6,7 +6,7 @@ import { API_BASE as API } from '$lib/config/api';
 import { get, writable } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { odiuser, type JsonObject } from './odiuser';
-import { template } from './template';
+import { template, type OdiTemplate } from './template';
 import {
 	deletePresentationData,
 	publishPresentationData
@@ -21,6 +21,7 @@ export type OdiPreSession = {
 	state: PreSessionState;
 	expires_at: string;
 	created_at: string;
+	template_snapshot?: OdiTemplate | null;
 	report_status?: 'not_started' | 'queued' | 'generating' | 'ready' | 'failed';
 	report_error?: string | null;
 	provisional_scores?: { source_segment_count: number; overall_score: number; engagement: number; clarity: number; credibility: number } | null;
@@ -218,6 +219,7 @@ export const session = {
 	async refreshPreSession(pinCode?: string) {
 		const current = get(store);
 		const targetPin = pinCode ?? current.pin_code;
+		const generation = pollingGeneration;
 
 		if (!targetPin) {
 			throw new Error('조회할 pin_code가 없습니다.');
@@ -230,11 +232,13 @@ export const session = {
 		const data = await fetchJson(res);
 		const preSession = data.pre_session as OdiPreSession;
 
-		store.update((state) => ({
-			...state,
-			pin_code: preSession.pin_code,
-			pre_session: preSession
-		}));
+		if (generation === pollingGeneration) {
+			store.update((state) => ({
+				...state,
+				pin_code: preSession.pin_code,
+				pre_session: preSession
+			}));
+		}
 
 		return preSession;
 	},
@@ -282,6 +286,15 @@ export const session = {
 				}
 
 				const preSession = await this.refreshPreSession(pinCode);
+				if (generation !== pollingGeneration) return null;
+
+				if (
+					preSession.report_status === 'failed' ||
+					preSession.state === 'expired' ||
+					preSession.state === 'cancelled'
+				) {
+					return preSession;
+				}
 
 				if (preSession.state === 'finished' && preSession.session_id) {
 					if (!handoffCleared) {
@@ -294,10 +307,6 @@ export const session = {
 					if (preSession.report_status !== 'queued' && preSession.report_status !== 'generating') {
 						return preSession;
 					}
-				}
-
-				if (preSession.state === 'expired' || preSession.state === 'cancelled') {
-					throw new Error(`pre_session 상태가 ${preSession.state}입니다.`);
 				}
 
 				await sleep(intervalMs);
