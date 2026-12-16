@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from .answer_service import submit_answer, checked_question
 from .audience_config import resolve_audience_count
 from .azure_speech import synthesize, VOICES, MAX_WAV_BYTES
+from .question_speech import try_synthesize_typecast
 
 from .config import EVC_TRANSCRIPT_RETENTION_DAYS, EVC_UPLOAD_DIR
 from odi.operator_secrets import provider_setting
@@ -502,7 +503,9 @@ async def question_speech(session_id: UUID, index: int,
             from .qa_persistence import bind_question_audience
             bind_question_audience(record, index, x_audience_id)
             text = question.question
-        audio = await synthesize(text, x_speech_voice)
+        audio = await try_synthesize_typecast(text, x_speech_voice)
+        if audio is None:
+            audio = await synthesize(text, x_speech_voice)
         return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
     except Exception as exc:
         raise _http_error(exc) from exc
