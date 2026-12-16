@@ -539,6 +539,7 @@ class BehaviorChoice(StrictModel):
 class UnityCommand(StrictModel):
     agent_id: str = Field(pattern=AUDIENCE_ID_PATTERN)
     start_time: float = Field(ge=0.0)
+    playback_valid_until_s: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     layer: OutputLayer
     action_id: str = Field(pattern=r"^(face|body|gaze_head)\.[a-z0-9_]+$")
     duration: float = Field(gt=0.0, le=60.0)
