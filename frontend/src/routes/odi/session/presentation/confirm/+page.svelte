@@ -12,7 +12,7 @@
 	import { auth } from '$lib/stores/mainauth';
 	import SessionConfirmCard from '$lib/odi/components/session/SessionConfirmCard.svelte';
 	import SessionModeModal from '$lib/odi/components/session/SessionModeModal.svelte';
-	import { formatDurationMinutes } from '$lib/odi/utils/duration';
+	import { formatDurationInput, formatDurationMinutes } from '$lib/odi/utils/duration';
 
 	import {
 		sessiontime,
@@ -106,23 +106,33 @@
 		}
 	}
 
-	const title = $derived(draft?.environment.title || '발표 제목 없음');
-	const purpose = $derived(draft?.environment.purpose || '발표 목적 없음');
-	const duration = $derived(formatDurationMinutes(draft?.environment.duration_minutes ?? 10));
-	const place = $derived(draft?.environment.place || '발표 환경 없음');
-	const audienceSize = $derived(`${draft?.audience.audience_count ?? 6}명`);
+	const title = $derived(draft?.environment.title || copy($locale, "발표 제목 없음"));
+	const purpose = $derived(copy($locale, draft?.environment.purpose || '발표 목적 없음'));
+	const minutes = $derived(draft?.environment.duration_minutes ?? 10);
+	const duration = $derived(
+		$locale === 'en' ? `${formatDurationInput(minutes)} min` : formatDurationMinutes(minutes)
+	);
+	const place = $derived(copy($locale, draft?.environment.place || '발표 환경 없음'));
+	const count = $derived(draft?.audience.audience_count ?? 6);
+	const audienceSize = $derived(
+		$locale === 'en' ? `${count} ${count === 1 ? 'person' : 'people'}` : `${count}명`
+	);
+	const expertise = $derived(copy($locale, draft?.audience.expertise_level ?? '중간'));
+	const interest = $derived(copy($locale, draft?.audience.interest_level ?? '중간'));
 	const persona = $derived(
-		`전문성 ${draft?.audience.expertise_level ?? '중간'} + 관심도 ${draft?.audience.interest_level ?? '중간'}`
+		$locale === 'en'
+			? `${copy($locale, "전문성 수준")}: ${expertise} · ${copy($locale, "관심도 수준")}: ${interest}`
+			: `전문성 ${expertise} + 관심도 ${interest}`
 	);
 
-	const slideName = $derived(draft?.files.slide?.original_name ?? '발표자료 없음');
-	const paperName = $derived(draft?.files.paper?.original_name ?? '논문 없음');
+	const slideName = $derived(draft?.files.slide?.original_name ?? copy($locale, "발표자료 없음"));
+	const paperName = $derived(draft?.files.paper?.original_name ?? copy($locale, "논문 없음"));
 
 	const summaryItems = $derived([
 		{ label: copy($locale, "발표 시간"), value: duration, icon: sessiontime },
 		{ label: copy($locale, "발표 환경"), value: place, icon: sessionenviron },
 		{ label: copy($locale, "청중 규모"), value: audienceSize, icon: audiencenum },
-		{ label: '청중 페르소나', value: persona, icon: audiencepersona }
+		{ label: copy($locale, "청중 페르소나"), value: persona, icon: audiencepersona }
 	]);
 </script>
 
@@ -148,8 +158,8 @@
 		</div>
 
 		<div class="file-line text-caption-medium">
-			<span>발표자료: {slideName}</span>
-			<span>논문: {paperName}</span>
+			<span>{copy($locale, "발표자료")}: {slideName}</span>
+			<span>{copy($locale, "논문")}: {paperName}</span>
 		</div>
 	</section>
 
@@ -177,7 +187,7 @@
 			{copy($locale, "이번 설정으로 연습을 시작합니다. 저장된 기본 환경은 그대로 유지돼요.")}
 		</p>
 		{#if startError}
-			<p class="start-error" role="alert">{startError}</p>
+			<p class="start-error" role="alert">{copy($locale, startError)}</p>
 		{/if}
 	</section>
 

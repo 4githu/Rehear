@@ -177,7 +177,7 @@
 
 	<footer class="page-actions">
 		{#if saveError}
-			<p class="save-error" role="alert">{saveError}</p>
+			<p class="save-error" role="alert">{copy($locale, saveError)}</p>
 		{/if}
 		<Button
 			variant="primary"

@@ -120,6 +120,7 @@
 			error = '클립보드에 복사하지 못했습니다.';
 		}
 	}
+	const estimatedMinutes = $derived(Math.max(1, Math.round(text.replace(/\s/g, '').length / 320)));
 </script>
 
 <svelte:head><title>{tr($siteLocale, "스크립트 검사 | Re:hear")}</title></svelte:head>
@@ -172,7 +173,7 @@
 								>
 							</div>
 							<textarea
-								aria-label={`슬라이드 ${i + 1} 스크립트`}
+								aria-label={$siteLocale === 'en' ? `Slide ${i + 1} script` : `슬라이드 ${i + 1} 스크립트`}
 								value={section.text}
 								oninput={(e) => sectionChanged(i, e.currentTarget.value)}
 								rows="6"
@@ -197,10 +198,11 @@
 					></textarea>{/if}
 				<footer>
 					<p>
-						총 {text.length.toLocaleString()}자 · 예상 발표 시간 약 {Math.max(
-							1,
-							Math.round(text.replace(/\s/g, '').length / 320)
-						)}분
+						{#if $siteLocale === 'en'}
+							{text.length.toLocaleString('en-US')} {text.length === 1 ? 'character' : 'characters'} · Estimated time: {estimatedMinutes} min
+						{:else}
+							총 {text.length.toLocaleString()}자 · 예상 발표 시간 약 {estimatedMinutes}분
+						{/if}
 					</p>
 					<Button disabled={busy || !text.trim()} onclick={check}
 						>{busy ? tr($siteLocale, "검사 중…") : tr($siteLocale, "다시 검사하기")}</Button
@@ -216,10 +218,10 @@
 					<p class="muted">
 						{tr($siteLocale, "문장 길이, 두괄식 구조, 용어와 구어체 리듬을 살펴봅니다. 제안을 적용하기 전 원문과 비교해 보세요.")}
 					</p>
-					{#if notice}<p role="status">{notice}</p>{/if}
+					{#if notice}<p role="status">{tr($siteLocale, notice)}</p>{/if}
 				</section>{/if}
 		</div>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}{/if}
+		{#if error}<p class="error" role="alert">{tr($siteLocale, error)}</p>{/if}{/if}
 </main>
 
 <style>

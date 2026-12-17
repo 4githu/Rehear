@@ -44,7 +44,7 @@
 		const maxSize = maxSizeMB * 1024 * 1024;
 
 		if (selectedFile.size > maxSize) {
-			alert(`최대 ${maxSizeMB}MB까지 업로드할 수 있습니다.`);
+			alert($locale === 'en' ? `Maximum file size: ${maxSizeMB} MB.` : `최대 ${maxSizeMB}MB까지 업로드할 수 있습니다.`);
 			return;
 		}
 
@@ -133,7 +133,7 @@
 							isBrowserFile(selectedFile) ? selectedFile.size : selectedFile.size_bytes
 						) || copy($locale, "크기 정보 없음")}
 						{#if !isBrowserFile(selectedFile) && selectedFile.page_count}
-							· {selectedFile.page_count}페이지
+							· {selectedFile.page_count}{$locale === 'en' ? (selectedFile.page_count === 1 ? ' page' : ' pages') : '페이지'}
 						{/if}
 					</small>
 				</span>
@@ -173,7 +173,7 @@
 					<p class="text-body helper">{copy($locale, "PDF 파일을 드래그하거나 클릭하여 업로드 해주세요")}</p>
 
 					<p class="text-body helper">
-						최대 {maxSizeMB}MB
+						{$locale === 'en' ? `Max. ${maxSizeMB} MB` : `최대 ${maxSizeMB}MB`}
 					</p>
 				{/if}
 			</div>

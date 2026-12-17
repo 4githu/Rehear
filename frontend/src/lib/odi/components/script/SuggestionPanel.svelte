@@ -7,12 +7,12 @@
 		stale = false,
 		onapply
 	}: { analysis: ScriptAnalysis; stale?: boolean; onapply: (ids: string[]) => void } = $props();
-	const categories = [
-		{ id: 'length', label: '문장 길이 줄이기' },
-		{ id: 'structure', label: '두괄식 구조 개선' },
-		{ id: 'terms', label: '직관적 용어 사용' },
-		{ id: 'rhythm', label: '구어체 리듬 보완' }
-	];
+	const categories = $derived([
+		{ id: 'length', label: tr($siteLocale, '문장 길이 줄이기') },
+		{ id: 'structure', label: tr($siteLocale, '두괄식 구조 개선') },
+		{ id: 'terms', label: tr($siteLocale, '직관적 용어 사용') },
+		{ id: 'rhythm', label: tr($siteLocale, '구어체 리듬 보완') }
+	]);
 	let category = $state('length'),
 		selected = $derived.by<string[]>(() => {
 			analysis;
@@ -23,13 +23,13 @@
 </script>
 
 <section class="surface suggestions">
-	<h2>{tr($siteLocale, "수정 제안")} <span class="chip">{analysis.suggestions.length}문장</span></h2>
+	<h2>{tr($siteLocale, "수정 제안")} <span class="chip">{analysis.suggestions.length}{$siteLocale === 'en' ? '' : '문장'}</span></h2>
 	<div class="categories">
 		{#each categories as item, rowIndex0 (rowIndex0)}<button
 				class:active={category === item.id}
 				onclick={() => (category = item.id)}
 				><strong>{item.label}</strong><small
-					>{analysis.suggestions.filter((s) => s.category === item.id).length}문장</small
+					>{analysis.suggestions.filter((s) => s.category === item.id).length}{$siteLocale === 'en' ? '' : '문장'}</small
 				></button
 			>{/each}
 	</div>
