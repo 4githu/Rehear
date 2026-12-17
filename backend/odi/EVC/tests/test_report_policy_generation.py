@@ -187,3 +187,149 @@ def test_wav_policy_finish_keeps_existing_contract_and_isolates_invalid_findings
         assert current[0]["coaching"] != prior[0]["coaching"]
     else:
         assert current[0] == prior[0]
+
+
+@pytest.mark.parametrize(("mode", "defect"), [
+    ("active", None), ("active", "foreign_quote"), ("active", "duplicate"),
+    ("active", "short_quote"), ("active", "short_answer"), ("active", "mixed"),
+    ("active", "oversized"), ("active", "unavailable"), ("shadow", None), ("legacy", None),
+])
+def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, tmp_path, mode, defect):
+    from odi.db import odidb
+    from odi.EVC.answer_service import submit_answer
+    from odi.EVC.tests.test_answer_service import Provider, setup, wav
+    from odi.EVC.tests.test_report_integrity import bind_db
+    from odi.EVC.tests.test_report_generation import segment
+
+    calls = []
+    db = tmp_path / "qa-report.sqlite"
+    template, pin = bind_db(monkeypatch, db)
+    answers = [
+        "같은 매장의 같은 시간대를 비교했습니다.",
+        "둘째 표본에서도 비교 조건은 그대로였습니다.",
+    ]
+    if defect == "oversized":
+        answers[1] *= 3000
+    elif defect == "short_answer":
+        answers[1] = "네"
+    monkeypatch.setenv("EVC_REPORT_POLICY_MODE", mode)
+    monkeypatch.delenv("REHEAR_DATA_ROOT", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
+
+    class OpenAI:
+        def __init__(self, **_):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(parse=self.parse))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def parse(self, **request):
+            payload = json.loads(request["messages"][1]["content"])
+            calls.append(payload)
+            if defect == "unavailable":
+                raise RuntimeError("provider unavailable")
+            first = {
+                "question_index": 0,
+                "answer_quote": answers[0],
+                "scores": {"understanding": 100, "clarity": 75, "evidence": 50},
+                "strength": "비교 조건을 구체적으로 설명했습니다.",
+                "improvement": "그 조건을 선택한 이유를 덧붙여 보세요.",
+                "suggested_answer": "같은 매장의 같은 시간대를 비교했습니다. 이 조건을 선택한 이유도 이어서 설명하겠습니다.",
+            }
+            second_quote = answers[1][:22].strip()
+            if defect == "foreign_quote":
+                second_quote = answers[0]
+            elif defect == "short_quote":
+                second_quote = answers[1][0]
+            second = {
+                "question_index": 1,
+                "answer_quote": second_quote,
+                "scores": {"understanding": 25, "clarity": None, "evidence": None},
+                "strength": None, "improvement": None, "suggested_answer": None,
+            }
+            indices = {item["question_index"] for item in payload["question_answers"]}
+            assessments = [first] + ([second] if 1 in indices else [])
+            if defect == "duplicate":
+                assessments.append({**second, "scores": {"understanding": 100, "clarity": 100, "evidence": 100}})
+            summary = None
+            if defect == "mixed":
+                refs = {row["ref_id"]: row for row in payload["observation"]["evidence"]}
+                criterion = next(row for row in payload["observation"]["observations"] if row["criterion_id"] == "C2")
+                citation = refs[criterion["allowed_refs"][0]]
+                summary = DraftFinding(
+                    criterion_id="C2", observation_state="observed", coverage_ref=None,
+                    citations=[DraftCitation(ref_id=citation["ref_id"], quote=citation["text"])],
+                    counter_citations=[], title="주장과 근거 점검",
+                    description="발표에서 핵심 주장과 근거를 언급했습니다.", action=None, dimension=None,
+                )
+            result = request["response_format"].model_validate({
+                "policy_version": payload["policy"]["policy_version"],
+                "overall_summary": summary, "key_feedback": {"strengths": [], "improvements": []},
+                "score_descriptions": {"engagement": None, "credibility": None, "clarity": None},
+                "content_feedback": dict.fromkeys(
+                    ("message_clarity", "structure_flow", "evidence_use", "claim_evidence_link", "vocabulary_expression")
+                ),
+                "qa_assessments": assessments,
+            })
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=result))],
+                                   model="qa-report-test", usage=None)
+
+    monkeypatch.setattr(pytest.importorskip("openai"), "OpenAI", OpenAI)
+
+    async def finish():
+        source = iter(answers)
+
+        async def transcribe(_):
+            return next(source)
+
+        store, record, token = await setup(2)
+        record.owner_user_id, record.template_id, record.pre_session_pin = "owner", template, pin
+        odidb.bind_pre_session_evc(pin, str(record.session_id), db_path=db)
+        record.report_segments = [segment(1, .5, 10)]
+        record.step = 1
+        odidb.upsert_presentation_segment(evc_session_id=str(record.session_id), step=1,
+            segment=record.report_segments[0].model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+        for index in range(2):
+            saved = await submit_answer(session_id=record.session_id, token=token, index=index, request_id=uuid4(),
+                audio=wav(), next_audience_id="audience_02" if index == 0 else "", transcriber=transcribe,
+                provider=Provider(), store=store)
+            assert saved["transcript"] == answers[index]
+        response = await finish_session_with_report(
+            session_id=record.session_id, token=token, store=store,
+            payload=ReportFinishRequest(request_id=uuid4()), provider=_LegacyNarrative(),
+        )
+        persisted = odidb.get_session(response.persistent_session_id, db_path=db)["feedback"]
+        assert persisted["qa_feedback"] == response.report.model_dump(mode="json")["qa_feedback"]
+        return persisted
+
+    report = asyncio.run(finish())
+    qa = report["qa_feedback"]
+    assert [row["answer"] for row in qa["questions"]] == answers
+    assert report["score"]["overall_score"] == 75
+    if mode == "legacy":
+        assert not calls
+    else:
+        assert len(calls) == 1
+        assert [(row["question_index"], row["question"], row["answer"]) for row in calls[0]["question_answers"]] == [
+            (i, qa["questions"][i]["question"], answers[i])
+            for i in range(1 if defect == "oversized" else 2)
+        ]
+    first, second = qa["questions"]
+    if mode != "active" or defect == "unavailable":
+        assert qa["score"] is first["scores"] is second["scores"] is None
+        assert first["strength"] is first["improvement"] is first["suggested_answer"] is None
+        return
+    assert first["scores"] == {"understanding": 100, "clarity": 75, "evidence": 50}
+    assert first["strength"] == "비교 조건을 구체적으로 설명했습니다."
+    assert first["improvement"] == "그 조건을 선택한 이유를 덧붙여 보세요."
+    assert first["suggested_answer"].startswith(answers[0])
+    if defect == "mixed":
+        assert report["ai_insight"]["title"] == "주장과 근거 점검"
+    if defect in {"foreign_quote", "duplicate", "short_quote", "oversized"}:
+        assert second["scores"] is None and qa["score"] == 75
+    else:
+        assert second["scores"] == {"understanding": 25, "clarity": None, "evidence": None}
+        assert qa["score"] == 50

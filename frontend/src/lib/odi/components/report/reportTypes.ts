@@ -119,17 +119,17 @@ export type ReportQaQuestion = {
 	answer_end_sec?: number;
 	answer_duration_sec?: number;
 	scores?: {
-		understanding?: number;
-		clarity?: number;
-		evidence?: number;
-	};
-	strength?: string;
-	improvement?: string;
-	suggested_answer?: string;
+		understanding?: number | null;
+		clarity?: number | null;
+		evidence?: number | null;
+	} | null;
+	strength?: string | null;
+	improvement?: string | null;
+	suggested_answer?: string | null;
 };
 
 export type ReportQaFeedback = {
-	score?: number;
+	score?: number | null;
 	summary?: string;
 	average_answer_seconds?: number;
 	questions?: ReportQaQuestion[];

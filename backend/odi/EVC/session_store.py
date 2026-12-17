@@ -221,6 +221,21 @@ class SessionStore:
             record.last_access_monotonic = self._clock()
             record.updated_at = datetime.now(timezone.utc)
 
+    @asynccontextmanager
+    async def locked_session_for_binding(
+        self, session_id: UUID, owner_user_id: str, pre_session_pin: str,
+    ) -> AsyncIterator[SessionRecord | None]:
+        async with self._store_lock:
+            record = self._sessions.get(session_id)
+        if record is None or record.owner_user_id != owner_user_id or record.pre_session_pin != pre_session_pin:
+            yield None
+            return
+        async with record.lock:
+            if self._sessions.get(session_id) is not record or self._is_expired(record):
+                yield None
+            else:
+                yield record
+
     async def delete_session(self, session_id: UUID, token: str) -> None:
         record = await self.get_authorized_session(session_id, token)
         async with record.lock:

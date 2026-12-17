@@ -149,7 +149,7 @@ def test_limited_followup_saves_only_questions_that_were_asked(end_after_first):
     asyncio.run(run())
 
 
-def test_llm_failure_retries_saved_transcript_and_rejects_changed_audio():
+def test_followup_provider_failure_saves_answer_and_keeps_planned_question():
     async def run():
         store, record, token = await setup(2)
         provider = Provider()
@@ -160,16 +160,67 @@ def test_llm_failure_retries_saved_transcript_and_rejects_changed_audio():
             return "실제 응답"
         args = dict(session_id=record.session_id, token=token, index=0, request_id=uuid4(), audio=wav(),
                     next_audience_id="audience_02", store=store, provider=provider, transcriber=stt)
-        with pytest.raises(QuestionGenerationProviderError):
-            await submit_answer(**args)
-        assert record.qa_answers[0]["transcript"] == "실제 응답"
-        assert not record.qa_answers[0].get("response")
+        result = await submit_answer(**args)
+        assert result["saved"] and result["transcript"] == "실제 응답"
+        assert result["total"] == 2
+        assert result["next_question"]["id"] == "q2"
+        assert result["next_question"]["order"] == 2
+        assert result["next_question"]["question"] == "기존 질문 2?"
+        assert await submit_answer(**args) == result
         with pytest.raises(HTTPException) as exc:
-            await submit_answer(**{**args, "request_id": uuid4()})
+            await submit_answer(**{**args, "audio": wav()[:-1] + b"\1"})
         assert exc.value.status_code == 409
-        provider.fail = False
-        assert (await submit_answer(**args))["next_question"]["order"] == 2
         assert len(calls) == 1
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("offer_later_question", [False, True])
+def test_followup_preserves_remaining_questions_and_answers_for_legacy_client(monkeypatch, offer_later_question):
+    from odi.EVC.report_schema import ReportFinishRequest
+    from odi.EVC.report_v2 import report_service
+    from odi.EVC.tests.test_report_generation import segment
+
+    monkeypatch.setenv("EVC_REPORT_POLICY_MODE", "legacy")
+    monkeypatch.setattr(report_service, "provider_setting", lambda *_: "")
+
+    async def run():
+        store, record, token = await setup(3)
+        record.report_segments = [segment(1, .5, 10)]
+        record.step = 1
+        first_offer = "기존 질문  3?" if offer_later_question else "Can you clarify?"
+        first_question = "기존 질문 2?" if offer_later_question else "Can you clarify?"
+
+        class RepeatingProvider:
+            def generate(self, payload):
+                question = first_offer if payload["next_question_order"] == 2 else first_question.upper()
+                return GeneratedQuestionSet(questions=[GeneratedQuestion(
+                    id="q1", order=1, question=question, intent="확인", source_steps=[1],
+                )])
+
+        answers = iter(["첫 답변", "확인 답변", "마지막 답변"])
+
+        async def stt(_):
+            return next(answers)
+
+        args = dict(session_id=record.session_id, token=token, audio=wav(), store=store,
+                    provider=RepeatingProvider(), transcriber=stt)
+        for index, question in enumerate([first_question, "기존 질문 3?", None]):
+            result = await submit_answer(**args, index=index, request_id=uuid4(),
+                                         next_audience_id="audience_02" if question else "")
+            assert result["saved"] and result["total"] == 3
+            if question:
+                assert result["next_question"]["id"] == f"q{index + 2}"
+                assert result["next_question"]["order"] == index + 2
+                assert result["next_question"]["question"] == question
+            else:
+                assert result["next_question"] is None
+
+        result = await report_service.finish_session_with_report(session_id=record.session_id, token=token,
+            payload=ReportFinishRequest(request_id=uuid4()), store=store)
+        questions = result.report.qa_feedback.questions
+        assert [item.question for item in questions] == ["기존 질문 1?", first_question, "기존 질문 3?"]
+        assert [item.answer for item in questions] == ["첫 답변", "확인 답변", "마지막 답변"]
+
     asyncio.run(run())
 
 

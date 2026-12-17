@@ -166,6 +166,81 @@ def test_recovery_restores_qa_and_order(monkeypatch, tmp_path):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("path", ["finish", "retry", "retry-after-disconnect", "retry-after-report-failure"])
+def test_report_can_use_transcript_after_answer_submission_is_cancelled(monkeypatch, tmp_path, path):
+    from fastapi import HTTPException
+    from odi.EVC import answer_service
+    from odi.EVC.report_schema import ReportFinishRequest
+    from odi.EVC.report_v2 import report_service
+    from odi.EVC.tests.test_answer_service import setup, wav
+
+    async def run():
+        template, pin = bind_db(monkeypatch, tmp_path / "cancelled-answer.db")
+        store, record, token = await setup(2)
+        record.owner_user_id, record.template_id, record.pre_session_pin = "owner", template, pin
+        record.step = 1
+        record.report_segments = [segment(1, .5, 5)]
+        odidb.upsert_presentation_segment(evc_session_id=str(record.session_id), step=1,
+            segment=record.report_segments[0].model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+        generating = asyncio.Event()
+
+        async def transcribe(_):
+            return "전사가 저장된 답변"
+
+        async def generate(*args, **kwargs):
+            generating.set()
+            await asyncio.Future()
+
+        monkeypatch.setattr(answer_service, "generate_questions", generate)
+        monkeypatch.setenv("EVC_REPORT_POLICY_MODE", "legacy")
+        monkeypatch.setattr(report_service, "provider_setting", lambda *_: "")
+        answer_args = dict(session_id=record.session_id, token=token, index=0, request_id=uuid4(),
+            audio=wav(), transcriber=transcribe, store=store, next_audience_id="audience_02")
+        answer = asyncio.create_task(answer_service.submit_answer(**answer_args))
+
+        async def finish():
+            if path == "finish":
+                return await report_service.finish_session_with_report(session_id=record.session_id, token=token,
+                    payload=ReportFinishRequest(request_id=uuid4()), store=store)
+            return await report_service.recover_pre_session_report(
+                pin_code=pin, owner_user_id="owner", request_id=uuid4(), store=store,
+            )
+
+        try:
+            await asyncio.wait_for(generating.wait(), timeout=5)
+            with pytest.raises(report_service.ReportGenerationInProgressError):
+                await finish()
+        finally:
+            answer.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await answer
+
+        if path == "retry-after-disconnect":
+            await store.delete_session(record.session_id, token)
+        if path == "retry-after-report-failure":
+            async def fail_report(*args, **kwargs):
+                raise RuntimeError("synthetic report failure")
+
+            with monkeypatch.context() as m:
+                m.setattr(report_service, "_generate_from_snapshot", fail_report)
+                with pytest.raises(RuntimeError, match="synthetic report failure"):
+                    await finish()
+            with pytest.raises(HTTPException) as error:
+                await asyncio.wait_for(answer_service.submit_answer(**answer_args), timeout=5)
+            assert error.value.status_code == 409
+
+        report = (await finish()).report
+        assert [(row.question, row.answer) for row in report.qa_feedback.questions] == [
+            ("기존 질문 1?", "전사가 저장된 답변"),
+        ]
+        if path == "retry":
+            with pytest.raises(HTTPException) as error:
+                await asyncio.wait_for(answer_service.submit_answer(**answer_args), timeout=5)
+            assert error.value.status_code == 409
+
+    asyncio.run(run())
+
+
 def test_recovery_rejects_missing_segment(monkeypatch, tmp_path):
     from odi.EVC.report_service import recover_pre_session_report, ReportSourceMissingError
     template, pin = bind_db(monkeypatch, tmp_path / "missing.db")

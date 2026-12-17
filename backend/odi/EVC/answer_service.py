@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import wave
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from .session_store import session_store
 from .qa_persistence import persist_qa_state
 from .schema import GeneratedQuestion
 
+logger = logging.getLogger(__name__)
 MAX_QUESTIONS_WITH_FOLLOWUP = 2
 
 
@@ -20,6 +22,10 @@ def checked_question(record, index):
     if record.question_generation_status != "ready" or not 0 <= index < len(record.generated_questions):
         raise HTTPException(404, "Question not found")
     return record.generated_questions[index]
+
+
+def _normalized_question(text: str) -> str:
+    return " ".join(text.lower().split())
 
 
 async def submit_answer(*, session_id, token, index, request_id: UUID, audio: bytes,
@@ -49,7 +55,8 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 raise HTTPException(409, "Answer already submitted with different data")
             if entry and entry.get("response"):
                 return entry["response"]
-            if record.report_generation_status in ("generating", "ready"):
+            if (record.report_generation_status in ("generating", "ready")
+                    or (record.pre_session_pin and record.report_generation_status == "failed")):
                 raise HTTPException(409, "Session is already finishing")
             if index != sum(bool(v.get("response")) for v in record.qa_answers.values()):
                 raise HTTPException(409, "Answer the current question first")
@@ -90,6 +97,7 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
 
         async with store.locked_session(session_id, token) as record:
             planned_question = record.generated_questions[index + 1] if index + 1 < total else None
+            later_questions = record.generated_questions[index + 2:total]
             history = [
                 {"question_index": k, "question": v["question"], "answer": v["transcript"],
                  "source_steps": v.get("source_steps", [])}
@@ -115,15 +123,21 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 pending = entry["pending_next_question"]
                 candidate = GeneratedQuestion.model_validate(pending) if pending is not None else None
             else:
-                generated = await generate_questions(payload, provider=provider)
-                candidate = next(iter(generated.questions), None)
+                try:
+                    generated = await generate_questions(payload, provider=provider)
+                    candidate = next(iter(generated.questions), None)
+                except QuestionGenerationProviderError:
+                    logger.warning("Adaptive question generation failed. Using the planned question.")
+                    candidate = planned_question
+
+                reserved_questions = {
+                    _normalized_question(turn["question"]) for turn in history
+                } | {_normalized_question(question.question) for question in later_questions}
+                if candidate is not None and _normalized_question(candidate.question) in reserved_questions:
+                    candidate = planned_question
             if candidate is None:
                 total = index + 1
-            elif " ".join(candidate.question.lower().split()) in {
-                " ".join(h["question"].lower().split()) for h in history
-            }:
-                raise QuestionGenerationProviderError("Next question repeats an answered question")
-            elif candidate.question == planned_question.question:
+            elif _normalized_question(candidate.question) == _normalized_question(planned_question.question):
                 next_question = planned_question
             else:
                 next_question = candidate.model_copy(update={"id": f"q{index + 2}", "order": index + 2})

@@ -13,7 +13,7 @@ from odi.db import odidb
 from odi.operator_secrets import provider_setting
 
 from .report_aggregation import aggregate_report
-from .report_draft import project_report_draft
+from .report_draft import ValidatedReportDraft, project_report_draft
 from .report_generation import (
     ReportInsightProvider,
     ReportInsightProviderError,
@@ -96,7 +96,8 @@ def _provider_setup_id(provider: ReportInsightProvider | None, *, mode: ReportPo
     setup = {
         "model": OPENAI_EVC_MODEL, "reasoning": OPENAI_EVC_REASONING_EFFORT,
         "provider_configured": bool(provider_setting("OPENAI_API_KEY")), "custom_provider": custom_provider,
-        "legacy_prompt": "report-narrative-v2", "policy_prompt": _POLICY_PROMPT_VERSION,
+        "legacy_prompt": "report-narrative-v2",
+        "policy_prompt": "eait-report-draft-v4" if mode == "legacy" else _POLICY_PROMPT_VERSION,
         "timeout": EVC_LLM_TIMEOUT_S, "retries": EVC_PROVIDER_RETRIES,
         "input_budget": EVC_REPORT_MAX_INPUT_CHARS, "evidence_limit": EVC_REPORT_MAX_EVIDENCE_SEGMENTS,
     }
@@ -127,16 +128,37 @@ def _provisional_scores(segments: list[ReportSegmentRecord]) -> ProvisionalScore
     )
 
 
+def _transcribed_answers(answers: dict[int, dict] | dict[str, dict]) -> list[QuestionAnswerEvidence]:
+    history = []
+    for index, answer in sorted(answers.items(), key=lambda item: int(item[0])):
+        transcript = answer.get("transcript") or ""
+        if not transcript.strip():
+            raise ReportGenerationInProgressError("Q&A transcription is not complete")
+        history.append(QuestionAnswerEvidence(
+            question_index=int(index), question=answer["question"], intent=answer.get("intent"), answer=transcript,
+            answer_duration_sec=answer.get("answer_duration_s"),
+        ))
+    return history
+
+
 def _build_qa_feedback(
     history: list[QuestionAnswerEvidence],
     presentation_seconds: int,
+    draft: ValidatedReportDraft | None,
 ) -> QASessionFeedback | None:
     if not history:
         return None
+    assessments = {item.question_index: item for item in draft.qa_assessments} if draft else {}
     elapsed = float(presentation_seconds)
     questions: list[QuestionFeedback] = []
+    question_scores = []
     for item in history:
         duration = item.answer_duration_sec
+        assessment = assessments.get(item.question_index)
+        if assessment is not None:
+            scores = [score for score in assessment.scores.model_dump().values() if score is not None]
+            if scores:
+                question_scores.append(sum(scores) / len(scores))
         questions.append(QuestionFeedback(
             question_index=item.question_index,
             question=item.question,
@@ -144,12 +166,22 @@ def _build_qa_feedback(
             time_sec=elapsed,
             answer=item.answer,
             answer_duration_sec=duration,
+            scores=assessment.scores if assessment else None,
+            strength=assessment.strength if assessment else None,
+            improvement=assessment.improvement if assessment else None,
+            suggested_answer=assessment.suggested_answer if assessment else None,
         ))
         elapsed += duration or 0.0
     durations = [item.answer_duration_sec for item in history if item.answer_duration_sec is not None]
     average = sum(durations) / len(durations) if durations else None
+    summary = (
+        f"{len(question_scores)}개 문항의 답변을 평가했습니다."
+        if question_scores
+        else "질문과 답변 기록을 확인할 수 있습니다. 문항별 점수는 평가 근거가 있는 경우에만 표시됩니다."
+    )
     return QASessionFeedback(
-        summary="질문과 답변 기록을 확인할 수 있습니다. 문항별 점수는 평가 근거가 있는 경우에만 표시됩니다.",
+        score=int(sum(question_scores) / len(question_scores) + 0.5) if question_scores else None,
+        summary=summary,
         average_answer_seconds=round(average, 1) if average is not None else None,
         questions=questions,
     )
@@ -210,7 +242,7 @@ async def _generate_final_report(
         narrative, candidate = await asyncio.gather(
             legacy_narrative(),
             generate_policy_report(session_id=session_id, title=title, slides=slides, segments=segments,
-                                   mode=mode, policy=policy),
+                                   mode=mode, policy=policy, qa_history=qa_history),
         )
     report = aggregate_report(
         segments=segments, planned_seconds=planned_seconds, qa_seconds=qa_seconds,
@@ -224,7 +256,8 @@ async def _generate_final_report(
         logger.info(json.dumps({"event": "evc_report_policy_projection", "session_id": session_id,
                                 "projected": projected}, separators=(",", ":")))
     report.qa_history = qa_history
-    report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds)
+    report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds,
+                                            candidate if mode == "active" else None)
     return report
 
 
@@ -361,25 +394,19 @@ async def finish_session_with_report(
         if claim:
             snapshot = _ReportSnapshot.model_validate(claim["snapshot"])
         else:
-            if record.qa_lock.locked() or any(not v.get("response") for v in record.qa_answers.values()):
+            if record.qa_lock.locked():
                 raise ReportGenerationInProgressError("Q&A answer processing is not complete")
             if not record.report_segments:
                 raise ReportSourceMissingError("no analyzed presentation segments are available")
             if [item.step for item in record.report_segments] != list(range(1, record.step + 1)):
                 record.provisional_scores = None
                 raise ReportSourceMissingError("incomplete analyzed presentation segments")
-            qa_history = [
-                QuestionAnswerEvidence(
-                    question_index=k, question=v["question"], intent=v.get("intent"), answer=v["transcript"],
-                    answer_duration_sec=v.get("answer_duration_s"),
-                )
-                for k, v in sorted(record.qa_answers.items()) if v.get("response")
-            ]
             snapshot = _new_snapshot(
                 title=record.presentation_title, slides=[item.model_copy(deep=True) for item in record.slides],
                 segments=[item.model_copy(deep=True) for item in record.report_segments],
                 reactions=[item.model_copy(deep=True) for item in record.report_reactions],
-                qa_history=qa_history, planned_seconds=payload.planned_seconds, qa_seconds=payload.qa_seconds,
+                qa_history=_transcribed_answers(record.qa_answers), planned_seconds=payload.planned_seconds,
+                qa_seconds=payload.qa_seconds,
                 stt_provider=record.stt_provider_name, warnings=[], generator="deterministic-v2", provider=provider,
             )
             if identity:
@@ -477,6 +504,7 @@ async def recover_pre_session_report(
     planned_seconds: int = 0,
     qa_seconds: int = 0,
     provider: ReportInsightProvider | None = None,
+    store: SessionStore = session_store,
 ) -> ReportFinishResponse:
     pre_session = odidb.get_pre_session_by_pin(pin_code)
     if pre_session is None:
@@ -493,32 +521,37 @@ async def recover_pre_session_report(
         raise ReportSourceMissingError("persisted presentation segments do not exist")
     identity = {"pin_code": pin_code, "owner_user_id": owner_user_id, "template_id": pre_session["template_id"],
                 "evc_session_id": evc_session_id}
-    claim = _claim_report(identity, request_id)
-    if claim is None:
-        segments = [ReportSegmentRecord.model_validate(item) for item in
-                    odidb.list_owned_presentation_segments(evc_session_id, owner_user_id, pin_code)]
-        reactions = [ReportReactionRecord.model_validate(item) for item in odidb.list_presentation_reactions(evc_session_id)]
-        if not segments:
-            raise ReportSourceMissingError("persisted presentation segments do not exist")
-        if [item.step for item in segments] != list(range(1, len(segments) + 1)):
-            raise ReportSourceMissingError("incomplete persisted presentation segments")
-        qa_state = odidb.get_presentation_qa(evc_session_id, owner_user_id=owner_user_id, pre_session_pin=pin_code)
-        answers = (qa_state or {}).get("answers", {})
-        if any(not answer.get("response") for answer in answers.values()):
-            raise ReportGenerationInProgressError("persisted Q&A answer processing is not complete")
-        qa_history = [QuestionAnswerEvidence(question_index=int(k), question=v["question"],
-            intent=v.get("intent"), answer=v["transcript"], answer_duration_sec=v.get("answer_duration_s"))
-            for k, v in sorted(answers.items(), key=lambda item: int(item[0]))]
-        environment = (pre_session.get("template_snapshot") or template_record.get("template") or {}).get("environment") or {}
-        warnings = ["recovered_from_persistent_segments"]
-        if qa_state is None:
-            warnings.append("qa_history_unavailable")
-        snapshot = _new_snapshot(
-            title=str(environment.get("title") or "발표"), slides=[], segments=segments, reactions=reactions,
-            qa_history=qa_history, planned_seconds=planned_seconds, qa_seconds=qa_seconds, stt_provider=None,
-            warnings=warnings, generator="deterministic-v2-recovery", provider=provider,
-        )
-        claim = _claim_report(identity, request_id, snapshot)
+    session_id = UUID(evc_session_id)
+    async with store.locked_session_for_binding(session_id, owner_user_id, pin_code) as record:
+        claim = _claim_report(identity, request_id)
+        if claim is None:
+            if record is not None and record.qa_lock.locked():
+                raise ReportGenerationInProgressError("Q&A answer processing is not complete")
+            segments = [ReportSegmentRecord.model_validate(item) for item in
+                        odidb.list_owned_presentation_segments(evc_session_id, owner_user_id, pin_code)]
+            reactions = [ReportReactionRecord.model_validate(item)
+                         for item in odidb.list_presentation_reactions(evc_session_id)]
+            if not segments:
+                raise ReportSourceMissingError("persisted presentation segments do not exist")
+            if [item.step for item in segments] != list(range(1, len(segments) + 1)):
+                raise ReportSourceMissingError("incomplete persisted presentation segments")
+            qa_state = odidb.get_presentation_qa(evc_session_id, owner_user_id=owner_user_id, pre_session_pin=pin_code)
+            qa_history = _transcribed_answers((qa_state or {}).get("answers", {}))
+            environment = (pre_session.get("template_snapshot") or template_record.get("template") or {}).get("environment") or {}
+            warnings = ["recovered_from_persistent_segments"]
+            if qa_state is None:
+                warnings.append("qa_history_unavailable")
+            snapshot = _new_snapshot(
+                title=str(environment.get("title") or "발표"), slides=[], segments=segments, reactions=reactions,
+                qa_history=qa_history, planned_seconds=planned_seconds, qa_seconds=qa_seconds, stt_provider=None,
+                warnings=warnings, generator="deterministic-v2-recovery", provider=provider,
+            )
+            claim = _claim_report(identity, request_id, snapshot)
+        if record is not None and claim["status"] != "ready":
+            record.presentation_status = "finishing"
+            record.report_generation_status = "generating"
+            record.report_generation_request_id = request_id
+            record.report_generation_error = None
 
     if claim["status"] == "ready":
         state = claim
@@ -528,14 +561,24 @@ async def recover_pre_session_report(
             report = await _generate_from_snapshot(evc_session_id, snapshot, provider)
             state = _publish_report(identity, claim, report)
         except (Exception, asyncio.CancelledError) as exc:
-            try:
-                odidb.fail_report_context(evc_session_id=evc_session_id, lease_token=claim["lease_token"],
-                                          error_code=type(exc).__name__)
-            except Exception:
-                logger.exception("Could not release report lease")
+            async with store.locked_session_for_binding(session_id, owner_user_id, pin_code) as record:
+                try:
+                    owns_failure = odidb.fail_report_context(
+                        evc_session_id=evc_session_id, lease_token=claim["lease_token"], error_code=type(exc).__name__,
+                    )
+                except Exception:
+                    logger.exception("Could not release report lease")
+                else:
+                    if owns_failure and record is not None:
+                        record.presentation_status = "finished"
+                        record.report_generation_status = "failed"
+                        record.report_generation_error = type(exc).__name__
             raise
     report = _read_completed(state)
+    async with store.locked_session_for_binding(session_id, owner_user_id, pin_code) as record:
+        if record is not None:
+            _adopt_completed(record, state)
     return ReportFinishResponse(
-        session_id=UUID(evc_session_id), generated_at=report.generation.generated_at,
+        session_id=session_id, generated_at=report.generation.generated_at,
         persistent_session_id=state["odi_session_id"], report=report,
     )

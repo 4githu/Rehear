@@ -536,7 +536,7 @@
 							{#each [{ label: copy($locale, "질문 이해"), value: selectedQuestion?.scores?.understanding }, { label: copy($locale, "답변 명확성"), value: selectedQuestion?.scores?.clarity }, { label: copy($locale, "근거 활용"), value: selectedQuestion?.scores?.evidence }] as metric, rowIndex5 (rowIndex5)}<div
 								>
 									<span>{metric.label}</span><strong
-										>{metric.value ?? '—'}<small>{metric.value !== undefined ? '/100' : ''}</small
+										>{metric.value ?? '—'}<small>{metric.value != null ? '/100' : ''}</small
 										></strong
 									>
 								</div>{/each}

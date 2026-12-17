@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .report_context import EvidenceRef, ReportContext
 from .report_policy import CriterionId, ReportPolicy, ReportTarget
-from .report_schema import AIInsight, AIInsightItem, ReportFeedback, ReportSegmentRecord
+from .report_schema import (
+    AIInsight, AIInsightItem, QuestionAnswerEvidence, QuestionScoreValues, ReportFeedback, ReportSegmentRecord,
+)
 
 
 DraftTarget = Literal[
@@ -84,12 +87,28 @@ class DraftKeyFeedback(_DraftModel):
     improvements: list[DraftFinding]
 
 
+class DraftQaScores(_DraftModel):
+    understanding: int | None
+    clarity: int | None
+    evidence: int | None
+
+
+class DraftQaAssessment(_DraftModel):
+    question_index: int
+    answer_quote: str
+    scores: DraftQaScores
+    strength: str | None
+    improvement: str | None
+    suggested_answer: str | None
+
+
 class ReportDraft(_DraftModel):
     policy_version: str
     overall_summary: DraftFinding | None
     key_feedback: DraftKeyFeedback
     score_descriptions: DraftScoreDescriptions
     content_feedback: DraftContentFeedback
+    qa_assessments: list[DraftQaAssessment] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -104,10 +123,20 @@ class _VerifiedFinding:
 
 
 @dataclass(frozen=True)
+class _VerifiedQaAssessment:
+    question_index: int
+    scores: QuestionScoreValues
+    strength: str | None
+    improvement: str | None
+    suggested_answer: str | None
+
+
+@dataclass(frozen=True)
 class ValidatedReportDraft:
     findings: tuple[_VerifiedFinding, ...]
     rejected: dict[str, int]
     submitted_card_targets: frozenset[DraftTarget] = frozenset()
+    qa_assessments: tuple[_VerifiedQaAssessment, ...] = ()
 
 
 def _citation_matches(
@@ -147,8 +176,50 @@ def _copy_error(target: DraftTarget, finding: DraftFinding, title: str | None, a
     return None
 
 
+def _qa_copy(value: str | None, limit: int) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    if not value or len(value) > limit:
+        return None
+    return value
+
+
+def _verified_qa_assessments(
+    assessments: list[DraftQaAssessment],
+    question_answers: Sequence[QuestionAnswerEvidence],
+    rejected: Counter[str],
+) -> tuple[_VerifiedQaAssessment, ...]:
+    answers = {turn.question_index: turn.answer for turn in question_answers}
+    counts = Counter(item.question_index for item in assessments)
+    verified = []
+    for item in assessments:
+        if counts[item.question_index] != 1:
+            rejected["qa_duplicate"] += 1
+            continue
+        answer = answers.get(item.question_index)
+        quote = item.answer_quote
+        if (answer is None or not min(8, len(answer.strip())) <= len(quote) <= 120
+                or quote not in answer or quote != quote.strip() or not any(c.isalnum() for c in quote)):
+            rejected["qa_citation"] += 1
+            continue
+        scores = item.scores.model_dump(exclude_none=True)
+        if not scores or any(value not in {0, 25, 50, 75, 100} for value in scores.values()):
+            rejected["qa_score"] += 1
+            continue
+        verified.append(_VerifiedQaAssessment(
+            question_index=item.question_index,
+            scores=QuestionScoreValues(**scores),
+            strength=_qa_copy(item.strength, 245),
+            improvement=_qa_copy(item.improvement, 245),
+            suggested_answer=_qa_copy(item.suggested_answer, 450),
+        ))
+    return tuple(verified)
+
+
 def validate_report_draft(
-    draft: ReportDraft, context: ReportContext, policy: ReportPolicy, segments: list[ReportSegmentRecord]
+    draft: ReportDraft, context: ReportContext, policy: ReportPolicy, segments: list[ReportSegmentRecord],
+    *, question_answers: Sequence[QuestionAnswerEvidence] = (),
 ) -> ValidatedReportDraft:
     """Reject only the affected report finding at the provider boundary."""
     if draft.policy_version != policy.policy_version or context.policy_fingerprint != policy.fingerprint:
@@ -232,7 +303,8 @@ def validate_report_draft(
                 rejected["duplicate_c3"] += 1
                 break
     submitted_cards = frozenset(target for target, item in findings if target in _CARD_TARGETS and item is not None)
-    return ValidatedReportDraft(tuple(verified), dict(rejected), submitted_cards)
+    qa_assessments = _verified_qa_assessments(draft.qa_assessments, question_answers, rejected)
+    return ValidatedReportDraft(tuple(verified), dict(rejected), submitted_cards, qa_assessments)
 
 
 def project_report_draft(report: ReportFeedback, draft: ValidatedReportDraft) -> dict[str, int]:
