@@ -460,7 +460,7 @@
 				<div class="qa-summary surface-card">
 					<div class="ring-score">
 						<strong>{qaFeedback?.score ?? '--'}</strong><span>/100</span><small
-							>{qaFeedback?.score != null ? scoreGrade(qaFeedback.score) : tr($siteLocale, "평가 대기")}</small
+							>{qaFeedback?.score != null ? tr($siteLocale, scoreGrade(qaFeedback.score)) : tr($siteLocale, "평가 대기")}</small
 						>
 					</div>
 					<div class="qa-summary-copy">
@@ -497,7 +497,7 @@
 							><span>Q{index + 1}</span><strong>{question.question}</strong><small
 								>{qaScore(question) === null
 									? tr($siteLocale, "평가 대기")
-									: scoreGrade(qaScore(question) ?? 0)}</small
+									: tr($siteLocale, scoreGrade(qaScore(question) ?? 0))}</small
 							></button
 						>
 					{/each}
