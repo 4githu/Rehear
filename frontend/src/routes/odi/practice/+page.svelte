@@ -113,7 +113,7 @@
 							activeId = '';
 							runId = '';
 							runStage = '';
-						}}>{trainingNames[id]}</Button
+						}}>{tr($siteLocale, trainingNames[id])}</Button
 					>{/each}
 			</div>
 		</section>

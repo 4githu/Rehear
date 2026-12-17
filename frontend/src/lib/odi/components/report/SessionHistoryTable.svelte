@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
+	import { englishSummary } from './englishFeedback';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy, duration } from "$lib/odi/i18n";
 	import { grade, shortDate, type SessionSummary } from '$lib/odi/domain/sessionSummary';
@@ -34,18 +36,18 @@
 			>{#each rows as row, i (row.id)}<tr
 					><td
 						>{#if rounds}<span class="chip">{$locale === 'en' ? `Session ${roundNumbers[row.id] ?? total - offset - i}` : `${roundNumbers[row.id] ?? total - offset - i}회차`}</span
-							>{:else}<span class="chip">{copy($locale, row.type)}</span><strong>{row.title}</strong><small
+							>{:else}<span class="chip">{copy($locale, row.type)}</span><strong>{sessionTitle($locale, row.title)}</strong><small
 								>{$locale === 'en' ? `${row.session.template?.environment?.duration_minutes ?? 0} min · ${row.audience} people` : `${row.details} · 청중 ${row.audience}인`}</small
 							>{/if}</td
 					><td>{duration($locale, row.seconds)}</td><td
 						><b>{row.score ?? '—'}</b><small>{copy($locale, grade(row.score))}</small></td
-					><td class="feedback">{row.summary}</td><td>{shortDate(row.date)}</td><td
+					><td class="feedback">{$locale === 'en' ? englishSummary(row.summary, row.score) : row.summary}</td><td>{shortDate(row.date)}</td><td
 						><div class="actions">
 							<Button size="sm" href={`/report/${row.id}`}>{copy($locale, "자세히 보기")}</Button><button
 								class="delete"
 								disabled={deletingId === row.id}
 								onclick={() => ondelete(row)}
-								aria-label={`${row.title} 리포트 삭제`}>×</button
+								aria-label={$locale === 'en' ? `Delete report: ${sessionTitle($locale, row.title)}` : `${sessionTitle($locale, row.title)} 리포트 삭제`}>×</button
 							>
 						</div></td
 					></tr

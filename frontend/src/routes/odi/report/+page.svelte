@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy, duration } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
@@ -49,19 +50,19 @@
 		try {
 			records = await session.listAllSessions();
 		} catch (e) {
-			error = e instanceof Error ? e.message : '기록을 불러오지 못했습니다.';
+			error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not load reports.' : '기록을 불러오지 못했습니다.';
 		} finally {
 			loading = false;
 		}
 	}
 	async function remove(row: SessionSummary) {
-		if (!confirm(`“${row.title}” 리포트를 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
+		if (!confirm($locale === "en" ? `Delete the report for “${sessionTitle($locale, row.title)}”? This cannot be undone.` : `“${row.title}” 리포트를 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
 		deletingId = row.id;
 		try {
 			await session.deleteSession(row.id);
 			records = records.filter((r) => r.session_id !== row.id);
 		} catch (e) {
-			error = e instanceof Error ? e.message : '삭제 실패';
+			error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not delete the report.' : '삭제 실패';
 		} finally {
 			deletingId = '';
 		}
@@ -110,7 +111,7 @@
 						onselect={() => (selected = topic.id)}
 					/>{/each}
 			</div>
-			{#if active}<h2>{active.latest.title}</h2>
+			{#if active}<h2>{sessionTitle($locale, active.latest.title)}</h2>
 				<p class="muted">{$locale === 'en' ? `${active.latest.session.template?.environment?.duration_minutes ?? 0} min · ${active.latest.audience} people` : `${active.latest.details} · 청중 ${active.latest.audience}인`}</p>{/if}{/if}
 		<div class="toolbar">
 			<span class="muted">{$locale === 'en' ? `${filtered.length} ${filtered.length === 1 ? 'session' : 'sessions'}` : `총 ${filtered.length}개 기록`}</span>

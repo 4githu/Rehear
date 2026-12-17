@@ -60,6 +60,11 @@ export function copy(language: Locale, korean: string): string {
   return language === 'en' ? overrides[`copy:${korean}`] ?? (englishCopy as Record<string, string>)[korean] ?? korean : korean;
 }
 
+// Translate system placeholders only, never a user-supplied title.
+export function sessionTitle(language: Locale, title: string) {
+  return ['제목 없는 세션', '제목 없는 발표', '제목 없는 면접'].includes(title) ? copy(language, title) : title;
+}
+
 export function duration(language: Locale, seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(s / 60), rest = s % 60;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale, copy } from "$lib/odi/i18n";
 	import { grade, shortDate, type SessionSummary } from '$lib/odi/domain/sessionSummary';
 	let {
@@ -18,7 +19,7 @@
 
 <button class="topic" class:selected onclick={onselect} aria-pressed={selected}
 	><div><span class="chip">{copy($locale, latest.type)}</span><span class="rounds">{$locale === 'en' ? `${count} ${count === 1 ? 'session' : 'sessions'}` : `${count}회 연습 중`}</span></div>
-	<h3>{latest.title}</h3>
+	<h3>{sessionTitle($locale, latest.title)}</h3>
 	<footer>
 		<small>{$locale === 'en' ? 'Latest ' : '최근 '}{shortDate(latest.date)}</small><strong>{latest.score ?? '—'}{$locale === 'en' ? ' pts' : '점'}</strong
 		>{#if delta !== null}<span class="delta" class:negative={delta < 0}

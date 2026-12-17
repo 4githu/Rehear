@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import type { StoredTemplate } from '$lib/odi/domain/templates';
 	import { templateTitle } from '$lib/odi/domain/templates';
@@ -19,6 +20,14 @@
 		onselect: () => void;
 		onedit: () => void;
 	} = $props();
+	const displayTitle = $derived.by(() => {
+		const title = templateTitle(row.template);
+		return sessionTitle($siteLocale, title);
+	});
+	const en = $derived($siteLocale === 'en');
+	function people(count: number) {
+		return en ? count + (count === 1 ? ' person' : ' people') : count + '인';
+	}
 </script>
 
 <article class="surface template-card">
@@ -29,20 +38,21 @@
 	/>
 	<div class="identity">
 		<span class="chip">{row.template.type === 'presentation' ? tr($siteLocale, "발표") : tr($siteLocale, "면접")}</span>
-		<h3>{templateTitle(row.template)}</h3>
+		<h3>{displayTitle}</h3>
 		<p class="muted">
-			{row.template.environment.duration_minutes}분 · {row.template.type === 'presentation'
-				? `${row.template.audience.audience_count}인 · ${row.template.environment.place}`
-				: `${row.template.environment.interviewer_count}인`}
+			{row.template.environment.duration_minutes}{en ? " min" : "분"} · {row.template.type === 'presentation'
+				? `${people(row.template.audience.audience_count)} · ${tr($siteLocale, row.template.environment.place)}`
+				: people(row.template.environment.interviewer_count)}
 		</p>
 	</div>
 	<div class="muted usage">
 		<p>
 			{row.last_used_at
-				? `최근 사용 ${new Date(row.last_used_at).toLocaleDateString('ko-KR')}`
+				? en ? `Last used ${new Date(row.last_used_at).toLocaleDateString('en-US')}`
+					: `최근 사용 ${new Date(row.last_used_at).toLocaleDateString('ko-KR')}`
 				: tr($siteLocale, "아직 사용하지 않은 환경")}
 		</p>
-		<span>총 사용 {row.use_count ?? 0}회</span>
+		<span>{en ? `Uses: ${row.use_count ?? 0}` : `총 사용 ${row.use_count ?? 0}회`}</span>
 	</div>
 	<div class="actions">
 		<Button size="sm" onclick={onselect}>{tr($siteLocale, "이 환경으로 시작")}</Button><Button
@@ -54,7 +64,7 @@
 			onclick={onfavorite}
 			disabled={busy}
 			aria-pressed={favorite}
-			aria-label={`${templateTitle(row.template)} 즐겨찾기 ${favorite ? tr($siteLocale, "해제") : tr($siteLocale, "추가")}`}
+			aria-label={en ? `${favorite ? 'Remove from favorites' : 'Add to favorites'}: ${displayTitle}` : `${displayTitle} 즐겨찾기 ${favorite ? tr($siteLocale, "해제") : tr($siteLocale, "추가")}`}
 			><img src={kid_star} alt="" /></button
 		>
 	</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { englishFeedback } from './englishFeedback';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy, duration } from "$lib/odi/i18n";
 	import { goto } from '$app/navigation';
@@ -63,7 +64,14 @@
 	let timelineFilter = $state<'all' | 'E' | 'V' | 'C'>('all');
 	let selectedQuestionIndex = $state(0);
 
-	const feedback = $derived((session.feedback ?? {}) as ReportFeedback);
+	const source = $derived((session.feedback ?? {}) as ReportFeedback);
+	let originalFor = $state<string | null>(null);
+	const showOriginal = $derived(originalFor === session.session_id);
+	const feedback = $derived($locale === 'en' && !showOriginal ? englishFeedback(source) : source);
+	const hasKorean = $derived($locale === 'en' && /[가-힣]/.test(JSON.stringify([
+		source.ai_insight, source.score_card?.descriptions, source.detail_analysis, source.qa_feedback,
+		source.timeline, source.audience_analysis?.events, source.evidence?.map(e => e.evaluation_summary)
+	])));
 	const template = $derived(session.template ?? {});
 	const environment = $derived(template.environment ?? {});
 	const files = $derived(template.files ?? {});
@@ -198,6 +206,12 @@
 		<div class="hero-copy">
 			<p>{copy($locale, "이번 세션 결과")}</p>
 			<h1>{title}</h1>
+			{#if hasKorean}
+				<button type="button" class="text-action" aria-pressed={showOriginal}
+					onclick={() => originalFor = showOriginal ? null : session.session_id}>
+					{showOriginal ? 'Show English summary' : 'View original feedback'}
+				</button>
+			{/if}
 
 			<div class="meta-row">
 				<span

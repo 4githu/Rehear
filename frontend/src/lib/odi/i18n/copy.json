@@ -794,5 +794,11 @@
   "녹음 실패": "Recording failed.",
   "분석 요청에 실패했습니다.": "Could not request analysis.",
   "훈련 기록을 불러오지 못했습니다. 로그인 상태를 확인해 주세요.": "Could not load practice history. Check that you are signed in.",
-  "불러오기 실패": "Could not load data."
+  "불러오기 실패": "Could not load data.",
+  "제목 없는 세션": "Untitled session",
+  "제목 없는 발표": "Untitled presentation",
+  "제목 없는 면접": "Untitled interview",
+  "즐겨찾기 저장 실패": "Could not save favorites.",
+  "영상은 300MB 이하만 업로드할 수 있습니다.": "Upload a video of 300 MB or less.",
+  "영상을 업로드하지 못했습니다.": "Could not upload the video."
 }

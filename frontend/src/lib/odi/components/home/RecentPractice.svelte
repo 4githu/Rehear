@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
 	import type { SessionSummary } from '$lib/odi/domain/sessionSummary';
@@ -23,7 +24,7 @@
 			<img src={preview} alt={copy($locale, "가상 발표 환경")} />
 			<div>
 				<span class="chip">{copy($locale, "가장 최근 연습")}</span>
-				<h3>{recent.title}</h3>
+				<h3>{sessionTitle($locale, recent.title)}</h3>
 				<p class="muted">
 					{shortDate(recent.date)} · {recent.audience}{$locale === 'en' ? ' people' : tr($siteLocale, "인")} · {($locale === "en" ? `${Math.floor(recent.seconds / 60)} min ${Math.floor(recent.seconds % 60)} sec` : formatKoreanDuration(recent.seconds))}
 				</p>
@@ -45,7 +46,7 @@
 				href={`/report/${row.id}`}
 				><img src={preview} alt="" />
 				<div>
-					<strong>{row.title}</strong><small
+					<strong>{sessionTitle($locale, row.title)}</strong><small
 						>{shortDate(row.date)} · {($locale === "en" ? `${Math.floor(row.seconds / 60)} min ${Math.floor(row.seconds % 60)} sec` : formatKoreanDuration(row.seconds))}</small
 					>
 				</div>

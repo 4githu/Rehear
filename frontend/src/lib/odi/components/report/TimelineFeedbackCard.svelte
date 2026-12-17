@@ -120,7 +120,7 @@
 	async function uploadVideo(file: File | undefined) {
 		if (!file || uploading) return;
 		if (file.size > 300 * 1024 * 1024) {
-			uploadError = '영상은 300MB 이하만 업로드할 수 있습니다.';
+			uploadError = copy($locale, '영상은 300MB 이하만 업로드할 수 있습니다.');
 			return;
 		}
 
@@ -130,7 +130,7 @@
 			const updated = await sessionStore.uploadSessionVideo(sessionId, file);
 			uploadedMedia = (updated.feedback?.media ?? undefined) as ReportMedia | undefined;
 		} catch (error) {
-			uploadError = error instanceof Error ? error.message : '영상을 업로드하지 못했습니다.';
+			uploadError = error instanceof Error ? error.message : copy($locale, '영상을 업로드하지 못했습니다.');
 		} finally {
 			uploading = false;
 			if (fileInput) fileInput.value = '';
