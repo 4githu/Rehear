@@ -34,8 +34,14 @@ def test_provisional_poll_concurrency_ownership_and_failure(monkeypatch):
             await release.wait()
             raise service.ReportInsightProviderError("unavailable")
 
+        generate = service._generate_from_snapshot
+
+        async def interrupt_after_generation(*args, **kwargs):
+            await generate(*args, **kwargs)
+            raise RuntimeError("interrupted before response")
+
         monkeypatch.setattr(service, "generate_report_insight", wait_provider)
-        monkeypatch.setattr(service, "_persist_report", lambda *args: (_ for _ in ()).throw(RuntimeError("disk")))
+        monkeypatch.setattr(service, "_generate_from_snapshot", interrupt_after_generation)
         payload = ReportFinishRequest(request_id=uuid4())
         task = asyncio.create_task(service.finish_session_with_report(session_id=started.session_id, token=started.session_token, payload=payload, provider=object()))
         await entered.wait()

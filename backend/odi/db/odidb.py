@@ -1,5 +1,6 @@
 # odi/db/odidb.py
 
+import hashlib
 import json
 import os
 import random
@@ -531,6 +532,7 @@ def finish_linked_pre_session(
     feedback: dict[str, Any],
     evc_session_id: str | None = None,
     report_request_id: str | None = None,
+    report_lease_token: str | None = None,
     db_path: Path = DB_PATH,
 ) -> str:
     ensure_report_schema(db_path)
@@ -539,6 +541,15 @@ def finish_linked_pre_session(
     now = utc_now()
     with get_conn(db_path) as conn:
         conn.execute("BEGIN IMMEDIATE")
+        if report_lease_token is not None:
+            owned = _require_report_binding(conn, pin_code, user_id, template_id, evc_session_id)
+            if owned["session_id"] is None and conn.execute(
+                """SELECT 1 FROM presentation_report_contexts
+                   WHERE evc_session_id = ? AND owner_user_id = ? AND canonical_request_id = ?
+                     AND lease_token = ? AND lease_until > ?""",
+                (evc_session_id, user_id, report_request_id, report_lease_token, utc_now()),
+            ).fetchone() is None:
+                raise ReportLeaseError("report generation lease is no longer current")
         pre_session = conn.execute(
             "SELECT template_id, session_id, state, template_snapshot FROM pre_sessions WHERE pin_code = ?",
             (pin_code,),
@@ -557,6 +568,12 @@ def finish_linked_pre_session(
         ).fetchone()
         if template is None or str(template["owner_id"]) != str(user_id):
             raise ValueError("template owner does not match EVC session")
+        if report_lease_token is None and conn.execute(
+            """SELECT 1 FROM presentation_report_contexts c JOIN pre_sessions p ON p.evc_session_id = c.evc_session_id
+               WHERE p.pin_code = ? AND c.owner_user_id = ? AND c.lease_until > ?""",
+            (pin_code, user_id, utc_now()),
+        ).fetchone() is not None:
+            raise ReportLeaseError("report is already being generated")
         conn.execute(
             """
             INSERT INTO sessions (
@@ -604,6 +621,15 @@ def finish_linked_pre_session(
                 WHERE request_id = ?
                 """,
                 (session_id, now, report_request_id),
+            )
+        if report_lease_token is not None:
+            generation = feedback.get("generation") or {}
+            summary = {"generator": generation.get("generator"), "warnings": generation.get("warnings", [])}
+            conn.execute(
+                """UPDATE presentation_report_contexts SET snapshot_json = NULL,
+                   lease_token = NULL, lease_until = NULL, run_summary_json = ?
+                   WHERE evc_session_id = ? AND lease_token = ?""",
+                (json_dumps(summary), evc_session_id, report_lease_token),
             )
     return session_id
 
@@ -757,35 +783,164 @@ def get_evc_session_id_by_pre_session_pin(
 ) -> str | None:
     ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
-        row = conn.execute(
-            """
-            SELECT evc_session_id FROM pre_sessions WHERE pin_code = ?
-            """,
-            (pin_code,),
-        ).fetchone()
-        if not row:
-            return None
-        if row["evc_session_id"]:
-            return str(row["evc_session_id"])
-        # PINs can be reused: require the current owner's rows, current creation
-        # window, a single candidate, and no conflicting rows for that EVC ID.
-        candidates = conn.execute(
-            """SELECT s.evc_session_id FROM presentation_segments s
-               JOIN pre_sessions p ON p.pin_code = s.pre_session_pin
-               JOIN templates t ON t.template_id = p.template_id
-               WHERE p.pin_code = ? AND s.owner_user_id = t.owner_id
-                 AND julianday(s.created_at) >= julianday(p.created_at)
-               GROUP BY s.evc_session_id
-               HAVING NOT EXISTS (
-                   SELECT 1 FROM presentation_segments other
-                   WHERE other.evc_session_id = s.evc_session_id
-                     AND (other.owner_user_id IS NOT t.owner_id
-                       OR other.pre_session_pin IS NOT p.pin_code
-                       OR julianday(other.created_at) IS NULL
-                       OR julianday(other.created_at) < julianday(p.created_at))
-               ) LIMIT 2""", (pin_code,),
-        ).fetchall()
+        return _report_binding(conn, pin_code)
+
+
+def _report_binding(conn: sqlite3.Connection, pin_code: str) -> str | None:
+    row = conn.execute(
+        "SELECT evc_session_id FROM pre_sessions WHERE pin_code = ?", (pin_code,),
+    ).fetchone()
+    if not row:
+        return None
+    if row["evc_session_id"]:
+        return str(row["evc_session_id"])
+    # PINs can be reused: require owned, unambiguous rows from this PIN's creation window.
+    candidates = conn.execute(
+        """SELECT s.evc_session_id FROM presentation_segments s
+           JOIN pre_sessions p ON p.pin_code = s.pre_session_pin
+           JOIN templates t ON t.template_id = p.template_id
+           WHERE p.pin_code = ? AND s.owner_user_id = t.owner_id
+             AND julianday(s.created_at) >= julianday(p.created_at)
+           GROUP BY s.evc_session_id
+           HAVING NOT EXISTS (
+               SELECT 1 FROM presentation_segments other
+               WHERE other.evc_session_id = s.evc_session_id
+                 AND (other.owner_user_id IS NOT t.owner_id
+                   OR other.pre_session_pin IS NOT p.pin_code
+                   OR julianday(other.created_at) IS NULL
+                   OR julianday(other.created_at) < julianday(p.created_at))
+           ) LIMIT 2""", (pin_code,),
+    ).fetchall()
     return str(candidates[0]["evc_session_id"]) if len(candidates) == 1 else None
+
+
+class ReportLeaseError(RuntimeError):
+    pass
+
+
+class ReportSnapshotUnavailableError(ValueError):
+    pass
+
+
+def _require_report_binding(conn, pin_code, user_id, template_id, evc_session_id):
+    pre = conn.execute(
+        """SELECT p.*, t.owner_id FROM pre_sessions p JOIN templates t ON p.template_id = t.template_id
+           WHERE p.pin_code = ?""", (pin_code,),
+    ).fetchone()
+    if (pre is None or pre["owner_id"] != user_id or pre["template_id"] != template_id
+            or evc_session_id is None or _report_binding(conn, pin_code) != evc_session_id):
+        raise PermissionError("report session binding differs")
+    return pre
+
+
+def get_linked_report_state(
+    *, pin_code: str, owner_user_id: str, template_id: str, evc_session_id: str, db_path: Path = DB_PATH,
+) -> dict[str, Any] | None:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN")
+        pre = _require_report_binding(conn, pin_code, owner_user_id, template_id, evc_session_id)
+        return _linked_report_state(conn, pre, evc_session_id)
+
+
+def _linked_report_state(conn, pre, evc_session_id):
+    if pre["session_id"] is not None:
+        saved = conn.execute("SELECT feedback FROM sessions WHERE session_id = ? AND user_id = ?",
+                             (pre["session_id"], pre["owner_id"])).fetchone()
+        if saved is not None and saved["feedback"] is not None:
+            return {"status": "ready", "odi_session_id": pre["session_id"], "feedback": json.loads(saved["feedback"])}
+    lease = conn.execute(
+        """SELECT c.lease_until, j.status, j.error_code FROM presentation_report_contexts c
+           JOIN presentation_report_jobs j ON j.request_id = c.canonical_request_id WHERE c.evc_session_id = ?""",
+        (evc_session_id,),
+    ).fetchone()
+    if lease is None:
+        return None
+    if lease["status"] == "generating" and (not lease["lease_until"] or lease["lease_until"] <= utc_now()):
+        return {"status": "failed", "error_code": "worker_interrupted"}
+    return {"status": lease["status"], "error_code": lease["error_code"]}
+
+
+def claim_report_context(
+    *, pin_code: str, owner_user_id: str, template_id: str, evc_session_id: str, request_id: str,
+    lease_seconds: int, snapshot: dict[str, Any] | None = None, policy_version: str = "",
+    provider_setup_id: str = "", db_path: Path = DB_PATH,
+) -> dict[str, Any] | None:
+    """Claim or resume the single report for this binding. None means no snapshot was supplied or stored."""
+    ensure_report_schema(db_path)
+    # Serialization does not hold the SQLite write lock.
+    encoded = json_dumps(snapshot) if snapshot is not None else None
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        pre = _require_report_binding(conn, pin_code, owner_user_id, template_id, evc_session_id)
+        state = _linked_report_state(conn, pre, evc_session_id)
+        if state and state["status"] == "ready":
+            return state
+        if pre["state"] != "running" or pre["session_id"] is not None:
+            raise ValueError("pre-session is not reportable")
+        if state and state["status"] == "generating":
+            raise ReportLeaseError("report is already being generated")
+        claimed = conn.execute("SELECT * FROM presentation_report_contexts WHERE evc_session_id = ?",
+                               (evc_session_id,)).fetchone()
+        if claimed is None and encoded is None:
+            return None
+        if claimed and claimed["owner_user_id"] != owner_user_id:
+            raise PermissionError("report snapshot ownership changed")
+        if claimed and claimed["expires_at"] <= utc_now():
+            raise ReportSnapshotUnavailableError("report source snapshot has expired")
+        request = conn.execute("SELECT evc_session_id FROM presentation_report_jobs WHERE request_id = ?",
+                               (request_id,)).fetchone()
+        if request and request["evc_session_id"] != evc_session_id:
+            raise ValueError("request_id belongs to another session")
+        now = utc_now()
+        token = uuid4().hex
+        until = (datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        canonical = claimed["canonical_request_id"] if claimed else request_id
+        conn.execute(
+            """INSERT INTO presentation_report_jobs
+               (job_id, evc_session_id, request_id, status, attempt_count, started_at)
+               VALUES (?, ?, ?, 'generating', 1, ?)
+               ON CONFLICT(request_id) DO UPDATE SET status = 'generating',
+                 attempt_count = attempt_count + 1, started_at = excluded.started_at, finished_at = NULL, error_code = NULL""",
+            (make_id("report_job"), evc_session_id, canonical, now),
+        )
+        if claimed is None:
+            conn.execute(
+                """INSERT INTO presentation_report_contexts (evc_session_id, owner_user_id, canonical_request_id,
+                   snapshot_hash, snapshot_json, policy_version, provider_setup_id, lease_token, lease_until, expires_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (evc_session_id, owner_user_id, canonical, hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+                 encoded, policy_version, provider_setup_id, token, until, utc_after_minutes(24 * 60)),
+            )
+            # Old PIN rows can be resolved from a unique defensive ownership match.
+            if pre["evc_session_id"] is None:
+                conn.execute("UPDATE pre_sessions SET evc_session_id = ? WHERE pin_code = ?", (evc_session_id, pin_code))
+        else:
+            encoded = claimed["snapshot_json"]
+            if encoded is None or hashlib.sha256(encoded.encode("utf-8")).hexdigest() != claimed["snapshot_hash"]:
+                raise ReportSnapshotUnavailableError("stored report snapshot is unavailable or invalid")
+            conn.execute("UPDATE presentation_report_contexts SET lease_token = ?, lease_until = ? WHERE evc_session_id = ?",
+                         (token, until, evc_session_id))
+    return {"status": "generating", "request_id": canonical, "lease_token": token, "snapshot": json.loads(encoded)}
+
+
+def fail_report_context(
+    *, evc_session_id: str, lease_token: str, error_code: str, db_path: Path = DB_PATH,
+) -> bool:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            """UPDATE presentation_report_jobs SET status = 'failed', error_code = ?, finished_at = ?
+               WHERE status = 'generating' AND request_id IN (
+                 SELECT canonical_request_id FROM presentation_report_contexts
+                 WHERE evc_session_id = ? AND lease_token = ? AND lease_until > ?)""",
+            (error_code, utc_now(), evc_session_id, lease_token, utc_now()),
+        )
+        if cur.rowcount:
+            conn.execute("UPDATE presentation_report_contexts SET lease_token = NULL, lease_until = NULL WHERE evc_session_id = ?",
+                         (evc_session_id,))
+        return bool(cur.rowcount)
 
 
 def start_report_job(
@@ -830,7 +985,7 @@ def fail_report_job(request_id: str, error_code: str, db_path: Path = DB_PATH) -
             """
             UPDATE presentation_report_jobs
             SET status = 'failed', error_code = ?, finished_at = ?
-            WHERE request_id = ?
+            WHERE request_id = ? AND status != 'ready'
             """,
             (error_code, utc_now(), request_id),
         )
@@ -918,7 +1073,8 @@ def get_report_job_by_pre_session_pin(
             """
             SELECT j.* FROM presentation_report_jobs j
             WHERE j.evc_session_id = ?
-            ORDER BY j.created_at DESC LIMIT 1
+            ORDER BY (j.request_id = (SELECT c.canonical_request_id FROM presentation_report_contexts c
+                       WHERE c.evc_session_id = j.evc_session_id)) DESC, j.created_at DESC LIMIT 1
             """,
             (evc_session_id,),
         ).fetchone()
@@ -928,15 +1084,41 @@ def get_report_job_by_pre_session_pin(
 def recover_stale_report_jobs(stale_minutes: int = 10, db_path: Path = DB_PATH) -> int:
     ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
         cur = conn.execute(
             """
             UPDATE presentation_report_jobs
             SET status = 'queued', error_code = 'worker_interrupted'
-            WHERE status = 'generating' AND started_at <= datetime('now', ?)
+            WHERE status = 'generating' AND (
+              request_id IN (SELECT canonical_request_id FROM presentation_report_contexts WHERE lease_until <= ?)
+              OR (julianday(started_at) <= julianday('now', ?)
+                  AND request_id NOT IN (SELECT canonical_request_id FROM presentation_report_contexts))
+            )
             """,
-            (f"-{max(1, stale_minutes)} minutes",),
+            (utc_now(), f"-{max(1, stale_minutes)} minutes"),
         )
+        conn.execute("UPDATE presentation_report_contexts SET lease_token = NULL, lease_until = NULL WHERE lease_until <= ?",
+                     (utc_now(),))
+        _expire_report_contexts(conn, utc_now())
     return cur.rowcount
+
+
+def _expire_report_contexts(conn: sqlite3.Connection, now: str) -> None:
+    conn.execute(
+        """UPDATE presentation_report_jobs SET status = 'failed', error_code = 'snapshot_expired', finished_at = ?
+           WHERE status != 'ready' AND request_id IN (
+             SELECT canonical_request_id FROM presentation_report_contexts
+             WHERE snapshot_json IS NOT NULL AND expires_at <= ? AND (lease_until IS NULL OR lease_until <= ?))""",
+        (now, now, now),
+    )
+    conn.execute(
+        """UPDATE presentation_report_contexts SET snapshot_json = NULL, lease_token = NULL, lease_until = NULL
+           WHERE expires_at <= ? AND (lease_until IS NULL OR lease_until <= ?)""", (now, now),
+    )
+    conn.execute(
+        """DELETE FROM presentation_report_contexts WHERE expires_at <= ? AND (run_summary_json IS NOT NULL OR
+           evc_session_id NOT IN (SELECT evc_session_id FROM pre_sessions WHERE evc_session_id IS NOT NULL))""", (now,),
+    )
 
 
 def delete_expired_presentation_data(db_path: Path = DB_PATH) -> dict[str, int]:
@@ -953,6 +1135,7 @@ def delete_expired_presentation_data(db_path: Path = DB_PATH) -> dict[str, int]:
             "DELETE FROM presentation_reports WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,)
         ).rowcount
         conn.execute("DELETE FROM presentation_qa WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,))
+        _expire_report_contexts(conn, now)
     return {"segments": segment_count, "reactions": reaction_count, "reports": report_count}
 
 
@@ -978,6 +1161,7 @@ def attach_session_to_pre_session(
 
 
 def delete_expired_pre_sessions(db_path: Path = DB_PATH) -> int:
+    ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
         cur = conn.execute(
             """
@@ -986,6 +1170,7 @@ def delete_expired_pre_sessions(db_path: Path = DB_PATH) -> int:
             """,
             (utc_now(),),
         )
+        _expire_report_contexts(conn, utc_now())
 
     return cur.rowcount
 

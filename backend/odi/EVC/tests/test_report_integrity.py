@@ -117,9 +117,10 @@ def bind_db(monkeypatch, path):
     template, pin = create_linked_pre_session(path)
     odidb.claim_pre_session(pin, db_path=path)
     # Existing repository injects db_path at these storage seams.
-    names = ["upsert_presentation_segment", "list_presentation_segments", "list_presentation_reactions",
+    names = ["upsert_presentation_segment", "list_presentation_segments", "list_owned_presentation_segments",
+        "list_presentation_reactions",
         "get_pre_session_by_pin", "get_template", "get_evc_session_id_by_pre_session_pin",
-        "start_report_job", "finish_linked_pre_session", "fail_report_job",
+        "claim_report_context", "get_linked_report_state", "finish_linked_pre_session", "fail_report_context",
         "save_presentation_qa", "get_presentation_qa"]
     for name in names:
         original = getattr(odidb, name)

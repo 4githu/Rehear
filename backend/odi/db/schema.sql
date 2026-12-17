@@ -128,10 +128,26 @@ CREATE TABLE IF NOT EXISTS presentation_reports (
     FOREIGN KEY (odi_session_id) REFERENCES sessions(session_id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS presentation_report_contexts (
+    evc_session_id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    canonical_request_id TEXT NOT NULL REFERENCES presentation_report_jobs(request_id) ON DELETE CASCADE,
+    snapshot_hash TEXT NOT NULL,
+    snapshot_json TEXT CHECK (snapshot_json IS NULL OR json_valid(snapshot_json)),
+    policy_version TEXT NOT NULL,
+    provider_setup_id TEXT NOT NULL,
+    lease_token TEXT,
+    lease_until TEXT,
+    expires_at TEXT NOT NULL,
+    run_summary_json TEXT CHECK (run_summary_json IS NULL OR json_valid(run_summary_json)),
+    CHECK ((lease_token IS NULL) = (lease_until IS NULL))
+);
+
 CREATE INDEX IF NOT EXISTS idx_presentation_segments_expiry ON presentation_segments(expires_at);
 CREATE INDEX IF NOT EXISTS idx_presentation_reactions_expiry ON presentation_reactions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_report_jobs_evc_session ON presentation_report_jobs(evc_session_id);
 CREATE INDEX IF NOT EXISTS idx_reports_odi_session ON presentation_reports(odi_session_id);
+CREATE INDEX IF NOT EXISTS idx_report_contexts_expiry ON presentation_report_contexts(expires_at);
 
 CREATE TRIGGER IF NOT EXISTS trg_users_updated_at
 AFTER UPDATE ON users

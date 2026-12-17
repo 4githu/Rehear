@@ -21,8 +21,8 @@ def test_web_frozen_scores_integration(monkeypatch, tmp_path):
     template, pin = create_linked_pre_session(path)
     odidb.claim_pre_session(pin, db_path=path)
     names = ['get_pre_session_by_pin', 'get_template', 'get_explicit_evc_binding',
-             'list_owned_presentation_segments', 'start_report_job', 'finish_linked_pre_session',
-             'fail_report_job']
+             'list_owned_presentation_segments', 'claim_report_context', 'get_linked_report_state',
+             'finish_linked_pre_session', 'fail_report_context']
     for name in names:
         original = getattr(odidb, name)
         def bound(*args, _fn=original, **kwargs):

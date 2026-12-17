@@ -1,0 +1,189 @@
+import asyncio
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from odi.EVC.config import EVC_LLM_TIMEOUT_S
+from odi.EVC.pipeline import create_pipeline_session
+from odi.EVC.report_v2.report_draft import (
+    DraftCitation,
+    DraftContentFeedback,
+    DraftFinding,
+    DraftKeyFeedback,
+    DraftScoreDescriptions,
+    ReportDraft,
+)
+from odi.EVC.report_v2.report_schema import AIInsight, ReportFinishRequest, ReportSegmentRecord
+from odi.EVC.report_v2.report_service import finish_session_with_report
+from odi.EVC.schema import SmartStartOptions
+from odi.EVC.session_store import SessionStore
+
+
+@pytest.fixture
+def recorded_wav():
+    path = (Path(__file__).resolve().parents[3] / ".pytest_cache" / "rehear-wav-baseline" /
+            "A00_S01_F_F_03_089_02_WA_MO.snapshot.json")
+    if not path.is_file():
+        pytest.skip("Capture the supplied A00 WAV baseline to generate this private fixture")
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+    return [ReportSegmentRecord.model_validate(row) for row in snapshot["segments"]]
+
+
+class _LegacyNarrative:
+    def generate(self, payload):
+        assert "qa_history" in payload
+        return AIInsight(title="친구들과의 관계", description="친구들과의 경험을 소개했습니다.")
+
+
+def _candidate_reply(prompt, defect):
+    supplied = json.loads(prompt)
+    assert "qa_history" not in supplied and "reaction_trace" not in supplied
+    context = supplied["observation"]
+    refs = {row["ref_id"]: row for row in context["evidence"]}
+    observations = {row["criterion_id"]: row for row in context["observations"]}
+
+    def finding(criterion, quote, description, *, title=None, action=None):
+        relevant = observations[criterion]
+        ref_id = next(ref for ref in relevant["allowed_refs"] if quote in refs[ref].get("text", ""))
+        return DraftFinding(
+            criterion_id=criterion, observation_state="observed", coverage_ref=None,
+            citations=[DraftCitation(ref_id=ref_id, quote=quote)], counter_citations=[],
+            title=title, description=description, action=action, dimension=None,
+        )
+
+    message = finding("C2", "그들과의 관계를 통해 많은 것을 배우고 느끼게 되었습니다.",
+                      "친구와의 관계에서 배운 점을 발표의 중심에 두었습니다.",
+                      action="관계에서 배운 점을 소개하는 문장을 도입 끝에 넣어 보세요.")
+    structure = finding("S1", "안녕하세요, 여러분, 오늘은 주변에.",
+                        "도입에서 청중에게 인사하고 이야기를 꺼냈습니다.",
+                        action="인사 뒤에 앞으로 말할 주제를 간단히 이어 보세요.")
+    interest = finding("S1", "안녕하세요, 여러분, 오늘은 주변에.",
+                       "도입에서 여러분이라고 청중을 직접 부르며 이야기를 시작했습니다.")
+    summary = finding("C2", "그들과의 관계를 통해 많은 것을 배우고 느끼게 되었습니다.",
+                      "친구들과의 관계에서 배운 점을 돌아본 발표입니다.", title="관계에서 얻은 배움")
+    strength = finding("S1", "안녕하세요, 여러분, 오늘은 주변에.",
+                       "발표 도입에서 청중을 직접 부르며 이야기를 열었습니다.", title="청중에게 건넨 인사",
+                       action="이어서 듣는 사람에게 경험을 떠올려 볼 짧은 질문을 건네 보세요.")
+    if defect == "wrong_quote":
+        message.citations[0].quote = message.citations[0].quote + "문장 바깥"
+    elif defect == "foreign_ref":
+        message.citations[0].ref_id = "another-session:" + message.citations[0].ref_id
+    elif defect == "unexpected_quantity":
+        message.description = "친구와의 관계에서 82가지의 배움을 얻었습니다."
+    elif defect == "unsupported_absence":
+        message.observation_state = "observed_absent"
+        message.coverage_ref = observations["C2"]["coverage_ref"]
+        assert message.coverage_ref and not observations["C2"]["absence_supported"]
+    elif defect == "disallowed_criterion":
+        message.criterion_id = "I3"
+    if defect == "matching_coverage_metadata":
+        message.coverage_ref = observations["C2"]["coverage_ref"]
+    if defect == "unused_coverage_metadata":
+        message.coverage_ref = "unused"
+    if defect == "unused_fields":
+        message.title = "사용되지 않는 11단계 코칭"
+        message.dimension = "credibility"
+        summary.action = "사용되지 않는 22단계 코칭"
+    return ReportDraft(
+        policy_version=supplied["policy"]["policy_version"], overall_summary=summary,
+        key_feedback=DraftKeyFeedback(strengths=[strength], improvements=[]),
+        score_descriptions=DraftScoreDescriptions(engagement=interest, credibility=None, clarity=None),
+        content_feedback=DraftContentFeedback(message_clarity=message, structure_flow=structure,
+                                              evidence_use=None, claim_evidence_link=None,
+                                              vocabulary_expression=None),
+    )
+
+
+@pytest.mark.parametrize("defect", [None, "wrong_quote", "foreign_ref", "unexpected_quantity",
+                                    "unsupported_absence", "disallowed_criterion", "unavailable_provider",
+                                    "matching_coverage_metadata", "unused_coverage_metadata", "unused_fields"])
+def test_wav_policy_finish_keeps_existing_contract_and_isolates_invalid_findings(recorded_wav, defect, monkeypatch):
+    imported = pytest.importorskip("openai")
+    calls = []
+    sdk_timeouts = []
+    wait_timeouts = []
+    wait_for = asyncio.wait_for
+
+    async def record_wait_timeout(awaitable, timeout):
+        wait_timeouts.append(timeout)
+        return await wait_for(awaitable, timeout)
+
+    class OpenAI:
+        def __init__(self, **options):
+            assert options["max_retries"] == 0
+            sdk_timeouts.append(options["timeout"])
+            self.chat = SimpleNamespace(completions=SimpleNamespace(parse=self.parse))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def parse(self, **request):
+            assert request["response_format"] is ReportDraft
+            calls.append(request["response_format"])
+            if defect == "unavailable_provider":
+                raise RuntimeError("provider unavailable")
+            result = _candidate_reply(request["messages"][1]["content"], defect)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=result))],
+                                   model="report-test", usage=None)
+
+    async def finish(mode):
+        if mode is None:
+            monkeypatch.delenv("EVC_REPORT_POLICY_MODE", raising=False)
+        else:
+            monkeypatch.setenv("EVC_REPORT_POLICY_MODE", mode)
+        store = SessionStore()
+        started = await create_pipeline_session(SmartStartOptions(presentation_title="친구와의 관계", seed=11), store=store)
+        record = await store.get_authorized_session(started.session_id, started.session_token)
+        record.report_segments.extend(recorded_wav)
+        record.step = len(recorded_wav)
+        response = await finish_session_with_report(
+            session_id=started.session_id, token=started.session_token, store=store,
+            payload=ReportFinishRequest(request_id=uuid4()), provider=_LegacyNarrative(),
+        )
+        return response.report.model_dump(mode="json", exclude={"generation": {"generated_at"}})
+
+    monkeypatch.delenv("REHEAR_DATA_ROOT", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
+    monkeypatch.setattr(imported, "OpenAI", OpenAI)
+    monkeypatch.setattr(asyncio, "wait_for", record_wait_timeout)
+    baseline = asyncio.run(finish("legacy"))
+    assert not calls
+    assert wait_timeouts.count(EVC_LLM_TIMEOUT_S) == 1
+    shadow = asyncio.run(finish("shadow"))
+    assert shadow == baseline
+    active = asyncio.run(finish(None))
+    assert len(calls) == 2
+    assert len(sdk_timeouts) == 2
+    assert all(58 < timeout <= 60 and timeout in wait_timeouts for timeout in sdk_timeouts)
+    assert wait_timeouts.count(EVC_LLM_TIMEOUT_S) == 3
+    if defect == "unavailable_provider":
+        assert active == baseline
+        return
+
+    stable = active.keys() - {"score_card", "detail_analysis", "ai_insight"}
+    assert {key: active[key] for key in stable} == {key: baseline[key] for key in stable}
+    assert active["score_card"]["scores"] == baseline["score_card"]["scores"]
+    assert active["detail_analysis"]["delivery_metrics"] == baseline["detail_analysis"]["delivery_metrics"]
+    assert active["score_card"]["descriptions"]["engagement"] != baseline["score_card"]["descriptions"]["engagement"]
+    assert active["ai_insight"]["title"] == "관계에서 얻은 배움"
+    assert active["ai_insight"]["strengths"][0]["evidence_ids"] == ["segment-1"]
+
+    current = active["detail_analysis"]["content_metrics"]
+    prior = baseline["detail_analysis"]["content_metrics"]
+    assert [(item["id"], item["score"]) for item in current] == [(item["id"], item["score"]) for item in prior]
+    assert current[1]["evidence_ids"] == ["segment-1"]
+    assert "안녕하세요, 여러분, 오늘은 주변에." in current[1]["reason"]
+    assert current[2:] == prior[2:]
+    if defect in {None, "matching_coverage_metadata", "unused_coverage_metadata", "unused_fields"}:
+        assert current[0]["evidence_ids"] == ["segment-4"]
+        assert current[0]["reason"].startswith("친구와의 관계에서 배운 점을 발표의 중심에 두었습니다.")
+        assert "그들과의 관계를 통해 많은 것을 배우고 느끼게 되었습니다." in current[0]["reason"]
+        assert current[0]["coaching"] != prior[0]["coaching"]
+    else:
+        assert current[0] == prior[0]
