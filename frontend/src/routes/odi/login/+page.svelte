@@ -1,5 +1,6 @@
 <!-- src/routes/login/+page.svelte -->
 <script lang="ts">
+	import QuestDownload from '$lib/odi/components/common/QuestDownload.svelte';
  import { locale, copy } from "$lib/odi/i18n";
 	import { goto } from "$app/navigation";
  import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
@@ -121,6 +122,7 @@
 				{copy($locale, "회원가입")}
 			</Button>
 		</div>
+		<QuestDownload />
 	</section>
 </main>
 
