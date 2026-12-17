@@ -64,7 +64,6 @@ async def generate_session_questions(
                 for item in record.slides
             ],
             "transcript_segments": [item.model_dump() for item in segments],
-            "closing_segment_step": segments[-1].step,
             "recent_segment_notes": record.segment_notes[-8:],
             "audience_profiles": [
                 {"agent_id": item.agent_id, "profile": item.profile.model_dump()}

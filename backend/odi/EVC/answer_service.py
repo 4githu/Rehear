@@ -13,6 +13,8 @@ from .session_store import session_store
 from .qa_persistence import persist_qa_state
 from .schema import GeneratedQuestion
 
+MAX_QUESTIONS_WITH_FOLLOWUP = 2
+
 
 def checked_question(record, index):
     if record.question_generation_status != "ready" or not 0 <= index < len(record.generated_questions):
@@ -21,7 +23,7 @@ def checked_question(record, index):
 
 
 async def submit_answer(*, session_id, token, index, request_id: UUID, audio: bytes,
-                        next_audience_id="", provider=None, transcriber=None, store=session_store):
+                        next_audience_id="", limit_followup=False, provider=None, transcriber=None, store=session_store):
     from .azure_speech import validate_wav
     from .speech2text import transcribe_wav_bytes
     # Authenticate before accepting work; serialize only this session's Q&A requests.
@@ -33,11 +35,17 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
     async with record.qa_lock:
         async with store.locked_session(session_id, token) as record:
             question = checked_question(record, index)
+            total = len(record.generated_questions)
+            if limit_followup:
+                total = min(total, MAX_QUESTIONS_WITH_FOLLOWUP)
+            if index >= total:
+                raise HTTPException(404, "Question not found")
             entry = record.qa_answers.get(index)
             if any(v["request_id"] == str(request_id) for k, v in record.qa_answers.items() if k != index):
                 raise HTTPException(409, "Request id already used")
             if entry and (entry["request_id"] != str(request_id) or entry["audio_hash"] != digest or
-                          entry["next_audience_id"] != next_audience_id):
+                          entry["next_audience_id"] != next_audience_id or
+                          entry.get("limit_followup", False) != limit_followup):
                 raise HTTPException(409, "Answer already submitted with different data")
             if entry and entry.get("response"):
                 return entry["response"]
@@ -46,7 +54,7 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
             if index != sum(bool(v.get("response")) for v in record.qa_answers.values()):
                 raise HTTPException(409, "Answer the current question first")
             next_actor = next((a for a in record.audiences if a.agent_id == next_audience_id), None)
-            if next_actor is None and (next_audience_id or index + 1 < len(record.generated_questions)):
+            if next_actor is None and (next_audience_id or index + 1 < total):
                 raise HTTPException(422, "Next question audience is required")
             if entry is None:
                 entry = {"request_id": str(request_id), "audio_hash": digest,
@@ -55,6 +63,7 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                          "audience_id": record.qa_audience_bindings.get(index) or record.qa_answers.get(index - 1, {}).get("next_audience_id") or None,
                          "intent": question.intent,
                          "next_audience_id": next_audience_id, "transcript": "",
+                         "limit_followup": limit_followup,
                          "answer_duration_s": answer_duration_s}
                 persist_qa_state(record, answers={**record.qa_answers, index: entry})
                 record.qa_answers[index] = entry
@@ -80,50 +89,60 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 entry["transcript"] = transcript
 
         async with store.locked_session(session_id, token) as record:
-            total = len(record.generated_questions)
+            planned_question = record.generated_questions[index + 1] if index + 1 < total else None
             history = [
                 {"question_index": k, "question": v["question"], "answer": v["transcript"],
                  "source_steps": v.get("source_steps", [])}
                 for k, v in sorted(record.qa_answers.items()) if v["transcript"]
             ]
             payload = {
+                "qa_history": history,
                 "presentation_title": record.presentation_title,
+                "planned_question": planned_question.model_dump(mode="json") if planned_question else None,
                 "slides_outline": [{"index": s.index, "title": s.title, "summary": s.summary} for s in record.slides],
                 "transcript_segments": [s.model_dump() for s in record.transcript_segments],
                 "recent_segment_notes": record.segment_notes[-8:],
-                "qa_history": history, "question_count": 1, "language": "ko-KR",
+                "question_count": 1, "language": "ko-KR",
                 "next_question_order": index + 2, "total_question_count": total,
                 "next_audience": next_actor.model_dump() if next_actor else None,
                 "mode": "adaptive_next_question",
             }
+            if limit_followup:
+                payload["allow_end"] = True
         next_question = None
-        if index + 1 < total:
-            if entry.get("pending_next_question"):
-                candidate = GeneratedQuestion.model_validate(entry["pending_next_question"])
+        if planned_question is not None:
+            if "pending_next_question" in entry:
+                pending = entry["pending_next_question"]
+                candidate = GeneratedQuestion.model_validate(pending) if pending is not None else None
             else:
                 generated = await generate_questions(payload, provider=provider)
-                candidate = generated.questions[0]
-            if " ".join(candidate.question.lower().split()) in {
+                candidate = next(iter(generated.questions), None)
+            if candidate is None:
+                total = index + 1
+            elif " ".join(candidate.question.lower().split()) in {
                 " ".join(h["question"].lower().split()) for h in history
             }:
                 raise QuestionGenerationProviderError("Next question repeats an answered question")
-            next_question = candidate.model_copy(update={"id": f"q{index + 2}", "order": index + 2})
+            elif candidate.question == planned_question.question:
+                next_question = planned_question
+            else:
+                next_question = candidate.model_copy(update={"id": f"q{index + 2}", "order": index + 2})
             # Keep this candidate for a retry if the final DB commit fails.
-            entry["pending_next_question"] = next_question.model_dump(mode="json")
+            entry["pending_next_question"] = next_question.model_dump(mode="json") if next_question else None
 
         async with store.locked_session(session_id, token) as record:
             response = {"question_index": index, "request_id": str(request_id), "saved": True,
                         "transcript": entry["transcript"], "total": total,
                         "next_question": next_question.model_dump() if next_question else None}
-            questions = list(record.generated_questions)
+            questions = record.generated_questions[:total]
             if next_question:
                 questions[index + 1] = next_question
             completed = {**entry, "response": response}
             completed.pop("pending_next_question", None)
             persist_qa_state(record, questions=questions, answers={**record.qa_answers, index: completed})
-            record.generated_questions = questions
-            if next_question:
+            if next_question or len(questions) != len(record.generated_questions):
                 record.question_response_cache.clear()
+            record.generated_questions = questions
             entry.pop("pending_next_question", None)
             entry["response"] = response
             return response

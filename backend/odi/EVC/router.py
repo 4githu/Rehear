@@ -5,6 +5,7 @@ import logging
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile, Request
@@ -514,7 +515,8 @@ async def question_speech(session_id: UUID, index: int,
 @router.post("/sessions/{session_id}/questions/{index}/answer")
 async def question_answer(session_id: UUID, index: int, request: Request,
                           x_evc_session_token: str = Header(default=""),
-                          x_request_id: UUID = Header(...), x_next_audience_id: str = Header(default="")):
+                          x_request_id: UUID = Header(...), x_next_audience_id: str = Header(default=""),
+                          x_qa_followup_limit: Literal["1"] | None = Header(default=None)):
     try:
         token = _required_token(x_evc_session_token)
         await session_store.get_authorized_session(session_id, token)
@@ -524,6 +526,7 @@ async def question_answer(session_id: UUID, index: int, request: Request,
                 raise HTTPException(413, "Answer too large")
             data.extend(chunk)
         return await submit_answer(session_id=session_id, token=token, index=index,
-                                   request_id=x_request_id, audio=bytes(data), next_audience_id=x_next_audience_id)
+                                   request_id=x_request_id, audio=bytes(data), next_audience_id=x_next_audience_id,
+                                   limit_followup=x_qa_followup_limit == "1")
     except Exception as exc:
         raise _http_error(exc) from exc
