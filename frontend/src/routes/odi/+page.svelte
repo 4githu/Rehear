@@ -1,4 +1,5 @@
 <script lang="ts">
+	import QuestDownload from '$lib/odi/components/common/QuestDownload.svelte';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
@@ -108,8 +109,11 @@
 <svelte:head><title>Home | Re:hear</title></svelte:head>
 <main class="odi-workspace">
 	<header>
+		<div>
 		<h1>{$locale === 'en' ? `Hello, ${name} ✋` : `안녕하세요, ${name}님 ✋`}</h1>
 		<p class="muted">{copy($locale, "꾸준한 연습이 자신감을 만듭니다. 오늘도 한 걸음 더 성장해요!")}</p>
+		</div>
+		<QuestDownload />
 	</header>
 	{#if error}<p role="alert" class="error">{error}</p>{/if}{#if loading}<p class="state">
 			{copy($locale, "연습 기록을 불러오는 중…")}
@@ -139,6 +143,7 @@
 </main>
 
 <style>
+	header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 	header p {
 		margin: 0;
 	}
