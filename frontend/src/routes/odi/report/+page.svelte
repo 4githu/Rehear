@@ -17,6 +17,7 @@
 	let records = $state<OdiSession[]>([]),
 		loading = $state(true),
 		error = $state(''),
+        deletingFailed = $state(false),
 		tab = $state('topics'),
 		selected = $state(''),
 		query = $state(''),
@@ -46,6 +47,7 @@
 	const pages = $derived(Math.max(1, Math.ceil(filtered.length / 5)));
 	async function load() {
 		loading = true;
+        deletingFailed = false;
 		error = '';
 		try {
 			records = await session.listAllSessions();
@@ -62,7 +64,8 @@
 			await session.deleteSession(row.id);
 			records = records.filter((r) => r.session_id !== row.id);
 		} catch (e) {
-			error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not delete the report.' : '삭제 실패';
+			deletingFailed = true;
+            error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not delete the report.' : '삭제 실패';
 		} finally {
 			deletingId = '';
 		}
@@ -96,7 +99,9 @@
 		<button class:active={tab === 'topics'} onclick={() => (tab = 'topics')}>{copy($locale, "세션 주제")}</button
 		><button class:active={tab === 'all'} onclick={() => (tab = 'all')}>{copy($locale, "전체 기록")}</button>
 	</div>
-	{#if error}<p class="error" role="alert">{error}</p>
+	{#if error}<p class="error" role="alert">{$locale === 'en' && /[가-힣]/.test(error)
+            ? deletingFailed ? 'Could not delete the report.' : 'Could not load reports. Check your sign-in status and try again.'
+            : error}</p>
 		<Button onclick={load}>{copy($locale, "다시 시도")}</Button>{/if}
 	{#if loading}<p class="state">{copy($locale, "리포트를 불러오는 중…")}</p>{:else if !rows.length}<div class="state">
 			<h2>{copy($locale, "아직 완료한 세션이 없어요")}</h2>
