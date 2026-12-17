@@ -91,8 +91,10 @@ class OpenAIReportInsightProvider:
                         "content": (
                             "You are a presentation coach. Analyze the complete supplied presentation, "
                             "ground every claim in the transcript/segment evidence, and return a concise "
-                            "Korean title, description, strengths, improvements, and metric_narratives. "
-                            "Return one metric narrative for every supplied metric id. Each narrative must include "
+                            "title, description, strengths, improvements, and metric_narratives. "
+                            + ("Write every user-facing field in English, including reasons and coaching. "
+                               if payload.get("language") == "en-US" else "Write all feedback in Korean. ")
+                            + "Return one metric narrative for every supplied metric id. Each narrative must include "
                             "a concise reason, a concrete coaching action, and only supplied evidence_ids. "
                             "Never return scores, rank labels, status labels, or display labels. "
                             "Every strength or improvement "

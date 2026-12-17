@@ -1,5 +1,6 @@
 // src/lib/odi/stores/template.ts
 
+import { locale } from '../i18n';
 import { withTemplateMutation } from '../domain/templateMutation';
 import { API_BASE } from '$lib/config/api';
 import { derived, get, writable } from 'svelte/store';
@@ -188,7 +189,7 @@ export function createDefaultPresentationTemplate(): PresentationTemplate {
 		environment: {
 			title: '',
 			purpose: '프로젝트 목적',
-			language: '한국어',
+			language: get(locale) === 'en' ? '영어' : '한국어',
 			place: '',
 			duration_minutes: 2,
 			question_count: 0

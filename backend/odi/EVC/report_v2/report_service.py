@@ -9,6 +9,7 @@ from uuid import UUID
 
 from odi.db import odidb
 
+from ..presentation_language import language_tag, localize_report
 from .report_aggregation import aggregate_report
 from .report_generation import (
     ReportInsightProvider,
@@ -169,6 +170,7 @@ async def finish_session_with_report(
                           answer_duration_sec=v.get("answer_duration_s"),
                       )
                       for k, v in sorted(record.qa_answers.items()) if v.get("response")]
+        language = record.presentation_language or "ko-KR"
         title = record.presentation_title
         slides = list(record.slides)
         segments = [item.model_copy(deep=True) for item in record.report_segments]
@@ -231,7 +233,7 @@ async def finish_session_with_report(
             try:
                 narrative = await generate_report_insight(
                     {**build_report_insight_payload(title, slides, segments, reactions),
-                     "qa_history": [v.model_dump() for v in qa_history]},
+                     "language": language, "qa_history": [v.model_dump() for v in qa_history]},
                     provider=provider,
                 )
                 generator = "deterministic-v2+openai-insight"
@@ -250,6 +252,8 @@ async def finish_session_with_report(
             _apply_metric_narratives(report, narrative)
         report.qa_history = qa_history
         report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds)
+        if language == "en-US":
+            localize_report(report)
         report.generation.stt_provider = persistence_record.stt_provider_name
         feedback_json = report.model_dump(mode="json")
         if persistence_record.pre_session_pin:
@@ -380,7 +384,8 @@ async def recover_pre_session_report(
         intent=v.get("intent"), answer=v["transcript"], answer_duration_sec=v.get("answer_duration_s"))
         for k, v in sorted(answers.items(), key=lambda item: int(item[0]))]
     environment = (pre_session.get("template_snapshot") or template_record.get("template") or {}).get("environment") or {}
-    title = str(environment.get("title") or "발표")
+    language = language_tag(environment.get("language")) or "ko-KR"
+    title = str(environment.get("title") or ("Presentation" if language == "en-US" else "발표"))
     odidb.start_report_job(evc_session_id=evc_session_id, request_id=str(request_id))
     narrative = None
     warnings = ["recovered_from_persistent_segments"]
@@ -391,7 +396,7 @@ async def recover_pre_session_report(
         try:
             narrative = await generate_report_insight(
                 {**build_report_insight_payload(title, [], segments, reactions),
-                 "qa_history": [q.model_dump() for q in qa_history]}, provider=provider
+                 "language": language, "qa_history": [q.model_dump() for q in qa_history]}, provider=provider
             )
             generator += "+openai-insight"
         except ReportInsightProviderError:
@@ -410,6 +415,8 @@ async def recover_pre_session_report(
             _apply_metric_narratives(report, narrative)
         report.qa_history = qa_history
         report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds)
+        if language == "en-US":
+            localize_report(report)
         persistent_session_id = odidb.finish_linked_pre_session(
             pin_code=pin_code,
             user_id=owner_user_id,

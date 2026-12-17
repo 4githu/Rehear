@@ -127,6 +127,7 @@ async def smart_start(
         template_id = None
         selected_stt_provider = normalize_provider_name(None)
         selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+        environment = {}
         normalized_pin = pre_session_pin.strip() if pre_session_pin else None
         if normalized_pin:
             if len(normalized_pin) != 4 or not normalized_pin.isdigit():
@@ -192,6 +193,7 @@ async def smart_start(
                 pre_session_pin=normalized_pin,
                 stt_provider_name=selected_stt_provider,
                 evaluation_provider_name=selected_evaluation_provider,
+                presentation_language=environment.get("language"),
             )
             if normalized_pin:
                 odidb.bind_pre_session_evc(normalized_pin, str(created.session_id))

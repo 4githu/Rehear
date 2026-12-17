@@ -100,8 +100,8 @@
 
 	function evidenceText(metric: ReportDetailMetric) {
 		const evidence = metric.evidence_ids?.map((id) => evidenceById.get(id)).find(Boolean);
-		if (!evidence) return '연결된 수행 근거가 없는 이전 형식의 리포트입니다.';
-		return `${formatSeconds(evidence.start_sec)} · 슬라이드 ${evidence.slide} — ${evidence.evaluation_summary}`;
+		if (!evidence) return $siteLocale === 'en' ? 'This earlier report has no linked evidence.' : '연결된 수행 근거가 없는 이전 형식의 리포트입니다.';
+		return `${formatSeconds(evidence.start_sec)} · ${$siteLocale === 'en' ? 'Slide' : '슬라이드'} ${evidence.slide} — ${evidence.evaluation_summary}`;
 	}
 </script>
 
@@ -127,7 +127,7 @@
 									onclick={() => toggle(metric.id)}
 								>
 									<img class="row-flag" src={rowFlag(index)} alt="" />
-									<strong class="metric-name">{metricLabel(metric)}</strong>
+									<strong class="metric-name">{tr($siteLocale, metricLabel(metric))}</strong>
 									<span class="metric-score"
 										>{metric.score ?? '—'}<small
 											>{metric.score !== null && metric.score !== undefined ? '/100' : ''}</small
@@ -136,7 +136,7 @@
 									<span class="progress"><i style={`width:${metric.score ?? 0}%`}></i></span>
 									{#if metric.score !== null && metric.score !== undefined}
 										<MetricBadge
-											label={scoreGrade(metric.score)}
+											label={tr($siteLocale, scoreGrade(metric.score))}
 											type={scoreGradeType(metric.score)}
 										/>
 									{:else}
@@ -155,7 +155,7 @@
 												{metric.reason ?? metric.summary ??
 													(metric.score === null || metric.score === undefined
 														? tr($siteLocale, "현재 입력으로 평가할 수 없습니다.")
-														: `${scoreGrade(metric.score)} 수준으로 평가된 항목입니다.`)}
+														: $siteLocale === 'en' ? tr($siteLocale, scoreGrade(metric.score)) : `${scoreGrade(metric.score)} 수준으로 평가된 항목입니다.`)}
 											</p>
 										</div>
 										<div>

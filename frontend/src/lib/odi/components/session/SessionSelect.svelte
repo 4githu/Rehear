@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale } from "$lib/odi/i18n";
 	import {down} from "$lib/odi/icons"
 	type Option = {
 		label: string;
@@ -31,7 +32,7 @@
 		{/if}
 
 		<select class="text-body" bind:value {disabled} onchange={onchange}>
-			<option value="" disabled>{placeholder}</option>
+			<option value="" disabled>{$locale === 'en' && placeholder === '선택' ? 'Select' : placeholder}</option>
 
 			{#each items as item}
 				<option value={item.value}>{item.label}</option>

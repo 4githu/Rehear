@@ -67,7 +67,7 @@
 	const template = $derived(session.template ?? {});
 	const environment = $derived(template.environment ?? {});
 	const files = $derived(template.files ?? {});
-	const title = $derived(String(environment.title ?? environment.company_name ?? '세션 리포트'));
+	const title = $derived(String(environment.title ?? environment.company_name ?? tr($siteLocale, '세션 리포트')));
 	const audienceCount = $derived(
 		template.audience?.audience_count ?? environment.interviewer_count ?? '-'
 	);
@@ -106,7 +106,7 @@
 	const fileNames = $derived(
 		[
 			files.slide?.original_name,
-			files.script?.original_name ?? (files.script_content ? '발표 스크립트.txt' : null),
+			files.script?.original_name ?? (files.script_content ? ($locale === 'en' ? 'Presentation script.txt' : '발표 스크립트.txt') : null),
 			files.paper?.original_name
 		].filter(Boolean) as string[]
 	);
@@ -296,7 +296,7 @@
 									</p>{/if}
 								{#if item.evidence_ids?.[0] && evidenceById.get(item.evidence_ids[0])}
 									<small class="evidence-link"
-										>근거 {formatSeconds(evidenceById.get(item.evidence_ids[0])?.start_sec)} · 슬라이드
+										>{$locale === "en" ? "Evidence" : "근거"} {formatSeconds(evidenceById.get(item.evidence_ids[0])?.start_sec)} · {$locale === "en" ? "Slide" : "슬라이드"}
 										{evidenceById.get(item.evidence_ids[0])?.slide}</small
 									>
 								{/if}
@@ -346,9 +346,9 @@
 						<div>
 							<strong>{qaFeedback?.summary ?? tr($siteLocale, "질문과 답변 기록이 연결되었습니다.")}</strong>
 							<p>
-								총 {qaQuestions.length}개 질문 · 평균 답변 {Math.round(
+								{$locale === 'en' ? 'Questions: ' : '총 '}{qaQuestions.length}{$locale === 'en' ? ' · Average answer time: ' : '개 질문 · 평균 답변 '} {Math.round(
 									qaFeedback?.average_answer_seconds ?? 0
-								)}초
+								)}{$locale === 'en' ? ' s' : '초'}
 							</p>
 						</div>
 						<button type="button" onclick={() => changeTab('qa')}
@@ -452,9 +452,9 @@
 					<div class="qa-summary-copy">
 						<h3>{qaFeedback?.summary ?? tr($siteLocale, "질문과 답변 기록을 바탕으로 응답 내용을 확인했어요.")}</h3>
 						<ul>
-							<li>총 {qaQuestions.length}개의 질문에 답변했어요.</li>
+							<li>{$locale === 'en' ? 'Questions answered: ' : '총 '}{qaQuestions.length}{$locale === 'en' ? '' : '개의 질문에 답변했어요.'}</li>
 							<li>
-								평균 답변 시간 {Math.round(qaFeedback?.average_answer_seconds ?? 0)}초를 기록했어요.
+								{$locale === 'en' ? 'Average answer time: ' : '평균 답변 시간 '}{Math.round(qaFeedback?.average_answer_seconds ?? 0)}{$locale === 'en' ? ' s' : '초를 기록했어요.'}
 							</li>
 							<li>{tr($siteLocale, "근거가 있는 평가만 점수로 표시해요.")}</li>
 						</ul>
@@ -508,7 +508,7 @@
 							<strong>{copy($locale, "내 답변")}</strong><span
 								>{formatSeconds(selectedQuestion?.time_sec)} ~ {formatSeconds(
 									(selectedQuestion?.time_sec ?? 0) + (selectedQuestion?.answer_duration_sec ?? 0)
-								)} ({Math.round(selectedQuestion?.answer_duration_sec ?? 0)}초)</span
+								)} ({Math.round(selectedQuestion?.answer_duration_sec ?? 0)}{$locale === 'en' ? ' s' : '초'})</span
 							>
 						</div>
 						<p class="answer-transcript">{selectedQuestion?.answer}</p>

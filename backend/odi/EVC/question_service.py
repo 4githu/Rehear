@@ -69,7 +69,7 @@ async def generate_session_questions(
                 for item in record.audiences
             ],
             "question_count": question_count,
-            "language": "ko-KR",
+            "language": record.presentation_language or "ko-KR",
         }
 
     try:

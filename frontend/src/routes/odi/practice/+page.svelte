@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { session } from '$lib/odi/stores';
 	import {
 		recommendations,
@@ -74,36 +75,36 @@
 <main class="odi-workspace">
 	<header>
 		<h1>My Practice <span class="beta-badge">Beta</span></h1>
-		<p class="muted">영역별 훈련을 선택하고, 짧은 음성 연습으로 말하기 역량을 키워보세요.</p>
+		<p class="muted">{tr($siteLocale, '영역별 훈련을 선택하고, 짧은 음성 연습으로 말하기 역량을 키워보세요.')}</p>
 	</header>
-	{#if error}<p role="alert" class="error">{error}</p>
-		<Button onclick={() => load()}>다시 시도</Button>{/if}{#if loading}<p class="state">
-			훈련 기록을 불러오는 중…
+	{#if error}<p role="alert" class="error">{tr($siteLocale, error ?? '')}</p>
+		<Button onclick={() => load()}>{tr($siteLocale, '다시 시도')}</Button>{/if}{#if loading}<p class="state">
+			{tr($siteLocale, '훈련 기록을 불러오는 중…')}
 		</p>{:else if data}{#if iaView === 'home'}<div class="practice-overview">
 			<section class="intro">
 				<p class="eyebrow">WEB VOICE PRACTICE</p>
-				<h2>한 번에 하나씩,<br />나의 말하기를 더 선명하게.</h2>
-				<p>60초부터 시작하세요. 80점 이상 3회마다 레벨이 올라갑니다.</p>
+				<h2>{tr($siteLocale, '한 번에 하나씩,')}<br />{tr($siteLocale, '나의 말하기를 더 선명하게.')}</h2>
+				<p>{tr($siteLocale, '60초부터 시작하세요. 80점 이상 3회마다 레벨이 올라갑니다.')}</p>
 			</section>
 			<section class="my-progress">
 				<h2>My Progress</h2>
 				<div>
-					<strong>{data.progress.completed_count}<small>완료 훈련</small></strong><strong
-						>{formatKoreanDuration(data.progress.total_seconds)}<small>총 훈련 시간</small></strong
+					<strong>{data.progress.completed_count}<small>{tr($siteLocale, '완료 훈련')}</small></strong><strong
+						>{$siteLocale === 'en' ? Math.floor(data.progress.total_seconds/60) + ' min ' + (data.progress.total_seconds % 60) + ' s' : formatKoreanDuration(data.progress.total_seconds)}<small>{tr($siteLocale, '총 훈련 시간')}</small></strong
 					>
 				</div>
-				<p>이번 주 80점 이상 <b>{data.progress.weekly_successes} / 5회</b></p>
+				<p>{tr($siteLocale, '이번 주 80점 이상')} <b>{data.progress.weekly_successes} {tr($siteLocale, '/ 5회')}</b></p>
 				<progress
 					max="5"
 					value={Math.min(5, data.progress.weekly_successes)}
-					aria-label="이번 주 80점 이상 5회 목표"
+					aria-label="{tr($siteLocale, '이번 주 80점 이상 5회 목표')}"
 				></progress>
 			</section>
 		</div>{/if}
 		<PracticeIA {data} {active} onviewchange={(view) => (iaView = view)} onselect={(exercise, id, stage, restart = false) => { selected = exercise; activeId = ''; runId = id; runStage = stage; restartFailed = restart; }} />
 		{#if iaView === 'home'}
 		<section class="surface">
-			<h2>오늘의 추천 훈련</h2>
+			<h2>{tr($siteLocale, '오늘의 추천 훈련')}</h2>
 			<div class="actions">
 				{#each recommended as id, rowIndex0 (rowIndex0)}<Button
 						variant="outline"
@@ -132,10 +133,10 @@
 					}}
 				/>{/key}{/if}
 		{#if iaView === 'home'}
-		{#each [{ id: 'content', label: '내용 구성' }, { id: 'delivery', label: '전달 방식' }] as group, rowIndex1 (rowIndex1)}<section
+		{#each [{ id: 'content', label: tr($siteLocale, '내용 구성') }, { id: 'delivery', label: tr($siteLocale, '전달 방식') }] as group, rowIndex1 (rowIndex1)}<section
 				class="exercise-section"
 			>
-				<h2>{group.label}</h2>
+				<h2>{tr($siteLocale, (group.label) ?? '')}</h2>
 				<div class="exercise-grid">
 					{#each data.catalog.filter((e) => e.group === group.id) as exercise, rowIndex2 (rowIndex2)}<PracticeCard
 							{exercise}
@@ -151,26 +152,26 @@
 				</div>
 			</section>{/each}
 		<section class="surface history">
-			<h2>나의 훈련 기록</h2>
+			<h2>{tr($siteLocale, '나의 훈련 기록')}</h2>
 			{#if pending}<p role="status">
-					녹음을 분석하고 있어요. 완료되면 진도가 갱신됩니다.
+					{tr($siteLocale, '녹음을 분석하고 있어요. 완료되면 진도가 갱신됩니다.')}
 				</p>{/if}{#each data.attempts as attempt (attempt.attempt_id)}<details>
 					<summary
-						><span>{data.catalog.find((e) => e.id === attempt.metric_id)?.title}</span><span
-							>{new Date(attempt.created_at).toLocaleDateString('ko-KR')}</span
+						><span>{tr($siteLocale, (data.catalog.find((e) => e.id === attempt.metric_id)?.title) ?? '')}</span><span
+							>{new Date(attempt.created_at).toLocaleDateString($siteLocale === 'en' ? 'en-US' : 'ko-KR')}</span
 						><strong
 							>{attempt.state === 'completed'
-								? `${attempt.score}점`
+								? `${attempt.score}${$siteLocale === 'en' ? ' pts' : '점'}`
 								: attempt.state === 'failed'
-									? '분석 실패'
-									: '분석 중'}</strong
+									? tr($siteLocale, '분석 실패')
+									: tr($siteLocale, '분석 중')}</strong
 						></summary
 					>{#if attempt.state === 'completed'}<p>{attempt.feedback?.feedback}</p>
 						<blockquote>{attempt.feedback?.evidence}</blockquote>
 						<p class="muted">{attempt.transcript}</p>{:else if attempt.error}<p class="error">
-							{attempt.error}
+							{tr($siteLocale, attempt.error ?? '')}
 						</p>{/if}
-				</details>{:else}<p class="muted">첫 훈련을 완료하면 나의 변화가 여기에 기록돼요.</p>{/each}
+				</details>{:else}<p class="muted">{tr($siteLocale, '첫 훈련을 완료하면 나의 변화가 여기에 기록돼요.')}</p>{/each}
 		</section>{/if}{/if}
 </main>
 

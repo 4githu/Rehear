@@ -72,6 +72,7 @@ async def create_pipeline_session(
     pre_session_pin: str | None = None,
     stt_provider_name: str = "deepgram",
     evaluation_provider_name: str | None = None,
+    presentation_language: str | None = None,
     store: SessionStore = session_store,
 ) -> SmartStartResponseV2:
     record, raw_token = await store.create_session(
@@ -84,6 +85,8 @@ async def create_pipeline_session(
         stt_provider_name=stt_provider_name,
         evaluation_provider_name=evaluation_provider_name,
     )
+    from .presentation_language import language_tag
+    record.presentation_language = language_tag(presentation_language)
     try:
         snapshots = [
             AudienceSnapshot(
@@ -193,9 +196,11 @@ async def update_pipeline(
         selected_stt_provider = stt_provider or provider_for_name(record.stt_provider_name)
         stt_result = await transcribe_audio(
             audio_path,
-            context.language,
+            record.presentation_language or context.language,
             provider=selected_stt_provider,
         )
+        if not record.presentation_language and context.language.lower().split("-")[0] == "en":
+            record.presentation_language = "en-US"
         trace.stt_finished_monotonic = monotonic_clock()
         evaluation_provider = evaluation_provider or default_segment_provider(record.evaluation_provider_name)
         evaluation, speech_metrics, warnings = await evaluate_presentation_segment(

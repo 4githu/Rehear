@@ -7,7 +7,6 @@ from odi.operator_secrets import provider_setting
 import re
 import wave
 from xml.sax.saxutils import escape
-import httpx
 from fastapi import HTTPException
 
 # F0 Speech supports one concurrent recognition. Run EVC with one worker,
@@ -26,6 +25,7 @@ def azure_headers():
 
 
 async def checked_request(method, url, **kwargs):
+    import httpx
     try:
         async with httpx.AsyncClient(timeout=150, follow_redirects=False) as client:
             response = await client.request(method, url, **kwargs)
@@ -53,11 +53,11 @@ def validate_wav(data):
         raise HTTPException(422, "Expected mono PCM16 WAV up to ten minutes") from None
 
 
-async def _transcribe(data):
+async def _transcribe(data, language="ko-KR"):
     mode = os.environ.get("AZURE_STT_MODE", "continuous").strip().lower()
     if mode == "continuous":
         from .azure_continuous_stt import recognize
-        return await asyncio.to_thread(recognize, data, setting("AZURE_SPEECH_KEY"), setting("AZURE_SPEECH_REGION"))
+        return await asyncio.to_thread(recognize, data, setting("AZURE_SPEECH_KEY"), setting("AZURE_SPEECH_REGION"), language=language)
     if mode != "fast":
         raise HTTPException(503, "AZURE_STT_MODE must be continuous or fast")
     endpoint = setting("AZURE_SPEECH_ENDPOINT").rstrip("/")
@@ -65,7 +65,7 @@ async def _transcribe(data):
         raise HTTPException(503, "Use the Azure resource HTTPS custom endpoint")
     response = await checked_request("POST", endpoint + "/speechtotext/transcriptions:transcribe?api-version=2025-10-15",
         headers=azure_headers(), files={"audio": ("answer.wav", data, "audio/wav")},
-        data={"definition": json.dumps({"locales": ["ko-KR"]})})
+        data={"definition": json.dumps({"locales": [language]})})
     result = response.json()
     return " ".join(p.get("text", "").strip() for p in result.get("combinedPhrases", [])).strip()
 
@@ -91,6 +91,6 @@ async def synthesize(text, voice):
 
 
 
-async def transcribe(data):
+async def transcribe(data, language="ko-KR"):
     async with _stt_slot:
-        return await _transcribe(data)
+        return await _transcribe(data, language) if language != "ko-KR" else await _transcribe(data)

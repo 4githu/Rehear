@@ -20,8 +20,8 @@
 	><div class="card-top">
 		<img class="practice-icon" src={practiceIcon(exercise.id)} alt="" />
 		<div>
-			<h3>{exercise.title}</h3>
-			<p>{exercise.task}</p>
+			<h3>{tr($siteLocale, (exercise.title) ?? '')}</h3>
+			<p>{tr($siteLocale, (exercise.task) ?? '')}</p>
 		</div>
 		<span class="card-arrow" aria-hidden="true"><img src={arrowLeft} alt="" /></span>
 	</div>
@@ -29,7 +29,7 @@
 			<span>Lv. {level}</span><progress
 				max="3"
 				value={progress}
-				aria-label={`${exercise.title} 다음 레벨 진도`}
+				aria-label={`${tr($siteLocale, (exercise.title) ?? '')}${$siteLocale === 'en' ? ' level progress' : ' 다음 레벨 진도'}`}
 			></progress><small>{progress}/3</small>
 		</footer>{:else}<p class="soon">{tr($siteLocale, "준비 중")}</p>{/if}</button
 >

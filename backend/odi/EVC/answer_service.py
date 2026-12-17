@@ -66,6 +66,7 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 result = await transcribe_wav_bytes(
                     audio,
                     provider_name=record.stt_provider_name,
+                    **({"language": "en-US"} if record.presentation_language == "en-US" else {}),
                 )
                 transcript = result.transcript.strip()
             if not transcript:
@@ -88,7 +89,7 @@ async def submit_answer(*, session_id, token, index, request_id: UUID, audio: by
                 "slides_outline": [{"index": s.index, "title": s.title, "summary": s.summary} for s in record.slides],
                 "transcript_segments": [s.model_dump() for s in record.transcript_segments],
                 "recent_segment_notes": record.segment_notes[-8:],
-                "qa_history": history, "question_count": 1, "language": "ko-KR",
+                "qa_history": history, "question_count": 1, "language": record.presentation_language or "ko-KR",
                 "next_question_order": index + 2, "total_question_count": total,
                 "next_audience": next_actor.model_dump() if next_actor else None,
                 "mode": "adaptive_next_question",
