@@ -47,8 +47,9 @@ async def generate_session_questions(
         if record.question_generation_status == "generating":
             raise QuestionGenerationInProgressError("questions are already being generated")
 
-        transcript = "\n".join(item.text for item in record.transcript_segments).strip()
-        if len(transcript) < min_transcript_chars:
+        segments = record.transcript_segments
+        transcript = "\n".join(item.text for item in segments).strip()
+        if not segments or len(transcript) < min_transcript_chars:
             raise TranscriptTooShortError(
                 f"presentation transcript must contain at least {min_transcript_chars} characters"
             )
@@ -62,7 +63,7 @@ async def generate_session_questions(
                 {"index": item.index, "title": item.title, "summary": item.summary}
                 for item in record.slides
             ],
-            "transcript_segments": [item.model_dump() for item in record.transcript_segments],
+            "transcript_segments": [item.model_dump() for item in segments],
             "recent_segment_notes": record.segment_notes[-8:],
             "audience_profiles": [
                 {"agent_id": item.agent_id, "profile": item.profile.model_dump()}

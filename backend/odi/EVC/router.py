@@ -5,6 +5,7 @@ import logging
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile, Request
@@ -13,6 +14,7 @@ from fastapi.responses import Response
 from .answer_service import submit_answer, checked_question
 from .audience_config import resolve_audience_count
 from .azure_speech import synthesize, VOICES, MAX_WAV_BYTES
+from .question_speech import try_synthesize_typecast
 
 from .config import EVC_TRANSCRIPT_RETENTION_DAYS, EVC_UPLOAD_DIR
 from odi.operator_secrets import provider_setting
@@ -502,7 +504,9 @@ async def question_speech(session_id: UUID, index: int,
             from .qa_persistence import bind_question_audience
             bind_question_audience(record, index, x_audience_id)
             text = question.question
-        audio = await synthesize(text, x_speech_voice)
+        audio = await try_synthesize_typecast(text, x_speech_voice)
+        if audio is None:
+            audio = await synthesize(text, x_speech_voice)
         return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
     except Exception as exc:
         raise _http_error(exc) from exc
@@ -511,7 +515,8 @@ async def question_speech(session_id: UUID, index: int,
 @router.post("/sessions/{session_id}/questions/{index}/answer")
 async def question_answer(session_id: UUID, index: int, request: Request,
                           x_evc_session_token: str = Header(default=""),
-                          x_request_id: UUID = Header(...), x_next_audience_id: str = Header(default="")):
+                          x_request_id: UUID = Header(...), x_next_audience_id: str = Header(default=""),
+                          x_qa_followup_limit: Literal["1"] | None = Header(default=None)):
     try:
         token = _required_token(x_evc_session_token)
         await session_store.get_authorized_session(session_id, token)
@@ -521,6 +526,7 @@ async def question_answer(session_id: UUID, index: int, request: Request,
                 raise HTTPException(413, "Answer too large")
             data.extend(chunk)
         return await submit_answer(session_id=session_id, token=token, index=index,
-                                   request_id=x_request_id, audio=bytes(data), next_audience_id=x_next_audience_id)
+                                   request_id=x_request_id, audio=bytes(data), next_audience_id=x_next_audience_id,
+                                   limit_followup=x_qa_followup_limit == "1")
     except Exception as exc:
         raise _http_error(exc) from exc
