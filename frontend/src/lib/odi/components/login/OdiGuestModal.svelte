@@ -1,11 +1,12 @@
 <!-- src/lib/odi/components/login/OdiGuestModal.svelte -->
 <script lang="ts">
+	import QuestDownload from '$lib/odi/components/common/QuestDownload.svelte';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy, setLocale } from "$lib/odi/i18n";
 	import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
 	import Modal from "$lib/odi/components/login/Modal.svelte";
 
-    import Lock from "$lib/odi/icons/lock.png";
+
 	import {
 		Close,
 		star as KidStar,
@@ -47,20 +48,11 @@
 			<img src={Close} alt="" />
 		</button>
 
-		<div class="hero">
-			<div class="lock-frame">
-				<img src={Lock} alt="" />
-			</div>
-
-			<p class="welcome text-body-active">{copy($locale, "만나서 반가워요!")}</p>
-
-			<h2 id={titleId} class="modal-title">
-				{copy($locale, "계정을 만들고 맞춤 리포트와")}<br />
-				{copy($locale, "훈련 기능을 이용해보세요")}
-			</h2>
-		</div>
-
-		<div class="benefits">
+		<QuestDownload expanded />
+  <h2 id={titleId} class="modal-title">
+   {$locale === 'en' ? 'Sign up for personalized reports and practice' : '가입하고 맞춤 리포트와 훈련을 이용하세요'}
+  </h2>
+  <div class="benefits">
 			<div class="benefit-item">
 				<div class="benefit-icon">
 					<img src={KidStar} alt="" />
@@ -118,7 +110,7 @@
 
 <style>
     .google-entry { width: 100%; max-width: 400px; }
-    .guest-language { display: flex; gap: 6px; margin-bottom: 12px; }
+    .guest-language { display: flex; gap: 6px; margin-bottom: 28px; }
     .guest-language button { border: 1px solid #c4c8d7; border-radius: 6px; padding: 6px 10px; background: white; color: #30364c; cursor: pointer; }
     .guest-language button[aria-pressed="true"] { background: #343660; color: white; border-color: #343660; }
 	.guest-modal {
@@ -128,7 +120,7 @@
 		width: 100%;
 		min-height: 600px;
 
-		padding: 38px 18px 18px;
+		padding: 24px 18px 18px;
 
 		display: flex;
 		flex-direction: column;
@@ -159,46 +151,13 @@
 		object-fit: contain;
 	}
 
-	.hero {
-		width: 100%;
-		max-width: 420px;
-
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-
-		gap: var(--space-1);
-
-		text-align: center;
-	}
-
-	.lock-frame {
-		width: 143px;
-		height: 143px;
-
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.lock-frame img {
-		width: 104px;
-		height: 104px;
-		object-fit: contain;
-	}
-
-	.welcome {
-		color: var(--primary);
-		line-height: 135%;
-	}
-
 	.modal-title {
-		margin-top: var(--space-1);
+		margin-top: 25px;
 
 		color: var(--brand-black);
 
 		font-family: var(--font-family);
-		font-size: 24px;
+		font-size: 21px;
 		font-weight: var(--font-bold);
 		line-height: 135%;
 
@@ -209,7 +168,7 @@
 	.benefits {
 		width: 349px;
 
-		margin-top: 46px;
+		margin-top: 18px;
 
         margin-bottom : 30px;
 
