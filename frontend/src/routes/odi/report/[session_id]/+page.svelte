@@ -136,6 +136,10 @@
 		background: var(--surface);
 	}
 
+	.report-page:has(:global([data-report-version='v3'])) {
+		padding: 51px calc(clamp(18px, 2.865vw, 55px) + 1px) 48px clamp(18px, 2.865vw, 55px);
+	}
+
 	.demo-report-note {
 		max-width: 1100px;
 		margin: 0 auto var(--space-5);
@@ -196,7 +200,8 @@
 	}
 
 	@media (max-width: 640px) {
-		.report-page {
+		.report-page,
+		.report-page:has(:global([data-report-version='v3'])) {
 			padding: 20px 12px 32px;
 		}
 	}

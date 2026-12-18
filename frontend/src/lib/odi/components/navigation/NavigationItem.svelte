@@ -2,6 +2,7 @@
 	let {
 		label,
 		icon,
+		href,
 
 		selected = false,
 
@@ -10,6 +11,7 @@
 		label: string;
 
 		icon?: string;
+		href: string;
 
 		selected?: boolean;
 
@@ -17,7 +19,7 @@
 	} = $props();
 </script>
 
-<button type="button" class={['navigation-item', 'clickable', selected && 'selected']} {onclick}>
+<a {href} class={['navigation-item', 'clickable', selected && 'selected']} aria-current={selected ? 'page' : undefined} {onclick}>
 	{#if icon}
 		<img class="icon" src={icon} alt="" />
 	{/if}
@@ -25,7 +27,7 @@
 	<span class="text-body-medium">
 		{label}
 	</span>
-</button>
+</a>
 
 <style>
 	.navigation-item {
@@ -39,7 +41,7 @@
 		max-width: 212px;
 		height: 50px;
 
-		padding: 12px 11px 11px 12px;
+		padding: 0 12px;
 
 		gap: 10px;
 
@@ -67,5 +69,12 @@
 		height: 24px;
 
 		flex-shrink: 0;
+	}
+
+	.text-body-medium {
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 </style>

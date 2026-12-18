@@ -3,6 +3,7 @@
  import { locale, copy } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
 	import { template } from '$lib/odi/stores';
+	import { interviewChoices, isInterviewChoice, normalizeInterviewChoice } from '$lib/odi/domain/interviewSettings';
 	import { goto } from '$app/navigation';
 
 	import Button from '$lib/odi/components/common/Button.svelte';
@@ -10,11 +11,7 @@
 	import InterviewerSettingCard from '$lib/odi/components/session/InterviewAISettingCard.svelte';
 	import TipCard from '$lib/odi/components/session/TipCard.svelte';
 
-	import { Check, puplecheck } from '$lib/odi/icons';
-
-	type InterviewerPersona = 'hr' | 'practical' | 'executive' | 'mixed';
-
-	type InterviewStyle = 'friendly' | 'neutral' | 'critical' | 'pressure';
+	import { Check, puplecheck, whiteright } from '$lib/odi/icons';
 
 	const steps = $derived([
 		{ label: tr($siteLocale, "면접 기본 정보") },
@@ -23,8 +20,12 @@
 		{ label: tr($siteLocale, "세션 확인") }
 	]);
 
-	let interviewerPersona = $state<InterviewerPersona>('hr');
-	let interviewStyle = $state<InterviewStyle>('friendly');
+	let interviewerPersona = $state('');
+	let interviewStyle = $state('');
+	const canNext = $derived(
+		isInterviewChoice(interviewerPersona, interviewChoices.persona) &&
+		isInterviewChoice(interviewStyle, interviewChoices.style)
+	);
 
 	const tips = $derived([
 		{
@@ -57,11 +58,12 @@
 	onMount(() => {
 		const draft = template.get();
 		if (draft?.type === 'interview') {
-			interviewerPersona = draft.audience.interviewer_persona as InterviewerPersona;
-			interviewStyle = draft.audience.interview_style as InterviewStyle;
+			interviewerPersona = normalizeInterviewChoice(draft.audience?.interviewer_persona, interviewChoices.persona);
+			interviewStyle = normalizeInterviewChoice(draft.audience?.interview_style, interviewChoices.style);
 		}
 	});
 	function nextStep() {
+		if (!canNext) return;
 		template.patchAudience({
 			interviewer_persona: interviewerPersona,
 			interview_style: interviewStyle
@@ -70,7 +72,7 @@
 	}
 </script>
 
-<section class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="text-caption-main eyebrow">Session Setup</p>
 
@@ -78,7 +80,7 @@
 			<h1 class="text-title-main">{tr($siteLocale, "AI 면접관 설정")}</h1>
 
 			<p class="text-caption-main description">
-				{tr($siteLocale, "면접관의 역할과 질문 스타일을 선택해 실제 면접과 비슷한 환경을 구성해요.")}
+				{tr($siteLocale, "면접관의 역할과 스타일을 설정하여 원하는 면접 분위기를 구성할 수 있어요.")}
 			</p>
 		</div>
 	</header>
@@ -98,9 +100,9 @@
 	<div class="actions">
 		<Button variant="secondary" width="212px" onclick={previousStep}>{copy($locale, "이전 단계")}</Button>
 
-		<Button width="212px" onclick={nextStep}>{copy($locale, "다음 단계")}</Button>
+		<Button width="212px" trailingIcon={whiteright} disabled={!canNext} onclick={nextStep}>{copy($locale, "다음 단계")}</Button>
 	</div>
-</section>
+</main>
 
 <style>
 	.session-page {

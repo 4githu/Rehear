@@ -3,6 +3,7 @@
 export type ReportScore = {
 	overall_score?: number;
 	percentile?: number | null;
+	presenter_percentile?: number | null;
 	grade?: string;
 	previous_session_delta?: number | null;
 };
@@ -112,12 +113,14 @@ export type ReportMedia = {
 
 export type ReportQaQuestion = {
 	question_index?: number;
+	evidence_id?: string;
+	evidence_ids?: string[];
 	question?: string;
 	intent?: string;
-	time_sec?: number;
+	time_sec?: number | null;
 	answer?: string;
-	answer_end_sec?: number;
-	answer_duration_sec?: number;
+	answer_end_sec?: number | null;
+	answer_duration_sec?: number | null;
 	scores?: {
 		understanding?: number | null;
 		clarity?: number | null;
@@ -131,7 +134,8 @@ export type ReportQaQuestion = {
 export type ReportQaFeedback = {
 	score?: number | null;
 	summary?: string;
-	average_answer_seconds?: number;
+	average_answer_seconds?: number | null;
+	answer_speed_score?: number | null;
 	questions?: ReportQaQuestion[];
 };
 

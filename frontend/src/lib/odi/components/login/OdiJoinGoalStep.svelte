@@ -8,8 +8,7 @@
 		voice as VoiceSelection,
 		authCheck as Check,
 		figmaDescription as Article,
-		authVisibility as Visibility,
-		figmaReportCalendar as Calendar
+		authVisibility as Visibility
 	} from "$lib/odi/icons";
 
 	export type TrainingType = "presentation" | "interview" | "both";
@@ -17,13 +16,13 @@
 	export type PracticeFrequency = 2 | 3 | 5;
 
 	let {
-		trainingType = $bindable("both" as TrainingType),
-		focusArea = $bindable("delivery" as FocusArea),
-		practiceFrequency = $bindable(3 as PracticeFrequency)
+		trainingType = $bindable(null),
+		focusArea = $bindable(null),
+		practiceFrequency = $bindable(null)
 	}: {
-		trainingType?: TrainingType;
-		focusArea?: FocusArea;
-		practiceFrequency?: PracticeFrequency;
+		trainingType?: TrainingType | null;
+		focusArea?: FocusArea | null;
+		practiceFrequency?: PracticeFrequency | null;
 	} = $props();
 
 	const trainingOptions = $derived([
@@ -31,19 +30,22 @@
 			value: "presentation" as const,
 			title: tr($siteLocale, "발표 연습"),
 			description: tr($siteLocale, "학술 발표, 세미나, 수업 발표 등"),
-			icon: Podium
+			icon: Podium,
+			iconSize: 28
 		},
 		{
 			value: "interview" as const,
 			title: tr($siteLocale, "면접 연습"),
-			description: tr($siteLocale, "취업, 입시, 다대다 면접 등"),
-			icon: VoiceSelection
+			description: tr($siteLocale, "취업(실무, 임원, 인성), 입시, 다대다 면접 등"),
+			icon: VoiceSelection,
+			iconSize: 28
 		},
 		{
 			value: "both" as const,
 			title: tr($siteLocale, "둘 다"),
 			description: "",
-			icon: Check
+			icon: Check,
+			iconSize: 34
 		}
 	]);
 
@@ -52,13 +54,15 @@
 			value: "content" as const,
 			title: tr($siteLocale, "내용 구성"),
 			description: tr($siteLocale, "핵심 메시지, 구조와 흐름, 근거 활용 등"),
-			icon: Article
+			icon: Article,
+			iconSize: 36
 		},
 		{
 			value: "delivery" as const,
 			title: tr($siteLocale, "전달 방식"),
 			description: tr($siteLocale, "시선 처리, 발화 속도, 발음 정확도 등"),
-			icon: Visibility
+			icon: Visibility,
+			iconSize: 34
 		}
 	]);
 
@@ -79,6 +83,7 @@
 					title={option.title}
 					description={option.description}
 					icon={option.icon}
+					iconSize={option.iconSize}
 					selected={trainingType === option.value}
 					onclick={() => (trainingType = option.value)}
 				/>
@@ -95,6 +100,7 @@
 					title={option.title}
 					description={option.description}
 					icon={option.icon}
+					iconSize={option.iconSize}
 					selected={focusArea === option.value}
 					onclick={() => (focusArea = option.value)}
 					wide
@@ -112,9 +118,9 @@
 					type="button"
 					class="frequency-card clickable"
 					class:selected={practiceFrequency === option.value}
+					aria-pressed={practiceFrequency === option.value}
 					onclick={() => (practiceFrequency = option.value)}
 				>
-					<img src={Calendar} alt="" />
 					<span>{option.title}</span>
 				</button>
 			{/each}
@@ -137,10 +143,11 @@
 	}
 
 	.goal-section h2 {
-		color: var(--brand-black);
+		color: #030812;
 		font-size: 26px;
 		font-weight: var(--font-bold);
-		line-height: 135%;
+		line-height: 31px;
+		letter-spacing: -0.01em;
 	}
 
 	.three-grid {
@@ -162,24 +169,20 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-3);
-		border: 1px solid var(--cool-grey-light-active);
+		border: 1px solid #d4d6e2;
 		border-radius: var(--radius-sm);
 		background: var(--surface);
-		color: var(--text-secondary);
+		color: #616678;
 		font-size: 18px;
 		font-weight: var(--font-medium);
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.frequency-card.selected {
 		border: 2px solid var(--primary);
-		background: rgba(0, 51, 255, 0.05);
+		background: rgb(0 51 255 / 5%);
 		color: var(--brand-black);
-	}
-
-	.frequency-card img {
-		width: 22px;
-		height: 22px;
-		object-fit: contain;
 	}
 
 	@media (max-width: 1200px) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import StepIndicator from './StepIndicator.svelte';
+	import { locale } from '$lib/odi/i18n';
 
 	type Step = {
 		label: string;
@@ -22,32 +23,34 @@
 	}
 </script>
 
-<div class="progress-stepper">
+<ol class="progress-stepper" role="list" aria-label={$locale === 'en' ? 'Session setup progress' : '세션 설정 진행 상황'}>
 	{#each steps as step, index}
-		<div class="step-wrapper">
+		<li class="step-wrapper" aria-current={index === currentStep ? 'step' : undefined}>
 			<StepIndicator step={index + 1} label={step.label} status={getStatus(index)} />
 
 			{#if index < steps.length - 1}
-				<div class="connector" class:completed={index <= currentStep}></div>
+				<div class="connector" class:completed={index <= currentStep} aria-hidden="true"></div>
 			{/if}
-		</div>
+		</li>
 	{/each}
-</div>
+</ol>
 
 <style>
 	.progress-stepper {
 		width: 100%;
+		margin: 0;
+		list-style: none;
 
 		display: flex;
 		align-items: flex-start;
 
-		padding: clamp(20px, 2vw, 31px) clamp(18px, 2.6vw, 40px);
+		padding: clamp(20px, 2vw, 31px) 24px 25px;
 
 		background: var(--surface);
 
 		border-radius: var(--radius-md);
 
-		box-shadow: var(--shadow-sm);
+		box-shadow: 0 0 12px rgb(0 0 0 / 12%);
 	}
 
 	@media (max-width: 640px) {
@@ -68,19 +71,20 @@
 	}
 
 	.step-wrapper {
-		display: flex;
+		position: relative;
 		align-items: flex-start;
-		flex: 1;
+		flex: 1 1 0;
+		min-width: 0;
 	}
 
 	.connector {
-		flex: 1;
+		position: absolute;
+		left: calc(50% + 30px);
+		top: 19px;
+		width: max(0px, calc(100% - 60px));
+		height: 2px;
 
-		height: 1px;
-
-		margin-top: 20px;
-
-		background: var(--border);
+		background: #d4d6e2;
 
 		transition: background var(--transition-fast);
 	}

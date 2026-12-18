@@ -3,6 +3,7 @@ const screens = new Set(['login','join','practice','report','session','templates
 /** @param {string} path */
 export function rootRoute(path) {
   if (path === '/') return '/odi';
+  if (path === '/login/reset' || path === '/login/reset/') return null;
   if (path === '/rehear-register' || path.startsWith('/rehear-register/')) return '/odi/register' + path.slice('/rehear-register'.length);
   return screens.has(path.split('/')[1]) ? '/odi' + path : null;
 }

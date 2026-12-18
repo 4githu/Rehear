@@ -332,6 +332,21 @@ def get_template(template_id: str, request: Request):
     return {"template": owned_template(template_id, request)}
 
 
+@router.get("/templates/{template_id}/last-audience")
+def get_template_last_audience(template_id: str, request: Request) -> dict[str, int | None]:
+    from odi.EVC.audience_config import validate_audience_count
+
+    row = owned_template(template_id, request)
+    latest = odidb.get_latest_completed_session_by_template_id(template_id, user_id=str(row["owner_id"]))
+    snapshot = latest["template"] if latest else None
+    audience = snapshot.get("audience") if isinstance(snapshot, dict) else None
+    count = audience.get("audience_count") if isinstance(audience, dict) else None
+    try:
+        return {"audience_count": validate_audience_count(count)}
+    except ValueError:
+        return {"audience_count": None}
+
+
 @router.get("/users/{user_id}/templates")
 def list_user_templates(user_id: str, request: Request):
     if str(user_id) != str(get_user_id_from_jwt(request)):

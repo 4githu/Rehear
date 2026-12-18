@@ -4,6 +4,8 @@
 	import { template } from '$lib/odi/stores';
 	import { API_BASE } from '$lib/config/api';
 	import Button from '$lib/odi/components/common/Button.svelte';
+	import ActionSearch from '$lib/odi/components/script/action-search.svg';
+	import ActionEdit from '$lib/odi/components/script/action-edit.svg';
 	import SuggestionPanel from '$lib/odi/components/script/SuggestionPanel.svelte';
 	import {
 		applySuggestions,
@@ -15,10 +17,12 @@
 		manual = $state(false),
 		busy = $state(false),
 		error = $state(''),
+		providerUnavailable = $state(false),
 		notice = $state(''),
 		version = $state(0),
 		analysis = $state<ScriptAnalysis | null>(null),
 		ready = $state(false),
+		editing = $state(false),
 		requestNumber = 0;
 	const pageCount = $derived($template?.files.slide?.page_count ?? analysis?.page_count ?? 0);
 	onMount(() => {
@@ -41,6 +45,7 @@
 	function sectionChanged(index: number, value: string) {
 		const next = sections.map((s, i) => (i === index ? { ...s, text: value } : s));
 		if (next.reduce((n, s) => n + s.text.length, 0) > 10000) {
+			providerUnavailable = false;
 			error = '스크립트는 최대 10,000자입니다.';
 			return;
 		}
@@ -67,6 +72,7 @@
 			sentVersion = version;
 		busy = true;
 		error = '';
+		providerUnavailable = false;
 		try {
 			const res = await fetch(`${API_BASE}/odi/coaching/script/check`, {
 				method: 'POST',
@@ -80,10 +86,13 @@
 				})
 			});
 			const data = await res.json();
-			if (!res.ok)
+			if (!res.ok) {
+				providerUnavailable = res.status === 502 || res.status === 503;
 				throw new Error(typeof data.detail === 'string' ? data.detail : '검사에 실패했습니다.');
+			}
 			if (n !== requestNumber) return;
 			analysis = data;
+			editing = false;
 			if (text === sent && version === sentVersion) {
 				sections = data.sections;
 				template.patchFiles({ script_sections: sections });
@@ -109,6 +118,7 @@
 			analysis = null;
 			notice = '제안을 적용했어요. 필요하면 다시 검사해 주세요.';
 		} catch (e) {
+			providerUnavailable = false;
 			error = e instanceof Error ? e.message : '적용 실패';
 		}
 	}
@@ -117,6 +127,7 @@
 			await navigator.clipboard.writeText(text);
 			notice = '스크립트를 복사했어요.';
 		} catch {
+			providerUnavailable = false;
 			error = '클립보드에 복사하지 못했습니다.';
 		}
 	}
@@ -124,16 +135,30 @@
 
 <svelte:head><title>{tr($siteLocale, "스크립트 검사 | Re:hear")}</title></svelte:head>
 <main class="odi-workspace">
-	<header>
-		<a href="/session/presentation/upload">{tr($siteLocale, "‹ 자료 업로드로 돌아가기")}</a>
+	<header class="script-header">
+		<a href="/session/presentation/upload" aria-label={tr($siteLocale, "‹ 자료 업로드로 돌아가기")}>‹</a>
 		<h1>{tr($siteLocale, "스크립트 검사하기")}</h1>
 	</header>
 	{#if ready}<div class="script-grid">
 			<section class="surface editor">
 				<div class="section-head">
 					<h2>{tr($siteLocale, "내 스크립트")}</h2>
-					<Button variant="ghost" size="sm" onclick={copy}>{tr($siteLocale, "복사")}</Button>
+					<button class="copy-script" type="button" onclick={copy} aria-label={tr($siteLocale, '복사')}>
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+							<rect x="8" y="3" width="12" height="15" rx="1" /><path d="M5 7v14h12" />
+						</svg>
+					</button>
 				</div>
+				{#if analysis && !editing}
+					<div class="section-preview">
+						{#each sections as section, i (i)}
+							<article>
+								<strong>{tr($siteLocale, '슬라이드')} {section.slide ?? i + 1}</strong>
+								<p>{section.text}</p>
+							</article>
+						{/each}
+					</div>
+				{:else}
 				<div class="tabs">
 					<button
 						class:active={!manual}
@@ -195,16 +220,17 @@
 						aria-label={tr($siteLocale, "전체 스크립트")}
 						placeholder={tr($siteLocale, "발표 스크립트를 입력하세요. PDF에 맞춰 슬라이드별로 자동 분배해 드려요.")}
 					></textarea>{/if}
+				{/if}
 				<footer>
-					<p>
-						총 {text.length.toLocaleString()}자 · 예상 발표 시간 약 {Math.max(
-							1,
-							Math.round(text.replace(/\s/g, '').length / 320)
-						)}분
-					</p>
-					<Button disabled={busy || !text.trim()} onclick={check}
-						>{busy ? tr($siteLocale, "검사 중…") : tr($siteLocale, "다시 검사하기")}</Button
-					>
+					<div class="duration">
+						{#if analysis}<p>예상 발표 시간 {Math.floor(analysis.estimated_seconds / 60)}분 {analysis.estimated_seconds % 60}초</p>{/if}
+						<p>총 {text.length.toLocaleString()}자</p>
+					</div>
+					<div class="footer-actions">
+						{#if analysis && !editing}<Button width="200px" variant="outline" size="sm" leadingIcon={ActionEdit} onclick={() => (editing = true)}>{tr($siteLocale, '수정하기')}</Button>{/if}
+						<Button width="200px" variant="outline" size="sm" leadingIcon={ActionSearch} disabled={busy || !text.trim()} onclick={check}
+							>{busy ? tr($siteLocale, "검사 중…") : tr($siteLocale, "다시 검사하기")}</Button>
+					</div>
 				</footer>
 			</section>
 			{#if analysis}<SuggestionPanel
@@ -219,15 +245,127 @@
 					{#if notice}<p role="status">{notice}</p>{/if}
 				</section>{/if}
 		</div>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}{/if}
+		{#if error}<p class="error" role="alert" data-api-gap={providerUnavailable ? 'script-check-provider' : undefined}>{error}</p>{/if}{/if}
 </main>
 
 <style>
+	.odi-workspace {
+		width: 100%;
+		min-height: 100vh;
+		padding: 35px 48px 44px 51px;
+		background: var(--surface);
+	}
+
+	.script-header {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin-bottom: 24px;
+		color: #030812;
+	}
+
+	.script-header a {
+		font-size: 34px;
+		line-height: 30px;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.script-header h1 {
+		font-size: 26px;
+		font-weight: 700;
+		line-height: 31px;
+		letter-spacing: -0.01em;
+		margin: 0;
+	}
+
 	.script-grid {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 24px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 23px;
 		align-items: start;
+	}
+
+	.script-grid :global(.surface) {
+		border: 1px solid #d4d6e2;
+		border-radius: 8px;
+		box-shadow: none;
+		min-width: 0;
+	}
+
+	section.editor {
+		padding: 20px;
+	}
+
+	.editor:has(.section-preview) {
+		display: flex;
+		flex-direction: column;
+		height: 946px;
+	}
+
+	.section-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		color: #030812;
+	}
+
+	.section-head h2 {
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		margin: 0;
+	}
+
+	.copy-script {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		color: #81838f;
+	}
+
+	.section-preview {
+		flex: 1;
+		min-height: 0;
+		overflow-y: scroll;
+		display: grid;
+		align-content: start;
+		gap: 40px;
+		margin: 36px -14px 0 0;
+		padding: 0 22px 24px 3px;
+		color: #030812;
+		scrollbar-width: auto;
+		scrollbar-gutter: stable;
+	}
+
+	.section-preview::-webkit-scrollbar {
+		width: 5px;
+	}
+
+	.section-preview::-webkit-scrollbar-thumb {
+		background: #caced9;
+		border-radius: 4px;
+	}
+
+	.section-preview strong {
+		display: inline-block;
+		padding: 8px;
+		border-radius: 8px;
+		color: var(--primary);
+		background: #f1f3ff;
+		font-size: 18px;
+		font-weight: 500;
+	}
+
+	.section-preview p {
+		margin-top: 10px;
+		font-size: 20px;
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: 0;
+		white-space: pre-wrap;
 	}
 	.editor textarea {
 		width: 100%;
@@ -263,15 +401,126 @@
 		margin-top: 20px;
 	}
 	footer p {
-		font-size: 13px;
-		color: #03f;
+		font-size: 18px;
+		color: #030812;
 	}
-	@media (max-width: 1100px) {
+
+	.editor:has(.section-preview) footer {
+		min-height: 110px;
+		padding: 18px 29px;
+		margin: 24px -20px -20px;
+		border-top: 1px solid #d4d6e2;
+	}
+
+	.footer-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.footer-actions :global(.button) {
+		min-height: 47px;
+	}
+
+	.footer-actions :global(.button.outline:last-child:not(:disabled)) {
+		background: rgb(0 51 255 / 5%);
+	}
+
+	.footer-actions :global(.text-button) {
+		font-family: var(--font-family);
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.duration p:first-child {
+		color: var(--primary);
+	}
+	@media (max-width: 1380px) {
+		.odi-workspace {
+			padding: 24px 16px 32px;
+		}
 		.script-grid {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.whole {
 			min-height: 300px;
+		}
+
+		.editor:has(.section-preview) {
+			height: auto;
+		}
+
+		.section-preview {
+			max-height: min(55dvh, 520px);
+		}
+	}
+
+	@media (max-width: 640px) {
+		section.editor {
+			padding: 16px;
+		}
+
+		.editor .tabs {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
+		}
+
+		.editor .tabs button {
+			width: 100%;
+			min-height: 44px;
+			padding: 8px 4px;
+			font-size: 16px;
+			word-break: keep-all;
+		}
+
+		.section-editor .actions {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			align-items: center;
+			gap: 6px;
+		}
+
+		.section-editor .actions label {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			min-width: 0;
+		}
+
+		.section-editor .actions input {
+			width: 50px;
+		}
+
+		.section-editor .actions button {
+			min-height: 44px;
+			padding-inline: 8px;
+		}
+
+		.section-preview {
+			margin: 20px 0 0;
+			padding: 0 8px 12px 0;
+			gap: 24px;
+		}
+
+		.section-preview p {
+			font-size: 16px;
+			overflow-wrap: anywhere;
+		}
+
+		.editor:has(.section-preview) footer {
+			margin: 20px -16px -16px;
+			padding: 16px;
+		}
+
+		.footer-actions {
+			width: 100%;
+		}
+
+		.footer-actions :global(.button) {
+			width: 100% !important;
 		}
 	}
 </style>

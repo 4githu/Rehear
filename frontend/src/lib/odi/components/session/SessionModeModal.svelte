@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from "svelte";
+	import { copy, locale } from "$lib/odi/i18n";
 	import SessionTypeCard from "$lib/odi/components/session/SessionTypeCard.svelte";
 	import Button from "$lib/odi/components/common/Button.svelte";
 	import ExperienceImage from "$lib/odi/assets/presentation-ready.png";
@@ -9,14 +11,22 @@
 	let {
 		busy = false,
 		errorMessage = "",
+		onclose,
 		onselect
 	}: {
 		busy?: boolean;
 		errorMessage?: string;
+		onclose?: () => void;
 		onselect?: (mode: SessionMode) => void;
 	} = $props();
 
 	let selectedMode = $state<SessionMode | null>(null);
+	let dialog: HTMLDialogElement;
+
+	onMount(() => {
+		dialog.showModal();
+		return () => dialog.close();
+	});
 
 	function startSelectedSession() {
 		if (selectedMode === null || busy) return;
@@ -24,13 +34,12 @@
 	}
 </script>
 
-<div class="modal-overlay" role="presentation">
-	<div class="popup-card" role="dialog" aria-modal="true" aria-labelledby="session-mode-title">
+<dialog class="popup-card" bind:this={dialog} {onclose} aria-labelledby="session-mode-title" aria-describedby="session-mode-description">
 		<div class="modal-content">
 			<header class="modal-header">
 				<p class="eyebrow">Session Type</p>
 				<h2 id="session-mode-title" class="modal-title">진행할 세션을 선택해 주세요</h2>
-				<p class="modal-description text-caption-medium">
+				<p id="session-mode-description" class="modal-description text-caption-medium">
 					처음 이용한다면 주요 기능을 자연스럽게 둘러볼 수 있는 체험 세션을 추천해요.
 				</p>
 			</header>
@@ -64,35 +73,32 @@
 			>
 				{busy ? "세션 준비 중..." : "선택한 세션으로 시작하기"}
 			</Button>
+			<Button variant="secondary" block disabled={busy} onclick={() => dialog.close()}>
+				{copy($locale, "닫기")}
+			</Button>
 
 			{#if errorMessage}
 				<p class="error-message" role="alert">{errorMessage}</p>
 			{/if}
 		</div>
-	</div>
-</div>
+</dialog>
 
 <style>
-	.modal-overlay {
-		position: fixed;
-		inset: 0;
-		z-index: 1100;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 16px;
+	.popup-card::backdrop {
 		background: rgba(3, 8, 18, 0.55);
 		backdrop-filter: blur(2px);
-		overflow-y: auto;
 	}
 
 	.popup-card {
-		position: relative;
 		box-sizing: border-box;
-		width: 720px;
-		max-width: 100%;
+		width: min(720px, calc(100% - 32px));
+		max-height: calc(100% - 32px);
+		margin: auto;
+		padding: 0;
+		border: 0;
 		border-radius: var(--radius-md);
 		background: var(--surface);
+		color: var(--text-primary);
 		box-shadow: 0 0 16px rgba(0, 0, 0, 0.15);
 	}
 
@@ -149,7 +155,6 @@
 	}
 
 	@media (max-width: 640px) {
-		.modal-overlay { padding: 20px; align-items: flex-start; }
 		.modal-content { padding: 36px 20px 24px; }
 		.card-row { flex-direction: column; align-items: center; }
 	}

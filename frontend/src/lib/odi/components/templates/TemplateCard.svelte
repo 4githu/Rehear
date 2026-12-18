@@ -2,7 +2,8 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import type { StoredTemplate } from '$lib/odi/domain/templates';
 	import { templateTitle } from '$lib/odi/domain/templates';
-	import { figmaTemplatePresentation, figmaTemplateInterview, kid_star } from '$lib/odi/icons';
+	import { templateTags } from './templateTags';
+	import { figmaClose, figmaGroup, figmaSchedule, figmaTemplatePresentation, figmaTemplateSeminar, figmaTemplateInterview, kid_star } from '$lib/odi/icons';
 	import Button from '../common/Button.svelte';
 	let {
 		row,
@@ -19,35 +20,58 @@
 		onselect: () => void;
 		onedit: () => void;
 	} = $props();
+	const tags = $derived(templateTags(row.template).filter((tag) => tag !== '한국어' && tag !== '혼합'));
+	const icon = $derived(row.template.type === 'presentation'
+		? row.template.environment.place === '학회 발표장' ? figmaTemplatePresentation : figmaTemplateSeminar
+		: figmaTemplateInterview);
+	const recentDate = $derived(row.last_used_at
+		? new Date(row.last_used_at).toLocaleDateString($siteLocale === 'en' ? 'en-US' : 'ko-KR', $siteLocale === 'ko' ? { year: 'numeric', month: 'numeric', day: '2-digit' } : undefined).replace(/\.\s*/g, '.').replace(/\.$/, '')
+		: '');
 </script>
 
 <article class="surface template-card">
-	<img
-		class="type-icon"
-		src={row.template.type === 'presentation' ? figmaTemplatePresentation : figmaTemplateInterview}
-		alt=""
-	/>
+	<div class="identity-group">
+	<img class="type-icon" src={icon} alt="" />
 	<div class="identity">
-		<span class="chip">{row.template.type === 'presentation' ? tr($siteLocale, "발표") : tr($siteLocale, "면접")}</span>
-		<h3>{templateTitle(row.template)}</h3>
-		<p class="muted">
-			{row.template.environment.duration_minutes}분 · {row.template.type === 'presentation'
-				? `${row.template.audience.audience_count}인 · ${row.template.environment.place}`
-				: `${row.template.environment.interviewer_count}인`}
+		<div class="title-row">
+			<span class="chip" class:interview={row.template.type === 'interview'}>{row.template.type === 'presentation' ? tr($siteLocale, "발표") : tr($siteLocale, "면접")}</span>
+			<h3>{templateTitle(row.template)}</h3>
+		</div>
+		{#if tags.length}
+			<ul class="tags" aria-label={$siteLocale === 'en' ? 'Template tags' : '템플릿 태그'}>
+				{#each tags as tag (tag)}<li>#{tr($siteLocale, tag)}</li>{/each}
+			</ul>
+		{/if}
+	</div>
+	</div>
+	<div class="muted environment">
+		<p><img src={figmaSchedule} alt="" />
+			{#if $siteLocale === 'ko'}{row.template.type === 'presentation' ? '발표 ' : '소요 시간 '}{/if}
+			{row.template.environment.duration_minutes}{$siteLocale === 'en' ? ' min' : '분'}{row.template.type === 'presentation' ? ` · Q&A ${row.template.environment.question_count}${$siteLocale === 'ko' ? '개' : ''}` : ''}
+		</p>
+		<p><img src={figmaGroup} alt="" />
+			{#if row.template.type === 'presentation'}
+				{$siteLocale === 'ko' ? '청중 ' : ''}{row.template.audience.audience_count}{$siteLocale === 'en' ? ' people' : '인'}
+			{:else if $siteLocale === 'ko' && row.template.environment.interviewer_count > 0}
+				{row.template.environment.interviewer_count === 1 ? '일대일' : `일대다 · 면접관 ${row.template.environment.interviewer_count}명`}{row.template.audience.interviewer_persona ? ` · ${row.template.audience.interviewer_persona}` : ''}
+			{:else}
+				{row.template.environment.interviewer_count}{$siteLocale === 'en' ? ' people' : '인'}
+			{/if}
 		</p>
 	</div>
 	<div class="muted usage">
 		<p>
-			{row.last_used_at
-				? `최근 사용 ${new Date(row.last_used_at).toLocaleDateString('ko-KR')}`
+			{recentDate
+				? `${$siteLocale === 'ko' ? '마지막 사용' : 'Last used'} ${recentDate}`
 				: tr($siteLocale, "아직 사용하지 않은 환경")}
 		</p>
 		<span>총 사용 {row.use_count ?? 0}회</span>
 	</div>
 	<div class="actions">
-		<Button size="sm" onclick={onselect}>{tr($siteLocale, "이 환경으로 시작")}</Button><Button
+		<Button size="sm" width="96px" onclick={onselect}>{tr($siteLocale, "바로 시작")}</Button><Button
 			size="sm"
-			variant="outline"
+			width="96px"
+			variant="secondary"
 			onclick={onedit}>{tr($siteLocale, "수정")}</Button
 		><button
 			class:favorite
@@ -55,54 +79,114 @@
 			disabled={busy}
 			aria-pressed={favorite}
 			aria-label={`${templateTitle(row.template)} 즐겨찾기 ${favorite ? tr($siteLocale, "해제") : tr($siteLocale, "추가")}`}
-			><img src={kid_star} alt="" /></button
+			><img src={favorite ? figmaClose : kid_star} alt="" /></button
 		>
 	</div>
 </article>
 
 <style>
-	.template-card {
-		display: flex;
-		gap: 20px;
+	.surface.template-card {
+		display: grid;
+		grid-template-columns: minmax(0, 470fr) minmax(120px, 330fr) minmax(120px, 330fr) 264px;
+		min-height: 128px;
+		gap: clamp(14px, 1.9vw, 36.5px);
 		align-items: center;
+		padding: 23px 29px;
+		border-radius: 8px;
+		border-color: #caced9;
+	}
+	.identity-group {
+		display: flex;
+		align-items: center;
+		gap: 22px;
+		min-width: 0;
 	}
 	.type-icon {
-		width: 46px;
-		height: 46px;
+		width: 48px;
+		height: 48px;
+		flex: 0 0 48px;
 	}
 	.identity {
-		flex: 1;
-		min-width: 150px;
+		min-width: 0;
 	}
-	h3 {
-		margin-top: 8px !important;
+	.title-row,
+	.tags {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 9px;
 	}
+	.title-row h3 { color: #030812; font: 700 22px/1.35 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.title-row .chip { color: #4522c4; background: rgb(128 125 254 / 15%); font: 500 17px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; border-radius: 999px; padding: 4px 9px; }
+	.title-row .chip.interview { color: #9fe300; background: rgb(159 227 0 / 15%); }
+	.tags {
+		list-style: none;
+		margin: 8px 0 0;
+		padding: 0;
+		color: var(--text-secondary);
+		font: 500 14px/1.2 Pretendard, sans-serif;
+		letter-spacing: -.01em;
+		gap: 4px;
+	}
+	h3,
+	.tags li {
+		overflow-wrap: anywhere;
+	}
+	.tags li { padding: 2px 7px; border: 1px solid #616678; border-radius: 100px; }
 	p {
-		margin: 6px 0;
-		font-size: 14px;
+		margin: 0;
+		font: 500 14px/1.2 Pretendard, sans-serif;
+		letter-spacing: -.01em;
 	}
-	.usage {
-		font-size: 13px;
-	}
+	.environment, .usage { display: grid; align-content: center; gap: 8px; color: #616678; min-height: 80px; }
+	.environment { grid-template-rows: minmax(18px, auto) minmax(18px, auto); }
+	.usage { grid-template-rows: minmax(19px, auto) minmax(17px, auto); }
+	.environment p { display: flex; align-items: center; gap: 6px; margin: 0; }
+	.environment img { width: 18px; height: 18px; }
+	.usage span { font: 500 14px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.actions { gap: 12px; justify-content: flex-start; flex-wrap: nowrap; }
+	.actions :global(.button) { padding-inline: 8px; white-space: nowrap; }
+	.actions :global(.text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.actions :global(.secondary) { color: #030812; border-color: #caced9; }
 	.actions > button {
-		border: 1px solid #dce0ea;
-		background: white;
+		border: 0;
+		background: transparent;
 		border-radius: 8px;
-		padding: 10px;
-	}
-	.actions > button.favorite {
-		background: #cfff5e;
+		width: 24px;
+		height: 42px;
+		padding: 0;
+		margin-left: 24px;
+		display: grid;
+		place-items: center;
 	}
 	.actions > button img {
-		width: 22px;
-		height: 22px;
+		width: 24px;
+		height: 24px;
 	}
-	@media (max-width: 1100px) {
-		.template-card {
-			flex-wrap: wrap;
+	@media (max-width: 1180px) {
+		.surface.template-card {
+			grid-template-columns: minmax(0, 1fr) auto;
 		}
+		.environment, .actions { grid-column: 1 / -1; }
 		.usage {
-			width: 100%;
+			grid-column: 1 / -1;
 		}
+	}
+	@media (max-width: 540px) {
+		.surface.template-card {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 16px;
+			padding: 18px;
+		}
+		.environment, .actions, .usage { grid-column: 1 / -1; }
+		.environment, .usage { min-height: 0; }
+		.surface.template-card .actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr)) 32px;
+			gap: 8px;
+		}
+		.actions :global(.button) { min-height: 44px; padding-inline: 4px; white-space: normal; }
+		.actions :global(.text-button) { font-size: 16px; }
+		.actions > button { width: 32px; height: 44px; margin-left: 0; }
 	}
 </style>

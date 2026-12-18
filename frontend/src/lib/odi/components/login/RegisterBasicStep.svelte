@@ -23,6 +23,8 @@
 		passwordError = "",
 		passwordConfirmError = "",
 		nameSuccess = "",
+		emailValid = false,
+		passwordValid = false,
 		onOpenTerm
 	}: {
 		name?: string;
@@ -36,6 +38,8 @@
 		passwordError?: string;
 		passwordConfirmError?: string;
 		nameSuccess?: string;
+		emailValid?: boolean;
+		passwordValid?: boolean;
 		onOpenTerm?: (type: "all" | "service" | "privacy" | "marketing") => void;
 	} = $props();
 </script>
@@ -49,6 +53,7 @@
 			autocomplete="name"
 			bind:value={name}
 			success={nameSuccess}
+			setup
 			required
 		/>
 
@@ -59,6 +64,8 @@
 			icon={Mail}
 			autocomplete="email"
 			bind:value={email}
+			success={emailValid ? tr($siteLocale, "이메일 형식이 올바릅니다") : ""}
+			setup
 			required
 		/>
 
@@ -70,6 +77,8 @@
 			autocomplete="new-password"
 			bind:value={password}
 			error={passwordError}
+			success={passwordValid ? tr($siteLocale, "비밀번호 요구 사항을 충족합니다") : ""}
+			setup
 			required
 		/>
 
@@ -82,24 +91,26 @@
 			bind:value={passwordConfirm}
 			error={passwordConfirmError}
 			success={passwordConfirm && !passwordConfirmError ? "비밀번호가 일치합니다" : ""}
+			setup
 			required
 		/>
 	</div>
 
-	<AgreementBox
-		bind:allAgreed
-		bind:serviceAgreed
-		bind:privacyAgreed
-		bind:marketingAgreed
-		{onOpenTerm}
-	/>
+	<div class="agreements">
+		<AgreementBox
+			bind:allAgreed
+			bind:serviceAgreed
+			bind:privacyAgreed
+			bind:marketingAgreed
+			{onOpenTerm}
+		/>
+	</div>
 </div>
 
 <style>
 	.basic-step {
 		display: flex;
 		flex-direction: column;
-		gap: 48px;
 	}
 
 	.field-grid {
@@ -108,9 +119,15 @@
 		gap: 40px;
 	}
 
+	.agreements {
+		margin-top: 40px;
+		border-top: 2px solid #dce0e8;
+		padding-top: 46px;
+	}
+
 	@media (max-width: 1100px) {
 		.field-grid {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

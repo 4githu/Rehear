@@ -9,6 +9,7 @@
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
 	import { template, uploadTempFile } from '$lib/odi/stores';
 	import TipCard from '$lib/odi/components/session/TipCard.svelte';
+	import { MyLocationIcon, TextSnippetIcon, whiteright } from '$lib/odi/icons';
 
 	const steps = $derived([
 		{ label: tr($siteLocale, "면접 기본 정보") },
@@ -32,19 +33,18 @@
 		}
 	}
 
-	const uploadTips = [
+	const uploadTips = $derived([
 		{
-			icon: 'target' as const,
-			title: '더 정확한 질문 생성',
-			description:
-				'직접 입력한 자료를 기반으로 지원자의 경험과 역량에 맞춘 정교한 질문을 생성합니다.'
+			icon: MyLocationIcon,
+			title: tr($siteLocale, '더 정확한 질문 생성'),
+			description: tr($siteLocale, '직접 입력한 자료를 기반으로 지원자의 경험과 역량에 맞춘 정교한 질문을 생성합니다.')
 		},
 		{
-			icon: 'document' as const,
-			title: '다양한 형식 지원',
-			description: '이력서와 포트폴리오는 PDF 파일로 업로드해 주세요.'
+			icon: TextSnippetIcon,
+			title: tr($siteLocale, '다양한 형식 지원'),
+			description: tr($siteLocale, '이력서와 포트폴리오는 PDF 파일로 업로드해 주세요.')
 		}
-	];
+	]);
 
 	function goPrev() {
 		goto('/session/interview');
@@ -55,7 +55,7 @@
 	}
 </script>
 
-<section class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="text-caption-main eyebrow">Session Setup</p>
 
@@ -71,7 +71,8 @@
 	<ProgressStepper {steps} currentStep={1} />
 
 	<div class="content-row">
-		<SurfaceCard padding="32px">
+		<SurfaceCard padding="43px 36px">
+			<div class="interview-files">
 			<UploadSection
 				title={tr($siteLocale, "이력서 / 자기소개서 PDF")}
 				required
@@ -88,9 +89,11 @@
 				onClear={() => template.patchFiles({ slide: null })}
 			/>
 			{#if error}<p role="alert">{error}</p>{/if}
+			</div>
 		</SurfaceCard>
 
 		<TipCard
+			variant="upload"
 			title={copy($locale, "자료 업로드 TIP")}
 			description={tr($siteLocale, "저장한 템플릿에서 자료를 다시 사용할 수 있습니다.")}
 			tips={uploadTips}
@@ -100,11 +103,11 @@
 	<div class="actions">
 		<Button variant="secondary" width="212px" onclick={goPrev}>{copy($locale, "이전 단계")}</Button>
 
-		<Button width="212px" onclick={goNext} disabled={!!uploading || !$template?.files.paper}
+		<Button width="212px" trailingIcon={whiteright} onclick={goNext} disabled={!!uploading || !$template?.files.paper}
 			>{copy($locale, "다음 단계")}</Button
 		>
 	</div>
-</section>
+</main>
 
 <style>
 	.session-page {
@@ -148,6 +151,11 @@
 		align-items: stretch;
 
 		gap: var(--space-3);
+	}
+
+	.interview-files {
+		display: grid;
+		gap: 80px;
 	}
 
 	.actions {

@@ -14,15 +14,18 @@
 	import ProfileDropdown from './ProfileDropdown.svelte';
 
 	import Logo from '$lib/odi/icons/LOGO.svg';
+	import AccountCircle from '$lib/odi/icons/figma-ui/sidebar-avatar.svg';
+	import Add from '$lib/odi/icons/figma-ui/sidebar-plus.svg';
+	import Home from '$lib/odi/icons/figma-ui/sidebar-home.svg';
+	import HomeSelected from '$lib/odi/icons/figma-ui/sidebar-home-selected.svg';
+	import Favorites from '$lib/odi/icons/figma-ui/sidebar-favorites.svg';
+	import FavoritesSelected from '$lib/odi/icons/figma-ui/sidebar-favorites-selected.svg';
+	import Report from '$lib/odi/icons/figma-ui/sidebar-report.svg';
+	import ReportSelected from '$lib/odi/icons/figma-ui/sidebar-report-selected.svg';
+	import MyPractice from '$lib/odi/icons/figma-ui/sidebar-practice.svg';
+	import MyPracticeSelected from '$lib/odi/icons/figma-ui/sidebar-practice-selected.svg';
 
 	import {
-		account_icon as AccountCircle,
-		naviplus as Add,
-		home as Home,
-		kid_star as Favorites,
-		list_alt as Report,
-		voice_selection as MyPractice,
-		sprout,
 		figmaArrowForward,
 		figmaClose
 	} from '$lib/odi/icons';
@@ -49,8 +52,8 @@
 	const displayName = $derived(
 		$odiuser?.config?.profile?.nickname ?? $auth?.data?.name ?? userName
 	);
-	const displayLevel = $derived($odiuser?.config?.profile?.level ?? planName);
-	const displayProfileImage = $derived($odiuser?.config?.profile?.profile_image || sprout);
+	const displayLevel = $derived($odiuser?.config?.profile?.level || planName);
+	const displayProfileImage = $derived($odiuser?.config?.profile?.profile_image || AccountCircle);
 	const isLoggedIn = $derived(Boolean($odiuser));
 
 	const currentPage = $derived.by(() => {
@@ -93,11 +96,11 @@
 		onOpenSettings?.();
 	}
 
-	function navigateTo(path: string) {
-		if (window.matchMedia('(max-width: 900px)').matches) {
+	function closeMobileAfterNavigation(event: MouseEvent) {
+		if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey &&
+			window.matchMedia('(max-width: 900px)').matches) {
 			onCloseMobile?.();
 		}
-		goto(path);
 	}
 
 	function trackNavigation(node: HTMLElement) {
@@ -136,49 +139,53 @@
 		</div>
 
 		<div class="new-session">
-			<Button width="212px" leadingIcon={Add} onclick={onNewSession}>{t($locale, 'newSession')}</Button>
+			<Button width="212px" leadingIcon={Add} iconSize={26} onclick={onNewSession}>{t($locale, 'newSession')}</Button>
 		</div>
 
-		<div class="menu">
+		<nav class="menu" aria-label="Re:hear">
 			<NavigationItem
 				label={t($locale, 'home')}
-				icon={Home}
+				icon={currentPage === 'home' ? HomeSelected : Home}
 				selected={currentPage === 'home'}
-				onclick={() => navigateTo('/')}
+				href="/"
+				onclick={closeMobileAfterNavigation}
 			/>
 			<NavigationItem
 				label={t($locale, 'templates')}
-				icon={Favorites}
+				icon={currentPage === 'favorites' ? FavoritesSelected : Favorites}
 				selected={currentPage === 'favorites'}
-				onclick={() => navigateTo('/templates')}
+				href="/templates"
+				onclick={closeMobileAfterNavigation}
 			/>
 			<NavigationItem
 				label={t($locale, 'reports')}
-				icon={Report}
+				icon={currentPage === 'report' ? ReportSelected : Report}
 				selected={currentPage === 'report'}
-				onclick={() => navigateTo('/report')}
+				href="/report"
+				onclick={closeMobileAfterNavigation}
 			/>
 			<NavigationItem
 				label={t($locale, 'practice')}
-				icon={MyPractice}
+				icon={currentPage === 'practice' ? MyPracticeSelected : MyPractice}
 				selected={currentPage === 'practice'}
-				onclick={() => navigateTo('/practice')}
+				href="/practice"
+				onclick={closeMobileAfterNavigation}
 			/>
-		</div>
+		</nav>
 	</div>
 
-	<div class="bottom">
+	<div class="bottom" class:home-account={currentPage === 'home'}>
 
 		<button
 			type="button"
 			class="my-page clickable"
-			class:logged-out={!isLoggedIn}
+			aria-expanded={showProfile}
 			onclick={toggleProfile}
 		>
 			<div class="my-page-left">
 				<img class="profile-icon" src={displayProfileImage} alt="" />
 				<span class="account-copy">
-					<strong class="text-body-medium">{isLoggedIn ? displayName : t($locale, 'signIn')}</strong>
+					<strong class="text-body-medium">{isLoggedIn ? displayName : ($locale === 'ko' ? '마이페이지' : 'My Page')}</strong>
 					<small class="text-caption-nav">{isLoggedIn ? copy($locale, displayLevel) : t($locale, 'signInHint')}</small>
 				</span>
 			</div>
@@ -213,7 +220,9 @@
 		box-sizing: border-box;
 		width: min(260px, 100vw);
 		height: 100vh;
-		padding: 38px 17px 18px;
+		height: 100dvh;
+		overflow-y: auto;
+		padding: 38px 17px 18px 20px;
 		background: var(--brand-dark);
 		position: relative;
 		flex-shrink: 0;
@@ -237,45 +246,63 @@
 
 	.logo {
 		width: 150px;
-		height: auto;
+		height: 38.43px;
+		object-fit: contain;
 	}
 
 	.slogan {
+		width: 100%;
+		min-height: 19px;
 		color: var(--surface);
-		font-size: 12px;
-		line-height: 17px;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 		white-space: nowrap;
 	}
 
 	.new-session {
-		margin-top: 30px;
+		margin-top: 28px;
 	}
 
 	.menu {
-		width: 212px;
+		width: min(212px, 100%);
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		margin-top: 22px;
 	}
 
 	.new-session :global(button) {
 		background: #807dfe;
+		gap: 12px;
+		border-radius: 8px;
+	}
+
+	.new-session :global(.text-button) {
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.bottom {
 		position: relative;
-		margin-left: -4px;
+		margin-left: 1px;
 	}
 
-	.my-page.logged-out {
-		outline: 1px solid rgb(from var(--surface) r g b / 28%);
+	.home-account {
+		margin-inline: -10px -10px;
+	}
+
+	.home-account .my-page {
+		width: min(240px, 100%);
 	}
 
 	.my-page {
-		width: min(226px, 100%);
-		height: 42px;
-		padding: 0;
+		width: min(212px, 100%);
+		height: 50px;
+		padding: 0 4px 0 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -299,14 +326,24 @@
 	}
 	.account-copy strong {
 		color: var(--surface);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 	.account-copy small {
-		color: var(--primary);
+		color: #7371e5;
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.profile-icon {
-		width: 28px;
-		height: 28px;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		object-fit: cover;
 	}
 
 	.arrow,
@@ -359,6 +396,10 @@
 		background: rgb(from var(--surface) r g b / 10%);
 	}
 
+	.navigation :global(:focus-visible) {
+		outline-color: var(--surface);
+	}
+
 	@media (min-width: 901px) {
 		.sidebar-close {
 			display: none;
@@ -371,7 +412,7 @@
 
 	@media (max-width: 900px) {
 	.navigation {
-			padding-inline: max(14px, calc((100vw - 226px) / 2));
+			padding-inline: 17px;
 		}
 
 		.desktop-mark {

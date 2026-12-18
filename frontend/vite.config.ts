@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
@@ -14,6 +15,10 @@ import {
 } from './scripts/hosting-proxy.mjs';
 const dirname =
 	typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const storybookDir = path.join(dirname, '.storybook');
+const hasStorybook = ['main.ts', 'main.js', 'main.mjs', 'main.cjs', 'main.cts', 'main.mts'].some(
+	(file) => existsSync(path.join(storybookDir, file))
+);
 const devPublicOrigin = process.env.ORIGIN || `http://localhost:${process.env.PORT || 5173}`;
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
@@ -82,13 +87,13 @@ export default defineConfig({
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},
-			{
-				extends: true,
+			...(hasStorybook ? [{
+				extends: true as const,
 				plugins: [
 					// The plugin will run tests for the stories defined in your Storybook config
 					// See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
 					storybookTest({
-						configDir: path.join(dirname, '.storybook')
+						configDir: storybookDir
 					})
 				],
 				test: {
@@ -99,12 +104,12 @@ export default defineConfig({
 						provider: playwright({}),
 						instances: [
 							{
-								browser: 'chromium'
+								browser: 'chromium' as const
 							}
 						]
 					}
 				}
-			}
+			}] : [])
 		]
 	}
 });

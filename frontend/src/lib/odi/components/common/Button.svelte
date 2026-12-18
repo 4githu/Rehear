@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import type { Snippet } from 'svelte';
 
 	type Variant = 'primary' | 'secondary' | 'soft' | 'outline' | 'ghost';
@@ -46,25 +45,10 @@
 		onclick?: (event: MouseEvent) => void;
 	} = $props();
 
-	async function handleClick(event: MouseEvent) {
-		if (disabled) return;
-
-		if (href) {
-			await goto(href);
-			return;
-		}
-
-		onclick?.(event);
-	}
+	const classes = $derived(['button', 'clickable', variant, size, block && 'block']);
 </script>
 
-<button
-	type="button"
-	class={['button', 'clickable', variant, size, block && 'block']}
-	style:width
-	{disabled}
-	onclick={handleClick}
->
+{#snippet content()}
 	{#if leadingIcon}
 		<img
 			class="icon"
@@ -86,7 +70,17 @@
 			style={`width:${iconSize}px;height:${iconSize}px;`}
 		/>
 	{/if}
-</button>
+{/snippet}
+
+{#if href && !disabled}
+	<a {href} class={classes} style:width>
+		{@render content()}
+	</a>
+{:else}
+	<button type="button" class={classes} style:width {disabled} {onclick}>
+		{@render content()}
+	</button>
+{/if}
 
 <style>
 	.button {
@@ -100,7 +94,7 @@
 
 		flex-shrink: 0;
 
-		gap: var(--space-2);
+		gap: 10px;
 
 		padding-inline: var(--space-4);
 
@@ -182,9 +176,9 @@
 	}
 
 	.button:disabled {
-		background: var(--cool-grey-light-active);
+		background: #caced9;
 
-		color: var(--text-disabled);
+		color: var(--text-on-primary);
 
 		border: none;
 	}
