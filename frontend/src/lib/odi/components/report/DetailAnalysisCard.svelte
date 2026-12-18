@@ -10,17 +10,16 @@
 	} from './reportUtils';
 	import type { ReportDetailMetric, ReportFeedback } from './reportTypes';
 	import { indexReportEvidence } from './reportViewModel';
+	import { practiceIcon } from '$lib/odi/icons/practice';
+	import detailChevron from '$lib/odi/icons/report-v3/detail-chevron.svg';
 	import {
 		reportDetailCoaching,
 		reportDetailEvidence,
 		reportDetailInterpretation,
-		figmaChevronDown,
-		reportMetricFlagBlue,
-		reportMetricFlagGreen,
-		reportMetricFlagPurple
+		figmaChevronDown
 	} from '$lib/odi/icons';
 
-	let { feedback }: { feedback: ReportFeedback } = $props();
+	let { feedback, variant = 'default' }: { feedback: ReportFeedback; variant?: 'default' | 'v3' } = $props();
 
 	const detail = $derived(feedback.detail_analysis ?? {});
 	const evidenceById = $derived(indexReportEvidence(feedback));
@@ -78,6 +77,15 @@
 		return metric.label ?? labels[metric.id] ?? metric.id;
 	}
 
+	function evidenceSummary(metric: ReportDetailMetric) {
+		const summaries = (metric.evidence_ids ?? []).flatMap((id) => {
+			const evidence = evidenceById.get(id);
+			return evidence?.kind === 'presentation' && evidence.segment.evaluation_summary
+				? [evidence.segment.evaluation_summary] : [];
+		});
+		return [...new Set(summaries)].join(' ');
+	}
+
 	const contentMetrics = $derived(
 		detail.content_metrics?.length
 			? detail.content_metrics
@@ -93,8 +101,13 @@
 		expanded = { ...expanded, [key]: !expanded[key] };
 	}
 
-	function rowFlag(index: number) {
-		return [reportMetricFlagGreen, reportMetricFlagBlue, reportMetricFlagPurple][index % 3];
+	function rowFlag(id: string) {
+		const legacyExerciseIds: Record<string, string> = {
+			central_message: 'message_clarity', organization: 'structure_flow',
+			supporting_material: 'evidence_use', cer_validity: 'claim_evidence_link',
+			language_clarity: 'vocabulary_expression', gaze_delivery: 'gaze', vocal_delivery: 'speech_rate'
+		};
+		return practiceIcon(legacyExerciseIds[id] ?? id);
 	}
 </script>
 
@@ -107,7 +120,7 @@
 				<section>
 					<h3>{group.title}</h3>
 					<div class="metric-list">
-						{#each group.metrics as metric, index}
+						{#each group.metrics as metric (metric.id)}
 							<article
 								class:open={expanded[metric.id]}
 								class:unavailable={metric.score === null || metric.score === undefined}
@@ -119,14 +132,14 @@
 									aria-expanded={Boolean(expanded[metric.id])}
 									onclick={() => toggle(metric.id)}
 								>
-									<img class="row-flag" src={rowFlag(index)} alt="" />
+									<img class="row-flag" src={rowFlag(metric.id)} alt="" />
 									<strong class="metric-name">{metricLabel(metric)}</strong>
 									<span class="metric-score"
 										>{metric.score ?? '—'}<small
 											>{metric.score !== null && metric.score !== undefined ? '/100' : ''}</small
 										></span
 									>
-									<span class="progress"><i style={`width:${metric.score ?? 0}%`}></i></span>
+									<span class="progress" aria-hidden="true"><i style:width={`${Math.max(0, Math.min(100, metric.score ?? 0))}%`}></i></span>
 									{#if metric.score !== null && metric.score !== undefined}
 										<MetricBadge
 											label={scoreGrade(metric.score)}
@@ -136,7 +149,7 @@
 										<span class="unavailable-badge">{tr($siteLocale, "평가 불가")}</span>
 									{/if}
 									<span class="chevron" aria-hidden="true"
-										><img src={figmaChevronDown} alt="" /></span
+										><img src={variant === 'v3' ? detailChevron : figmaChevronDown} alt="" /></span
 									>
 								</button>
 
@@ -158,7 +171,7 @@
 													<ReportEvidenceDisclosure
 														evidenceIds={metric.evidence_ids}
 														{evidenceById}
-														initiallyOpen
+															summaryText={evidenceSummary(metric)}
 													/>
 												</div>
 											{:else}
@@ -183,6 +196,12 @@
 </div>
 
 <style>
+	.progress i { transform-origin: left center; animation: detail-score 350ms ease-out; transition: width 350ms ease-out; }
+	@keyframes detail-score { from { transform: scaleX(0); } }
+	@media (prefers-reduced-motion: reduce) {
+		.progress i { animation: none; transition: none; }
+		.chevron img { transition: none; }
+	}
 	.detail-analysis {
 		width: 100%;
 	}
@@ -314,6 +333,7 @@
 		color: #81838f;
 		font-size: 15px;
 		line-height: 1.55;
+		white-space: pre-line;
 	}
 	.metric-detail p.coaching {
 		color: #0033ff;
@@ -326,6 +346,34 @@
 		border: 1px dashed #caced9;
 		border-radius: 10px;
 		color: #616678;
+	}
+	@container (min-width: 1450px) {
+		:global(.report-v3) .analysis-columns {
+			margin-inline-start: 3px;
+			gap: 28px;
+		}
+		:global(.report-v3) .analysis-columns section { gap: 16px; }
+		:global(.report-v3) h3 { margin-inline-start: 4px; font: 700 32px/1.35 Pretendard, sans-serif; }
+		:global(.report-v3) .metric-list { gap: 11px; }
+		:global(.report-v3) .metric-item { border-color: #d4d6e2; border-radius: 11.4px; }
+		:global(.report-v3) .metric-row {
+			min-height: 75px;
+			padding: 10px 33px 10px 27px;
+			grid-template-columns: 40px minmax(0, 1fr) 84px minmax(0, 196.5px) minmax(60px, auto) 22px;
+			gap: 16px;
+		}
+		:global(.report-v3) .row-flag { width: 40px; height: 40px; }
+		:global(.report-v3) .metric-name { font: 700 24px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-score { font: 600 28.48px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-score small { font-size: 19.94px; line-height: 1.2; }
+		:global(.report-v3) .metric-row :global(.badge) { height: 34.18px; min-width: 59.81px; font: 500 19.94px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-left: 2px; }
+		:global(.report-v3) .chevron { position: relative; transform: translateX(3px); }
+		:global(.report-v3) .chevron img { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: 24.207px; height: 14.24px; max-width: none; }
+		:global(.report-v3) .metric-detail { padding: 22px 21px 30px 40px; gap: 24px; }
+		:global(.report-v3) .metric-detail > div { grid-template-columns: 28px 97px minmax(0, 1fr); }
+		:global(.report-v3) .metric-detail strong { font: 700 20px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-top: 2px; }
+		:global(.report-v3) .metric-detail p { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-detail .metric-evidence :global(.summary-text) { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
 	}
 	@container (max-width: 980px) {
 		.analysis-columns {

@@ -76,7 +76,7 @@
 	);
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -136,7 +136,7 @@
 	/>
 
 	<footer class="page-actions">
-		<Button variant="secondary" width="212px" onclick={() => goto('/')}>{copy($locale, "홈으로")}</Button>
+		<Button variant="secondary" width="212px" disabled>{copy($locale, "이전 단계")}</Button>
 
 		<Button
 			variant="primary"

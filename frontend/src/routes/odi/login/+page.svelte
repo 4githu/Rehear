@@ -117,7 +117,7 @@
 
 			<a class="reset-link text-caption-medium" href="/login/reset">{copy($locale, "비밀번호를 잊으셨나요?")}</a>
 
-			<Button variant="secondary" width="100%" onclick={() => goto("/register")}>
+			<Button variant="secondary" width="100%" href="/rehear-register">
 				{copy($locale, "회원가입")}
 			</Button>
 		</div>
@@ -127,7 +127,7 @@
 <style>
 	.login-page {
 		min-height: 100vh;
-		padding: 36px 48px;
+		padding: 36px clamp(12px, 4vw, 48px);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -135,8 +135,9 @@
 	}
 
 	.login-card {
-		width: 536px;
-		padding: 48px;
+		width: min(536px, 100%);
+		min-width: 0;
+		padding: clamp(16px, 4vw, 48px);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-8);

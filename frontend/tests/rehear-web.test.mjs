@@ -41,8 +41,10 @@ async function openWeb(t, viewport) {
 
 test('shows the selected question count and follows report generation through retry', async (t) => {
 	const { page, user } = await openWeb(t, { width: 1280, height: 900 });
-	let preSession = { pin_code: pin, state: 'waiting', session_id: null };
+	const initialPin = '1580';
+	let preSession = { pin_code: initialPin, state: 'waiting', session_id: null };
 	let startDraft;
+	const pinRequests = [];
 	let retries = 0;
 	await page.route('**/odi/files/upload-temp', (route) =>
 		route.fulfill({ json: { success: true, file: slide } })
@@ -52,10 +54,16 @@ test('shows the selected question count and follows report generation through re
 		return route.fulfill({ json: { user } });
 	});
 	await page.route('**/odi/db/pre-sessions/start', (route) => {
-		startDraft = route.request().postDataJSON().template;
-		preSession.template_snapshot = startDraft;
-		return route.fulfill({ json: { pin_code: pin, pre_session: preSession } });
+		const { template, request_id } = route.request().postDataJSON();
+		startDraft = template;
+		pinRequests.push(request_id);
+		const pinCode = pinRequests.length === 1 ? initialPin : pin;
+		preSession = { ...preSession, pin_code: pinCode, template_snapshot: startDraft };
+		return route.fulfill({ json: { pin_code: pinCode, pre_session: preSession } });
 	});
+	await page.route(`**/odi/db/pre-sessions/${initialPin}`, (route) =>
+		route.fulfill({ json: { pre_session: { ...preSession, pin_code: initialPin } } })
+	);
 	await page.route(`**/odi/db/pre-sessions/${pin}`, (route) =>
 		route.fulfill({ json: { pre_session: preSession } })
 	);
@@ -102,11 +110,21 @@ test('shows the selected question count and follows report generation through re
 	await page.getByRole('button', { name: /일반 청중/ }).click();
 	await next.click();
 	await expect(page.getByText('질의 응답 개수 1')).toBeVisible();
-	await page.getByRole('button', { name: '이 환경으로 세션 시작' }).click();
+	await page.getByRole('button', { name: '시작하기', exact: true }).click();
 
 	const heading = (name) => page.getByRole('heading', { name, exact: true });
 	await expect(heading('설정한 세션이 준비되었습니다')).toBeVisible();
+	await expect(page.getByText(initialPin, { exact: true })).toBeVisible();
+	const reportButton = page.getByRole('button', { name: '리포트 보러가기', exact: true });
+	await expect(reportButton).toBeDisabled();
+	await page.getByRole('button', { name: 'PIN 번호 다시 생성하기' }).click();
 	await expect(page.getByText(pin, { exact: true })).toBeVisible();
+	await expect(reportButton).toHaveCount(0);
+	await page.getByRole('button', { name: '다음 화면으로 이동하지 않나요?' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+	expect(new Set(pinRequests).size).toBe(2);
 	expect(startDraft.environment.question_count).toBe(1);
 	preSession = { ...preSession, state: 'running', report_status: 'not_started' };
 	await expect(heading('VR 세션을 진행 중입니다')).toBeVisible();
@@ -114,11 +132,20 @@ test('shows the selected question count and follows report generation through re
 	await expect(heading('리포트 생성 대기 중입니다')).toBeVisible();
 	preSession.report_status = 'generating';
 	await expect(heading('결과 리포트를 생성하고 있습니다')).toBeVisible();
+	await expect(page.getByRole('button', { name: '리포트 보러가기' })).toBeDisabled();
+	await page.getByRole('button', { name: '버튼이 활성화되지 않나요?' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
 	preSession.report_status = 'failed';
 	await expect(heading('리포트를 생성하지 못했어요')).toBeVisible();
 	await page.getByRole('button', { name: '리포트 생성 다시 시도' }).click();
-	await expect(heading('리포트 생성이 완료되었습니다')).toBeVisible();
-	await page.getByRole('button', { name: '결과 리포트 보기' }).click();
+	const retryDialog = page.getByRole('dialog');
+	await expect(retryDialog).toBeVisible();
+	expect(retries).toBe(0);
+	await retryDialog.getByRole('button', { name: '다시 시도하기' }).click();
+	await expect(heading('리포트 생성이 완료되었습니다!')).toBeVisible();
+	await page.getByRole('link', { name: '리포트 보러가기' }).click();
 	await expect(page).toHaveURL(`${baseURL}/report/${sessionId}`);
 	await expect(heading(improvement)).toBeVisible();
 	expect(retries).toBe(1);
@@ -185,6 +212,9 @@ for (const width of [1280, 390]) {
 		await expect(item.getByText(finalStatement)).toBeVisible();
 		await expect(item.getByText(answer)).toBeVisible();
 		await expect(item.getByText('연결된 근거를 불러올 수 없습니다.')).toBeVisible();
-		await expect(item.getByText('두 집단에서 같았던 조건을 한 문장으로 설명하세요.')).toBeVisible();
+		const nextAction = item.getByText('두 집단에서 같았던 조건을 한 문장으로 설명하세요.');
+		await expect(nextAction).toBeHidden();
+		await item.getByText('다음 행동', { exact: true }).click();
+		await expect(nextAction).toBeVisible();
 	});
 }

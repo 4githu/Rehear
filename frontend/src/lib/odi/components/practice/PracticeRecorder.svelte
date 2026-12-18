@@ -158,7 +158,7 @@
 		<div
 			class="pulse"
 			class:live={recording}
-			style:transform={`scale(${1 + Math.min(0.5, level * 4)})`}
+			style:--level-scale={1 + Math.min(0.5, level * 4)}
 		>
 			●
 		</div>
@@ -230,6 +230,10 @@
 	.pulse.live {
 		background: #ffe9ee;
 		color: #dc4168;
+		transform: scale(var(--level-scale, 1));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pulse, .pulse.live { transform: none; transition: none; }
 	}
 	.recording-stage strong {
 		font-size: 38px;

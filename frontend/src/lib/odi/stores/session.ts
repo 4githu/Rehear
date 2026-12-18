@@ -13,6 +13,7 @@ import {
 } from '$lib/odi/firebase/session-materials';
 
 export type PreSessionState = 'waiting' | 'running' | 'finished' | 'expired' | 'cancelled';
+type PinOrigin = 'initial' | 'regenerated';
 
 export type OdiPreSession = {
 	pin_code: string;
@@ -64,6 +65,7 @@ export type SessionMediaInput = {
 
 type SessionStoreState = {
 	pin_code: string | null;
+	pinOrigin: PinOrigin;
 	pre_session: OdiPreSession | null;
 	current_session: OdiSession | null;
 	sessions: OdiSession[];
@@ -73,6 +75,7 @@ type SessionStoreState = {
 
 const initialState: SessionStoreState = {
 	pin_code: null,
+	pinOrigin: 'initial',
 	pre_session: null,
 	current_session: null,
 	sessions: [],
@@ -145,7 +148,7 @@ export const session = {
 		return template.saveToRecent();
 	},
 
-	async startFromCurrentTemplate(expires_minutes = 30) {
+	async startFromCurrentTemplate(expires_minutes = 30, pinOrigin: PinOrigin = 'initial') {
 		return withTemplateMutation(async () => {
 			const { user } = await ensureSessionContext();
 
@@ -198,6 +201,7 @@ export const session = {
 			store.update((state) => ({
 				...state,
 				pin_code: data.pin_code,
+				pinOrigin,
 				pre_session: preSession,
 				current_session: null,
 				file_bundle: data.file_bundle ?? null
@@ -207,13 +211,18 @@ export const session = {
 		});
 	},
 
-	async startExperiencePresentation(expires_minutes = 30) {
+	async startExperiencePresentation(expires_minutes = 30, pinOrigin: PinOrigin = 'initial') {
 		const { currentTemplate } = await ensureSessionContext();
 		if (currentTemplate.type !== 'presentation' || !currentTemplate.files.slide?.storage_path) {
 			throw new Error('발표 자료와 청중 설정을 먼저 완료해주세요.');
 		}
 		// Experience uses the same immutable PIN and Firebase handoff as regular VR.
-		return this.startFromCurrentTemplate(expires_minutes);
+		return this.startFromCurrentTemplate(expires_minutes, pinOrigin);
+	},
+
+	async regeneratePin(experience: boolean) {
+		this.clear();
+		return experience ? this.startExperiencePresentation(30, 'regenerated') : this.startFromCurrentTemplate(30, 'regenerated');
 	},
 
 	async refreshPreSession(pinCode?: string) {
@@ -236,6 +245,7 @@ export const session = {
 			store.update((state) => ({
 				...state,
 				pin_code: preSession.pin_code,
+				pinOrigin: state.pin_code === preSession.pin_code ? state.pinOrigin : 'initial',
 				pre_session: preSession
 			}));
 		}

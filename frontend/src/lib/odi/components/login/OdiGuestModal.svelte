@@ -1,9 +1,11 @@
 <!-- src/lib/odi/components/login/OdiGuestModal.svelte -->
 <script lang="ts">
- import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
-	import { locale, copy, setLocale } from "$lib/odi/i18n";
+	import { locale, copy } from "$lib/odi/i18n";
 	import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
 	import Modal from "$lib/odi/components/login/Modal.svelte";
+	import Apple from '$lib/odi/icons/auth/apple.webp';
+	import Google from '$lib/odi/icons/auth/google.svg';
+	import Mail from '$lib/odi/icons/auth/signup-mail.svg';
 
     import Lock from "$lib/odi/icons/lock.png";
 	import {
@@ -24,20 +26,34 @@
 	} = $props();
 
 	const titleId = "odi-guest-modal-title";
+	let choosingSignup = $state(false);
 </script>
 
 <Modal
 	width="536px"
-	minHeight="600px"
+	minHeight={choosingSignup ? "540px" : "600px"}
 	labelledby={titleId}
 	{onClose}
-	panelClass="guest-modal-panel"
+	panelClass={choosingSignup ? "account-choices-panel" : "guest-modal-panel"}
 >
+	{#if choosingSignup}
+		<div class="account-choices">
+			<button type="button" class="close-button clickable" aria-label={copy($locale, "닫기")} onclick={() => (choosingSignup = false)}>
+				<img src={Close} alt="" />
+			</button>
+			<h2 id={titleId}>{copy($locale, "회원가입")}</h2>
+			<p>{copy($locale, "Re:hear 계정을 생성하고")}<br />{copy($locale, "맞춤 훈련과 분석을 시작해보세요")}</p>
+			<div class="provider-options" style:--google-icon={'url("' + Google + '")'}>
+				<GoogleAuthButton signup signupLabel={copy($locale, "Google로 계속하기")} />
+				<button class="provider" type="button" disabled data-api-gap="account-apple-auth"><img src={Apple} alt="" />{copy($locale, "Apple로 계속하기")}</button>
+				<button class="provider" type="button" onclick={onRegister}><img src={Mail} alt="" />{copy($locale, "이메일로 계속하기")}</button>
+			</div>
+			<div class="divider">{copy($locale, "또는")}</div>
+			<p>{copy($locale, "이미 계정이 있나요?")}</p>
+			<button class="existing-account" type="button" onclick={onLogin}>{copy($locale, "로그인")}</button>
+		</div>
+	{:else}
 	<div class="guest-modal">
-        <div class="guest-language" role="group" aria-label={$locale === 'en' ? 'Language' : tr($siteLocale, "언어")}>
-          <button type="button" aria-pressed={$locale === 'ko'} onclick={() => setLocale('ko')}>{copy($locale, "한국어")}</button>
-          <button type="button" aria-pressed={$locale === 'en'} onclick={() => setLocale('en')}>English</button>
-        </div>
 		<button
 			type="button"
 			class="close-button clickable"
@@ -62,7 +78,7 @@
 
 		<div class="benefits">
 			<div class="benefit-item">
-				<div class="benefit-icon">
+				<div class="benefit-icon built-in">
 					<img src={KidStar} alt="" />
 				</div>
 
@@ -73,7 +89,7 @@
 			</div>
 
 			<div class="benefit-item">
-				<div class="benefit-icon">
+				<div class="benefit-icon built-in">
 					<img src={ListAlt} alt="" />
 				</div>
 
@@ -95,12 +111,11 @@
 			</div>
 		</div>
 
-		<div class="google-entry"><GoogleAuthButton loginLabel={copy($locale, "Google로 로그인")} signupLabel={copy($locale, "Google로 가입 / 로그인")} linkError={copy($locale, "기존 계정과 연결이 필요합니다. 이메일·비밀번호로 로그인해주세요.")} loginError={copy($locale, "Google 로그인을 완료하지 못했습니다. 다시 시도해주세요.")} /></div>
 		<div class="actions">
 			<button
 				type="button"
 				class="register-button clickable text-button"
-				onclick={onRegister}
+				onclick={() => (choosingSignup = true)}
 			>
 				{copy($locale, "회원가입")}
 			</button>
@@ -114,13 +129,65 @@
 			</button>
 		</div>
 	</div>
+	{/if}
 </Modal>
 
 <style>
-    .google-entry { width: 100%; max-width: 400px; }
-    .guest-language { display: flex; gap: 6px; margin-bottom: 12px; }
-    .guest-language button { border: 1px solid #c4c8d7; border-radius: 6px; padding: 6px 10px; background: white; color: #30364c; cursor: pointer; }
-    .guest-language button[aria-pressed="true"] { background: #343660; color: white; border-color: #343660; }
+	:global(.modal-root:has(.guest-modal-panel) .modal-backdrop) {
+		background: linear-gradient(rgb(255 255 255 / 30%), white) left bottom / 100% calc(100% - 131px) no-repeat;
+		backdrop-filter: none;
+	}
+	:global(.modal-root:has(.account-choices-panel) .modal-backdrop) {
+		background: linear-gradient(#00000080, #00000080), linear-gradient(rgb(255 255 255 / 30%), white) right bottom / 100% calc(100% - 131px) no-repeat;
+		backdrop-filter: none;
+	}
+	@media (min-width: 1100px) {
+		:global(.modal-root:has(.guest-modal-panel) .modal-backdrop) {
+			inset-inline-start: 260px;
+			width: calc(100% - 260px);
+		}
+		:global(.modal-root:has(.account-choices-panel) .modal-backdrop) {
+			background-size: 100% 100%, calc(100% - 260px) calc(100% - 131px);
+		}
+		:global(.modal-root .guest-modal-panel) { transform: translate(106px, 8px); }
+	}
+	.account-choices {
+		min-height: 540px;
+		padding: 44px min(18%, 96px) 43px;
+		text-align: center;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+	}
+	.account-choices h2 { font-size: 32px; color: #030812; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+	.account-choices p { color: #353841; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin-top: 8px; }
+	.account-choices h2, .account-choices > p:first-of-type { width: min(407px, calc(100% + 64px)); align-self: center; }
+	.provider-options { display: grid; gap: 8px; margin-top: 29px; }
+	.provider,
+	.provider-options :global(.google-auth),
+	.existing-account {
+		display: flex;
+		min-height: 50px;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		color: #616678;
+		font: inherit;
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		border: 1px solid #caced9;
+		border-radius: 8px;
+		margin: 0;
+		padding: 0 8px;
+	}
+	.provider img { width: 24px; }
+	.provider:disabled { cursor: not-allowed; }
+	.provider-options :global(.google-auth::before) { content: ''; width: 24px; height: 24px; background: var(--google-icon) center / contain no-repeat; }
+	.divider { display: flex; align-items: center; gap: 16px; color: #353841; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin: 30px 0 12px; }
+	.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #caced9; }
+	button.existing-account { color: var(--primary); border-color: var(--primary); margin-top: 15px; font-weight: 500; line-height: 1.35; }
 	.guest-modal {
 		box-sizing: border-box;
 		position: relative;
@@ -154,8 +221,8 @@
 	}
 
 	.close-button img {
-		width: 14px;
-		height: 14px;
+		width: 20px;
+		height: 20px;
 		object-fit: contain;
 	}
 
@@ -182,18 +249,22 @@
 	}
 
 	.lock-frame img {
-		width: 104px;
-		height: 104px;
+		width: 143px;
+		height: 143px;
 		object-fit: contain;
 	}
 
 	.welcome {
+		width: min(273px, 100%);
 		color: var(--primary);
+		font-size: 18px;
+		font-weight: 500;
 		line-height: 135%;
+		letter-spacing: -0.01em;
 	}
 
 	.modal-title {
-		margin-top: var(--space-1);
+		margin-top: 0;
 
 		color: var(--brand-black);
 
@@ -201,21 +272,22 @@
 		font-size: 24px;
 		font-weight: var(--font-bold);
 		line-height: 135%;
+		letter-spacing: -0.01em;
 
 		text-align: center;
 		white-space: normal;
 	}
 
 	.benefits {
-		width: 349px;
+		width: min(100%, 349px);
 
-		margin-top: 46px;
+		margin-top: 31px;
 
-        margin-bottom : 30px;
+		margin-bottom: 16px;
 
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-4);
+		gap: 16.8px;
 	}
 
 	.benefit-item {
@@ -246,6 +318,8 @@
 		height: 20px;
 		object-fit: contain;
 	}
+	.benefit-icon.built-in { background: transparent; }
+	.benefit-icon.built-in img { width: 36px; height: 36px; }
 
 	.benefit-text {
 		flex: 1;
@@ -258,21 +332,24 @@
 	}
 
 	.benefit-text strong {
+		width: min(279px, 100%);
 		color: var(--brand-black);
 
 		font-family: var(--font-family);
 		font-size: 16px;
 		font-weight: var(--font-bold);
 		line-height: 135%;
+		letter-spacing: -0.01em;
 	}
 
 	.benefit-text p {
-		color: var(--text-secondary);
+		color: #616678;
 
 		font-family: var(--font-family);
 		font-size: 16px;
 		font-weight: var(--font-medium);
 		line-height: 135%;
+		letter-spacing: -0.01em;
 	}
 
 	.actions {
@@ -298,11 +375,16 @@
 		justify-content: center;
 
 		border-radius: var(--radius-sm);
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.register-button {
 		background: var(--primary);
 		color: var(--text-on-primary);
+		border: 1px solid transparent;
 	}
 
 	.register-button:hover {
@@ -310,10 +392,10 @@
 	}
 
 	.login-button {
-		border: 1px solid var(--cool-grey-light-active);
+		border: 1px solid #d4d6e2;
 
 		background: var(--surface);
-		color: var(--text-secondary);
+		color: #616678;
 	}
 
 	.login-button:hover {
@@ -337,5 +419,8 @@
 		.actions {
 			margin-top: var(--space-8);
 		}
+	}
+	@media (max-width: 430px) {
+		.modal-title { font-size: 20px; word-break: keep-all; text-wrap: balance; max-width: 100%; }
 	}
 </style>

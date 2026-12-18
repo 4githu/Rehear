@@ -46,12 +46,13 @@
 	}
 </script>
 
-<SurfaceCard padding="43px 36px" minHeight="609px">
+<SurfaceCard padding="43px 36px 28px" minHeight="609px">
 	<div class="upload-card-content">
 		<UploadSection
 			title={copy($locale, "발표 슬라이드 PDF")}
 			required
 			accept=".pdf"
+			compact
 			maxSizeMB={300}
 			fileRef={slideFileRef}
 			uploading={slideUploading}
@@ -63,6 +64,7 @@
 		<UploadSection
 			title={copy($locale, "논문 PDF")}
 			accept=".pdf"
+			compact
 			maxSizeMB={300}
 			fileRef={paperFileRef}
 			uploading={paperUploading}
@@ -85,12 +87,12 @@
 				class="script-input text-body"
 				value={scriptText}
 				maxlength={maxScriptLength}
-				placeholder={copy($locale, "발표 스크립트 텍스트를 입력해주세요.")}
+				placeholder={copy($locale, "스크립트를 입력해주세요")}
 				oninput={handleScriptInput}
 			></textarea>
 
 			<div class="script-footer">
-				<p class="counter text-caption">{scriptLength}/ {maxScriptLength.toLocaleString()}</p>
+				{#if scriptLength}<p class="counter text-caption">{scriptLength}/ {maxScriptLength.toLocaleString()}</p>{/if}
 
 				<Button
 					variant="outline"
@@ -109,7 +111,7 @@
 	.upload-card-content {
 		display: flex;
 		flex-direction: column;
-		gap: 40px;
+		gap: 24px;
 	}
 
 	.script-section {
@@ -122,6 +124,12 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
+	}
+
+	.section-title h2 {
+		color: #030812;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.title-icon {
@@ -150,12 +158,18 @@
 	.script-input {
 		width: 100%;
 		height: 104px;
-		padding: var(--space-5);
+		padding: 18px 19px;
 		resize: none;
 		border: 1.4px solid var(--cool-grey-light-active);
 		border-radius: var(--radius-sm);
 		background: var(--surface);
-		color: var(--text-primary);
+		color: #030812;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.script-input:placeholder-shown {
+		padding-inline: 29px;
 	}
 
 	.script-input::placeholder {
@@ -171,6 +185,7 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--space-5);
+		margin-top: 4px;
 	}
 
 	@media (max-width: 640px) {
@@ -186,5 +201,9 @@
 
 	.counter {
 		color: var(--text-disabled);
+	}
+
+	.script-input:not(:focus) + .script-footer .counter {
+		visibility: hidden;
 	}
 </style>

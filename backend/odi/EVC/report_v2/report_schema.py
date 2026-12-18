@@ -81,6 +81,7 @@ class ReportGenerationMetadata(StrictModel):
 class ReportScore(StrictModel):
     overall_score: int = Field(ge=0, le=100)
     percentile: int | None = Field(default=None, ge=0, le=100)
+    presenter_percentile: int | None = Field(default=None, ge=0, le=100)
     grade: str
     # Accepted when loading an older V2 record, but no longer persisted. The
     # current comparison is returned beside the session at read time.
@@ -251,6 +252,7 @@ class QASessionFeedback(StrictModel):
     score: int | None = Field(default=None, ge=0, le=100)
     summary: str | None = None
     average_answer_seconds: float | None = Field(default=None, ge=0.0)
+    answer_speed_score: int | None = Field(default=None, ge=0, le=100)
     questions: list[QuestionFeedback] = Field(default_factory=list)
 
 

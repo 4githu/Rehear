@@ -59,11 +59,71 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
+		container-type: inline-size;
+	}
+
+	.company-section h2 {
+		color: #030812;
+		font-family: 'Noto Sans KR', var(--font-family);
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.input-row :global(.text-input .label) {
+		font-family: '42dot Sans', var(--font-family);
+		font-weight: 500;
+		font-size: 18px;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+		color: #030812;
+	}
+
+	.input-row :global(.text-input) {
+		gap: 10px;
+	}
+
+	.input-row :global(.text-input .required) {
+		color: #030812;
+	}
+
+	.input-row :global(.text-input input) {
+		border-color: #caced9;
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		padding-inline-start: 19px;
+		color: #030812;
+	}
+
+	.input-row :global(.text-input input::placeholder) {
+		color: #969cac;
 	}
 
 	.input-row {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--space-10);
+	}
+
+	@container (max-width: 1050px) {
+		.input-row {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px;
+		}
+
+		.input-row :global(.text-input) {
+			width: 100% !important;
+			min-width: 0;
+		}
+	}
+
+	@container (max-width: 480px) {
+		.input-row {
+			grid-template-columns: 1fr;
+			gap: 16px;
+		}
 	}
 </style>

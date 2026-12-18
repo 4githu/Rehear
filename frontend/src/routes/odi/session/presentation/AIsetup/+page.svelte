@@ -82,9 +82,9 @@
 		}
 
 		personaType = toPersonaType(draft.audience.audience_type);
-		audienceSize = draft.audience.audience_count || 6;
-		expertiseLevel = toLevelNumber(draft.audience.expertise_level) || 2;
-		interestLevel = toLevelNumber(draft.audience.interest_level) || 2;
+		audienceSize = draft.audience.audience_count ?? 6;
+		expertiseLevel = toLevelNumber(draft.audience.expertise_level);
+		interestLevel = toLevelNumber(draft.audience.interest_level);
 
 		ready = true;
 	});
@@ -100,7 +100,7 @@
 		});
 	});
 
-	const canNext = $derived(personaType !== '' && expertiseLevel >= 1 && interestLevel >= 1);
+	const canNext = $derived(personaType !== '' && audienceSize > 0 && expertiseLevel >= 1 && interestLevel >= 1);
 
 	async function goNext() {
 		if (isSaving || !template.get()?.files.slide?.storage_path) {
@@ -124,7 +124,7 @@
 	}
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 

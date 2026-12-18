@@ -6,7 +6,7 @@
 	import TemplateSaveBar from '$lib/odi/components/session/TemplateSaveBar.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import presenimage from '$lib/odi/assets/presentation-ready.png';
+	import presenimage from '$lib/odi/assets/session-presentation-preview.webp';
 
 	import { session, template, type PresentationTemplate } from '$lib/odi/stores';
 	import { auth } from '$lib/stores/mainauth';
@@ -14,13 +14,11 @@
 	import SessionModeModal from '$lib/odi/components/session/SessionModeModal.svelte';
 	import { formatDurationMinutes } from '$lib/odi/utils/duration';
 
-	import {
-		sessiontime,
-		audiencenum,
-		audiencepersona,
-		podium as sessionenviron,
-		goggle
-	} from '$lib/odi/icons';
+	import { goggle } from '$lib/odi/icons';
+	import sessiontime from '$lib/odi/icons/figma-ui/session-summary-voice.svg';
+	import audiencenum from '$lib/odi/icons/figma-ui/session-summary-audience.svg';
+	import audiencepersona from '$lib/odi/icons/figma-ui/session-summary-persona.svg';
+	import sessionenviron from '$lib/odi/icons/figma-ui/session-summary-podium.svg';
 
 	let draft = $state(null as PresentationTemplate | null);
 	let clientReady = $state(false);
@@ -127,7 +125,7 @@
 	]);
 </script>
 
-<main class="confirm-page">
+<main class="confirm-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -148,21 +146,11 @@
 			<strong class="text-body-bold">{purpose}</strong>
 		</div>
 
-		<div class="file-line text-caption-medium">
-			<span>발표자료: {slideName}</span>
-			<span>논문: {paperName}</span>
-			<span>
-				{questionCount > 0
-					? `${copy($locale, '질의 응답 개수')} ${questionCount}`
-					: copy($locale, '질의응답 없음')}
-			</span>
-		</div>
 	</section>
 
-	<SessionConfirmCard previewImage={presenimage} items={summaryItems} />
+	<SessionConfirmCard previewImage={presenimage} previewAlt={copy($locale, "발표 세션 미리보기")} items={summaryItems} />
 
 	<section class="start-area">
-		<a class="edit-environment" href="/session/presentation">{copy($locale, "환경 수정하기")}</a>
 		<button
 			type="button"
 			class="start-link clickable text-button-start"
@@ -175,20 +163,26 @@
 					? tr($siteLocale, "페이지 준비 중...")
 					: isCheckingAccount
 						? tr($siteLocale, "계정 확인 중...")
-						: tr($siteLocale, "이 환경으로 세션 시작")}</span
+						: tr($siteLocale, "시작하기")}</span
 			>
 		</button>
 
 		<p class="start-help text-caption-medium">
-			{copy($locale, "이번 설정으로 연습을 시작합니다. 저장된 기본 환경은 그대로 유지돼요.")}
+			{copy($locale, "클릭하면 가상 환경과 연동되는 PIN 번호가 생성됩니다.")}
 		</p>
 		{#if startError}
 			<p class="start-error" role="alert">{startError}</p>
 		{/if}
 	</section>
+	<section class="file-line text-caption-medium" aria-label={copy($locale, '발표 정보')}>
+		<span>발표자료: {slideName}</span>
+		<span>논문: {paperName}</span>
+		<span>{questionCount > 0 ? `${copy($locale, '질의 응답 개수')} ${questionCount}` : copy($locale, '질의응답 없음')}</span>
+		<a class="edit-environment" href="/session/presentation">{copy($locale, '환경 수정하기')}</a>
+	</section>
 
 	{#if showSessionModeModal}
-		<SessionModeModal onselect={selectSessionMode} />
+		<SessionModeModal onselect={selectSessionMode} onclose={() => (showSessionModeModal = false)} />
 	{/if}
 	<TemplateSaveBar />
 </main>
@@ -234,7 +228,7 @@
 	}
 
 	.info-card {
-		min-height: 132px;
+		min-height: 111px;
 		padding: var(--space-3);
 		display: flex;
 		flex-direction: column;
@@ -243,7 +237,9 @@
 		gap: 14px;
 		border-radius: var(--radius-md);
 		background: var(--surface);
-		box-shadow: var(--shadow-sm);
+		box-shadow: 0 0 8px rgb(0 0 0 / 15%);
+		margin-bottom: 22px;
+		color: #030812;
 	}
 
 	.info-line {
@@ -251,10 +247,16 @@
 		align-items: center;
 		justify-content: center;
 		gap: 14px;
-		color: var(--text-primary);
+		color: #030812;
 		flex-wrap: wrap;
 		text-align: center;
 		word-break: keep-all;
+	}
+
+	.info-line strong {
+		font-size: clamp(16px, 1.2vw, 22px);
+		line-height: 1.4;
+		letter-spacing: -0.01em;
 	}
 
 	.file-line {
@@ -265,6 +267,7 @@
 		color: var(--text-secondary);
 		flex-wrap: wrap;
 		text-align: center;
+		margin-top: 52px;
 	}
 
 	.dot {
@@ -278,7 +281,8 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--space-3);
-		margin-top: var(--space-2);
+		margin-top: 49px;
+		gap: 14px;
 	}
 
 	.start-link {
@@ -295,6 +299,11 @@
 		background: var(--primary);
 		color: var(--text-on-primary);
 		text-decoration: none;
+		font-family: '42dot Sans', var(--font-family);
+		font-size: 22px;
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
 	}
 
 	.start-link:hover {
@@ -305,14 +314,17 @@
 		opacity: 0.7;
 	}
 	.start-link img {
-		width: 24px;
-		height: 24px;
+		width: 36px;
+		height: 36px;
 	}
 
 	.start-help {
-		color: var(--text-disabled);
+		color: #81838f;
+		font-size: 18px;
+		font-weight: 500;
 		text-align: center;
-		line-height: 1.45;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.start-error {

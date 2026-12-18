@@ -1,20 +1,31 @@
 <script lang="ts">
- import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy } from "$lib/odi/i18n";
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
 
 	import SegmentedControl from '$lib/odi/components/session/SegmentedControl.svelte';
 	import SessionSlider from '$lib/odi/components/session/SessionSlider.svelte';
 
-	import {
-		DocumentIcon as FileDocumentOutline,
-		PersonIcon as Person,
-		school as School,
-		CrownIcon as CloudArrowUpOutline,
-		audiance as Group
-	} from '$lib/odi/icons';
+	import AudienceType from '$lib/odi/icons/figma-ui/session-audience-type.svg';
+	import AudiencePersona from '$lib/odi/icons/figma-ui/session-audience-persona.svg';
+	import Person from '$lib/odi/icons/figma-ui/session-persona-person.svg';
+	import School from '$lib/odi/icons/figma-ui/session-persona-school.svg';
+	import Crown from '$lib/odi/icons/figma-ui/session-persona-crown.svg';
+	import Group from '$lib/odi/icons/figma-ui/session-persona-group.svg';
 
 	type PersonaType = '' | 'general' | 'student' | 'judge' | 'mixed';
+
+	const recommendedLevels = {
+		general: { expertise: 1, interest: 2 },
+		student: { expertise: 2, interest: 3 },
+		judge: { expertise: 3, interest: 2 },
+		mixed: { expertise: 2, interest: 2 }
+	} satisfies Record<Exclude<PersonaType, ''>, { expertise: number; interest: number }>;
+
+	function applyRecommendedLevels(value: string) {
+		if (value !== 'general' && value !== 'student' && value !== 'judge' && value !== 'mixed') return;
+		expertiseLevel = recommendedLevels[value].expertise;
+		interestLevel = recommendedLevels[value].interest;
+	}
 
 	let {
 		personaType = $bindable(''),
@@ -33,17 +44,17 @@
 			value: 'general',
 			icon: Person,
 			label: copy($locale, "일반 청중"),
-			description: copy($locale, "비전공자 중심")
+			description: copy($locale, "비전공자")
 		},
 		{
 			value: 'student',
 			icon: School,
 			label: copy($locale, "학생 중심"),
-			description: copy($locale, "관련 전공 학생")
+			description: copy($locale, "관련 전공생")
 		},
 		{
 			value: 'judge',
-			icon: CloudArrowUpOutline,
+			icon: Crown,
 			label: copy($locale, "심사위원 중심"),
 			description: copy($locale, "교수 및 평가위원")
 		},
@@ -51,46 +62,44 @@
 			value: 'mixed',
 			icon: Group,
 			label: copy($locale, "혼합"),
-			description: copy($locale, "다양한 청중 구성")
+			description: copy($locale, "다양한 청중")
 		}
 	]);
 
-	const audienceSizeTicks = [
-		{ value: 1, label: '1' },
-		{ value: 10, label: '10' },
-		{ value: 20, label: '20' },
-		{ value: 30, label: '30' },
-		{ value: 40, label: '40' },
-		{ value: 50, label: '50 +' }
-	];
+	const audienceSizeTicks = $derived([1, 10, 20, 30, 40, 50].map((value) => ({
+		value,
+		label: `${value}${$locale === 'ko' ? '명' : ''}${value === 50 ? '+' : ''}`
+	})));
 
 	const levelTicks = $derived([
-		{ value: 1, label: copy($locale, "낮음") },
-		{ value: 2, label: copy($locale, "중간") },
-		{ value: 3, label: copy($locale, "높음") }
+		{ value: '1', label: copy($locale, "낮음") },
+		{ value: '2', label: copy($locale, "중간") },
+		{ value: '3', label: copy($locale, "높음") }
 	]);
 </script>
 
-<SurfaceCard padding="43px 36px" minHeight="609px">
+<SurfaceCard padding="43px 36px 36px" minHeight="609px">
 	<div class="interviewer-content">
 		<section class="persona-section">
 			<div class="section-header">
 				<div class="title-row">
 					<div class="title-icon">
-						<img src={FileDocumentOutline} alt="" />
+						<img src={AudienceType} alt="" />
 					</div>
 
 					<h2 class="text-title-middle">{copy($locale, "청중 유형")}</h2>
 				</div>
 
-				<p class="helper text-caption-medium">{copy($locale, "청중 유형과 아래 항목을 하나씩 직접 선택해주세요.")}</p>
+				<p class="helper text-caption-medium">{copy($locale, "청중 유형을 선택하면 추천 설정이 자동 적용됩니다.")}</p>
 			</div>
 
 			<SegmentedControl
 				variant="card"
-				itemWidth="184px"
+				stretch
 				items={personaItems}
+				label={copy($locale, "청중 유형")}
 				bind:selected={personaType}
+				onselect={applyRecommendedLevels}
 			/>
 		</section>
 
@@ -98,25 +107,23 @@
 			<div class="section-header">
 				<div class="title-row">
 					<div class="title-icon">
-						<img src={FileDocumentOutline} alt="" />
+						<img src={AudiencePersona} alt="" />
 					</div>
 
-					<h2 class="text-title-middle">{copy($locale, "청중 규모")}</h2>
+					<h2 class="text-title-middle">{copy($locale, "청중 페르소나")}</h2>
 				</div>
-
-				<p class="helper size-helper text-caption-medium">
-					{tr($siteLocale, "발표에 참여하는 청중의 인원 수를 설정하세요.")}
-				</p>
 			</div>
 
 			<div class="audience-slider">
 				<SessionSlider
+					label={copy($locale, "청중 규모")}
 					mode="range"
 					min={1}
 					max={50}
 					step={1}
 					majorTicks={audienceSizeTicks}
 					showValue
+					valueDigits={2}
 					valueSuffix={$locale === "en" ? "" : "명"}
 					bind:value={audienceSize}
 				/>
@@ -127,34 +134,30 @@
 			<div class="level-field">
 				<div class="level-header">
 					<h3 class="text-title-small">{copy($locale, "전문성 수준")}</h3>
-
-					<p class="helper text-caption-medium">{copy($locale, "청중의 발표 주제에 대한 전문성을 설정하세요.")}</p>
 				</div>
 
-				<SessionSlider
-					mode="node"
-					min={1}
-					max={3}
-					step={1}
-					majorTicks={levelTicks}
-					bind:value={expertiseLevel}
+				<SegmentedControl
+					items={levelTicks}
+					itemWidth="158px"
+					gap="12px"
+					stretch
+					label={copy($locale, "전문성 수준")}
+					bind:selected={() => String(expertiseLevel), (value) => (expertiseLevel = Number(value))}
 				/>
 			</div>
 
 			<div class="level-field">
 				<div class="level-header">
 					<h3 class="text-title-small">{copy($locale, "관심도 수준")}</h3>
-
-					<p class="helper text-caption-medium">{copy($locale, "청중이 발표 주제에 가지는 관심도를 설정하세요.")}</p>
 				</div>
 
-				<SessionSlider
-					mode="node"
-					min={1}
-					max={3}
-					step={1}
-					majorTicks={levelTicks}
-					bind:value={interestLevel}
+				<SegmentedControl
+					items={levelTicks}
+					itemWidth="158px"
+					gap="12px"
+					stretch
+					label={copy($locale, "관심도 수준")}
+					bind:selected={() => String(interestLevel), (value) => (interestLevel = Number(value))}
 				/>
 			</div>
 		</section>
@@ -165,18 +168,26 @@
 	.interviewer-content {
 		display: flex;
 		flex-direction: column;
+		container-type: inline-size;
+		container-name: session-personas;
 	}
 
 	.persona-section {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-5);
+		gap: 24px;
 	}
 
 	.section-header {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 24px;
+	}
+
+	.section-header h2 {
+		color: #030812;
+		line-height: 1.2;
 	}
 
 	.title-row {
@@ -199,13 +210,16 @@
 	}
 
 	.title-icon img {
-		width: 24px;
-		height: 24px;
+		width: 36px;
+		height: 36px;
 	}
 
 	.helper {
-		color: var(--text-disabled);
-		line-height: 135%;
+		color: #909090;
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
 	}
 
 	.audience-section {
@@ -213,32 +227,32 @@
 		flex-direction: column;
 		gap: var(--space-5);
 
-		margin-top: 28px;
-	}
-
-	.size-helper {
-		width: min(775px, 100%);
-		padding-left: 44px;
+		margin-top: 36px;
 	}
 
 	.audience-slider {
-		width: min(900px, calc(100% - 38px));
-		margin-left: 38px;
+		--slider-inline-start: 20px;
+		--slider-inline-end: 16px;
+		--slider-outset: 12px;
+		--slider-label-gap: 3px;
+		--slider-first-label-shift: -95%;
+		--slider-last-label-shift: -50%;
+		width: 100%;
 	}
 
 	.level-row {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 38px;
+		gap: 32px;
 
-		margin-top: 40px;
-		margin-left: 44px;
+		margin-top: 44px;
+		margin-inline-end: 12px;
 	}
 
 	.level-field {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-5);
+		gap: 16px;
 	}
 
 	.level-header {
@@ -248,7 +262,6 @@
 	}
 
 	@media (max-width: 760px) {
-		.size-helper,
 		.audience-slider,
 		.level-row {
 			width: 100%;
@@ -258,6 +271,19 @@
 
 		.level-row {
 			grid-template-columns: 1fr;
+		}
+	}
+
+	@container session-personas (max-width: 560px) {
+		.section-header {
+			gap: 12px;
+		}
+
+		.level-row {
+			grid-template-columns: 1fr;
+			gap: 20px;
+			margin-top: 30px;
+			margin-inline-end: 0;
 		}
 	}
 </style>

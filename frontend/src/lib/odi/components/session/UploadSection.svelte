@@ -12,6 +12,7 @@
 		fileRef = null,
 		file = $bindable(null),
 		accept = '.pdf',
+		compact = false,
 		maxSizeMB = 300,
 		uploading = false,
 		error = '',
@@ -23,6 +24,7 @@
 		fileRef?: OdiFileRef | null;
 		file?: File | null;
 		accept?: string;
+		compact?: boolean;
 		maxSizeMB?: number;
 		uploading?: boolean;
 		error?: string;
@@ -95,7 +97,7 @@
 	}
 </script>
 
-<section class="upload-section">
+<section class="upload-section" class:compact>
 	<div class="section-title">
 		<div class="title-icon" aria-hidden="true">
 			<img src={DocumentIcon} alt="" />
@@ -163,6 +165,9 @@
 			ondrop={handleDrop}
 			disabled={uploading}
 		>
+			<svg class="drop-outline" width="100%" height="100%" fill="none" aria-hidden="true">
+				<rect x="0.7" y="0.7" rx="8" stroke-width="1.4" stroke-dasharray="11.4 11.4" />
+			</svg>
 			<div class="upload-content">
 				<img class="upload-icon" src={Cloud} alt="" />
 
@@ -190,7 +195,12 @@
 		width: 100%;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-6);
+		gap: 24px;
+	}
+
+	.upload-section.compact {
+		gap: 12px;
+		width: calc(100% - 4px);
 	}
 
 	.section-title {
@@ -199,34 +209,61 @@
 		gap: var(--space-2);
 	}
 
+	.section-title h2 {
+		color: #030812;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
 	.required {
 		color: var(--purple);
 	}
 
 	.upload-box {
+		position: relative;
 		width: 100%;
 		height: 156px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		padding: 11px var(--space-3) 11px var(--space-5);
-		border: 1px solid var(--cool-grey-light-active);
+		border: 0;
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		color: var(--text-disabled);
 	}
 
+	.drop-outline {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		color: #caced9;
+	}
+
+	.drop-outline rect {
+		width: calc(100% - 1.4px);
+		height: calc(100% - 1.4px);
+		stroke: currentColor;
+	}
+
+	.compact .upload-box {
+		height: 88px;
+	}
+
 	.upload-box:hover {
-		border-color: var(--primary);
 		background: var(--blue-light);
+	}
+
+	.upload-box:hover .drop-outline {
+		color: var(--primary);
 	}
 
 	.upload-box.uploading {
 		opacity: 0.72;
 	}
 
-	.upload-box.has-error {
-		border-color: var(--accent);
+	.upload-box.has-error .drop-outline {
+		color: var(--accent);
 	}
 
 	.uploaded-card {
@@ -237,9 +274,13 @@
 		grid-template-columns: minmax(0, 1fr) auto 36px;
 		align-items: center;
 		gap: 10px;
-		border: 1.4px solid var(--cool-grey-light-active);
+		border: 1.4px solid #caced9;
 		border-radius: var(--radius-sm);
 		background: var(--surface);
+	}
+
+	.compact .uploaded-card {
+		padding-inline: 28px;
 	}
 
 	.uploaded-card.has-error {
@@ -277,9 +318,10 @@
 
 	.file-copy strong {
 		overflow: hidden;
-		color: var(--brand-black);
+		color: #030812;
 		font-size: 18px;
-		font-weight: var(--font-medium);
+		font-weight: 400;
+		letter-spacing: -0.01em;
 		line-height: 1.35;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -332,6 +374,8 @@
 		text-align: center;
 	}
 
+	.compact .upload-content { gap: 4px; }
+
 	.title-icon {
 		width: 36px;
 		height: 36px;
@@ -354,8 +398,25 @@
 		display: block;
 	}
 
+	.compact .upload-icon {
+		width: 28px;
+		height: 28px;
+	}
+
 	.helper {
-		color: var(--text-disabled);
+		color: #969cac;
+		font-family: var(--font-family);
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.compact .helper {
+		font-family: '42dot Sans', var(--font-family);
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.35;
 	}
 
 	.file-name {
@@ -375,9 +436,13 @@
 			grid-template-columns: minmax(0, 1fr) 36px;
 		}
 
+		.compact .uploaded-card {
+			padding-inline: 12px;
+		}
+
 		.upload-status {
 			grid-column: 1;
-			padding-left: 72px;
+			padding-left: 56px;
 		}
 
 		.clear-icon {
@@ -389,8 +454,22 @@
 			gap: 12px;
 		}
 
+		.pdf-icon {
+			width: 44px;
+			height: 44px;
+			flex-basis: 44px;
+		}
+
 		.file-copy strong {
 			font-size: 15px;
+			white-space: normal;
+			overflow-wrap: anywhere;
+			text-overflow: clip;
+		}
+
+		.file-copy small {
+			word-break: keep-all;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

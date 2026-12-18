@@ -35,7 +35,7 @@
 		readonly?: boolean;
 	} = $props();
 
-	const inputId = `text-input-${crypto.randomUUID()}`;
+	const inputId = $props.id();
 </script>
 
 <div
@@ -67,6 +67,7 @@
 		bind:value
 
 		{placeholder}
+		{required}
 
 		{disabled}
 
@@ -81,6 +82,8 @@
 .text-input{
 
 	display:inline-flex;
+	max-width: 100%;
+	min-width: 0;
 
 	flex-direction:column;
 

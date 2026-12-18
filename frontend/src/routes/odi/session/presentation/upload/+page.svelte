@@ -126,7 +126,7 @@
 	}
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -163,6 +163,7 @@
 		/>
 
 		<TipCard
+			variant="upload"
 			title={copy($locale, "자료 업로드 TIP")}
 			description={copy($locale, "업로드된 자료는 세션 시작 시 서버 파일 묶음으로 확정되며, 세션 파일은 일정 기간 이후 삭제할 수 있습니다.")}
 			tips={[

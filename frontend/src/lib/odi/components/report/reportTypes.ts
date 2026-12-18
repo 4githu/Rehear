@@ -3,6 +3,7 @@
 export type ReportScore = {
 	overall_score?: number;
 	percentile?: number | null;
+	presenter_percentile?: number | null;
 	grade?: string;
 	previous_session_delta?: number | null;
 };
@@ -134,6 +135,7 @@ export type ReportQaFeedback = {
 	score?: number | null;
 	summary?: string;
 	average_answer_seconds?: number | null;
+	answer_speed_score?: number | null;
 	questions?: ReportQaQuestion[];
 };
 

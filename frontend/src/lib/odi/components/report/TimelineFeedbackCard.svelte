@@ -5,7 +5,7 @@
 	import { resolveReportMedia } from './reportMedia';
 	import { formatSeconds } from './reportUtils';
 	import { session as sessionStore } from '$lib/odi/stores';
-	import { figmaChevronDown, reportAudience, reportPlay } from '$lib/odi/icons';
+	import { figmaArrowForward, figmaChevronDown, reportAudience, reportPlay, reportDetailInterpretation, Exclude, sms } from '$lib/odi/icons';
 	import type { ReportFeedback, ReportMedia, ReportTimelineItem } from './reportTypes';
 
 	let {
@@ -13,12 +13,14 @@
 		sessionId,
 		showMedia = true,
 		maxItems = 4,
+		onSelectedTime,
 		variant = 'default'
 	}: {
 		feedback: ReportFeedback;
 		sessionId: string;
 		showMedia?: boolean;
 		maxItems?: number;
+		onSelectedTime?: (time: number | null) => void;
 		variant?: 'default' | 'figma';
 	} = $props();
 
@@ -63,6 +65,7 @@
 	const videoTitle = $derived(resolvedMedia.title);
 	const hasMediaPane = $derived(showMedia);
 	const selectedItem = $derived(selectedIndex === null ? null : selectableItems[selectedIndex]);
+	$effect(() => onSelectedTime?.(selectedItem?.time_sec ?? null));
 	const selectedEvidence = $derived(
 		selectedItem
 			? (feedback.evidence ?? []).find((item) =>
@@ -112,6 +115,14 @@
 		}
 	}
 
+	function selectAdjacent(offset: number) {
+		const nextIndex = (selectedIndex ?? 0) + offset;
+		const next = selectableItems[nextIndex];
+		if (!next) return;
+		if (nextIndex >= visibleItems.length) expanded = true;
+		void selectItem(next, nextIndex);
+	}
+
 	function handleTimeUpdate() {
 		if (!videoElement || !selectedItem) return;
 		if (videoElement.currentTime >= segmentEnd(selectedItem)) videoElement.pause();
@@ -138,11 +149,11 @@
 	}
 </script>
 
-<ReportCard padding="24px" minHeight="0">
+<ReportCard className={variant === 'figma' ? 'timeline-figma-report-card' : ''} padding={variant === 'figma' ? '0' : '24px'} minHeight="0">
 	<div class:figma={variant === 'figma'} class="timeline-card">
-		<div class="timeline-heading">
+		{#if variant !== 'figma'}<div class="timeline-heading">
 			<div>
-				<h2>{variant === 'figma' ? tr($siteLocale, "주요 장면 재생") : tr($siteLocale, "대표 문제 구간")}</h2>
+				<h2>{tr($siteLocale, "대표 문제 구간")}</h2>
 				<p>
 					{videoUrl
 						? tr($siteLocale, "개선 구간을 선택하면 영상이 해당 시점부터 재생되고, 구간 끝에서 멈춰요.")
@@ -152,7 +163,7 @@
 				</p>
 			</div>
 			<span class="count-chip">{selectableItems.length}개 구간</span>
-		</div>
+		</div>{/if}
 
 		<div class="timeline-layout" class:timeline-only={!hasMediaPane} class:media-empty={!videoUrl}>
 			<section class="feedback-pane" aria-label={tr($siteLocale, "개선 구간 목록")}>
@@ -172,8 +183,8 @@
 
 								<span class="timeline-text">
 									<span class="timeline-meta">
-										<time>{formatSeconds(item.time_sec)}–{formatSeconds(segmentEnd(item))}</time>
-										<span>{item.type === 'positive' ? tr($siteLocale, "강점 구간") : tr($siteLocale, "개선 구간")}</span>
+										<time>{formatSeconds(item.time_sec)}{variant !== 'figma' ? `–${formatSeconds(segmentEnd(item))}` : ''}</time>
+										{#if variant !== 'figma'}<span>{item.type === 'positive' ? tr($siteLocale, "강점 구간") : tr($siteLocale, "개선 구간")}</span>{/if}
 									</span>
 									<strong>{item.title}</strong>
 									<span class="description">{item.description}</span>
@@ -182,6 +193,7 @@
 						{/each}
 					</div>
 				{/if}
+				{#if variant === 'figma'}<div class="timeline-heading"><h2>{tr($siteLocale, "주요 장면 재생")}</h2></div>{/if}
 
 				{#if selectableItems.length > maxItems}
 					<button
@@ -199,6 +211,28 @@
 
 				{#if selectedItem}
 					<article class="evidence-panel" aria-live="polite">
+						{#if variant === 'figma'}
+							<header class="scene-header"><h3>{selectedItem.title}</h3><time>{formatSeconds(selectedItem.time_sec)}</time></header>
+							<p class="scene-insight"><img src={reportDetailInterpretation} alt="" /><span>{selectedItem.description}</span></p>
+							<div class="scene-audience-metrics" data-api-gap="report-timeline-audience-deltas">
+								<div><img src={Exclude} alt="" /><span>{copy($locale, '시선 정면 비율')}</span><strong>{copy($locale, '미측정')}</strong></div>
+								<div><img src={sms} alt="" /><span>{copy($locale, '질문 생성 의도')}</span><strong>{copy($locale, '미측정')}</strong></div>
+							</div>
+							{#if selectedEvidence}<div class="scene-transcript"><strong>{copy($locale, '세션 중 발화')}</strong><p><span>“{selectedEvidence.transcript_excerpt}”</span></p></div>{/if}
+							<details class="scene-impact-details" data-api-gap={Object.values(selectedItem.metric_impacts ?? {}).some(Number.isFinite) ? undefined : 'report-timeline-metric-impacts'}>
+								<summary>{copy($locale, '선택 구간의 평가 근거')}{#if !Object.values(selectedItem.metric_impacts ?? {}).some(Number.isFinite)} · {copy($locale, '미측정')}{/if}</summary>
+								<div class="impact-grid">
+									<span>{copy($locale, '몰입도')} <b>{impact(selectedItem.metric_impacts?.engagement)}</b></span>
+									<span>{copy($locale, '명확도')} <b>{impact(selectedItem.metric_impacts?.clarity)}</b></span>
+									<span>{copy($locale, '신뢰도')} <b>{impact(selectedItem.metric_impacts?.credibility)}</b></span>
+								</div>
+								{#if selectedReactions.length > 0}
+									<p class="reaction-link"><img src={reportAudience} alt="" /><span>이 평가로 청중 {selectedReactions.flatMap((item) => item.audiences ?? []).length}명의 반응과 Unity 명령 {selectedReactions.flatMap((item) => item.commands ?? []).length}개가 기록되었습니다.</span></p>
+								{/if}
+							</details>
+							{#if !hasMediaPane}<button type="button" class="scene-nav previous" aria-label={$locale === 'en' ? 'Previous scene' : '이전 구간'} disabled={selectedIndex === 0} onclick={() => selectAdjacent(-1)}><img src={figmaArrowForward} alt="" /></button>{/if}
+							<button type="button" class="scene-nav next" aria-label={$locale === 'en' ? 'Next scene' : '다음 구간'} disabled={selectedIndex === selectableItems.length - 1} onclick={() => selectAdjacent(1)}><img src={figmaArrowForward} alt="" /></button>
+						{:else}
 						<header>
 							<div><img src={reportPlay} alt="" /><strong>{tr($siteLocale, "선택 구간의 평가 근거")}</strong></div>
 							<time
@@ -227,11 +261,13 @@
 								>
 							</p>
 						{/if}
+						{/if}
 					</article>
 				{/if}
 			</section>
 			{#if hasMediaPane}
 				<section class="video-pane" aria-label={tr($siteLocale, "선택 구간 영상")}>
+					{#if variant === 'figma' && selectedItem}<button type="button" class="scene-nav previous" aria-label={$locale === 'en' ? 'Previous scene' : '이전 구간'} disabled={selectedIndex === 0} onclick={() => selectAdjacent(-1)}><img src={figmaArrowForward} alt="" /></button>{/if}
 					<input
 						{@attach (node) => {
 							fileInput = node;
@@ -278,7 +314,7 @@
 							</button>
 						</div>
 					{:else}
-						<div class="video-empty">
+						<div class="video-empty" data-api-gap="report-timeline-video">
 							<strong>{tr($siteLocale, "동영상이 없습니다")}</strong>
 							<p>{tr($siteLocale, "이 세션에 연결된 영상을 업로드하면 문제 구간과 함께 재생할 수 있어요.")}</p>
 							<button
@@ -351,6 +387,7 @@
 	.timeline-card.figma {
 		gap: 24px;
 	}
+	:global(.timeline-figma-report-card.report-card) { box-shadow: none; overflow: visible; background: transparent; }
 
 	.timeline-card.figma .timeline-heading p,
 	.timeline-card.figma .count-chip {
@@ -358,12 +395,21 @@
 	}
 
 	.timeline-card.figma .timeline-heading h2 {
-		font-size: 28px;
+		font: 600 clamp(27px, 3cqi, 40px)/1.35 Pretendard, sans-serif;
 	}
+	.timeline-card.figma .timeline-heading { grid-column: 1 / -1; grid-row: 2; margin-top: 74px; }
 
 	.timeline-card.figma .timeline-layout {
-		grid-template-columns: minmax(360px, 1.08fr) minmax(340px, 0.92fr);
-		gap: 28px;
+		display: grid;
+		grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+		gap: 18px 32px;
+	}
+	@container (min-width: 1450px) {
+		.timeline-card.figma .timeline-layout {
+			padding-right: var(--scene-right-padding, 32px);
+			grid-template-columns: minmax(0, 762fr) minmax(0, 711fr);
+			column-gap: 33px;
+		}
 	}
 
 	.timeline-card.figma .feedback-pane {
@@ -375,33 +421,95 @@
 		grid-row: 1;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 16px;
+		gap: 32px;
+		margin: 0 clamp(0px, 2.35cqi, 36px) 0 clamp(0px, 4.65cqi, 71px);
+	}
+	@container (min-width: 1450px) {
+		.timeline-card.figma .timeline-list { margin-right: 19px; }
 	}
 
 	.timeline-card.figma .timeline-item {
-		min-height: 148px;
-		align-items: flex-start;
-		padding: 20px;
-		border: 1px solid #dfe2ea;
-		border-radius: 12px;
-		box-shadow: 0 3px 12px rgba(5, 6, 50, 0.08);
+		min-height: 167.15px;
+		display: grid;
+		grid-template-columns: 22px minmax(0, 1fr);
+		align-content: start;
+		align-items: start;
+		padding: 20px 19px 16px;
+		border: 1px solid #d4d6e2;
+		border-radius: 16px;
+		box-shadow: 0 0 16px rgba(0, 0, 0, 0.15);
+		gap: 6px 8px;
 	}
+	.timeline-card.figma .timeline-icon { width: 22px; height: 22px; margin-top: 1px; border-radius: 0; clip-path: polygon(50% 0%, 64% 28%, 100% 38%, 77% 63%, 80% 100%, 50% 83%, 20% 100%, 23% 63%, 0 38%, 36% 28%); }
+	.timeline-card.figma .timeline-icon.warning { background: #ff4343; }
+	.timeline-card.figma .timeline-meta { font: 500 20px/1.2 Pretendard, sans-serif; letter-spacing: -.2px; }
+	.timeline-card.figma .timeline-text { display: contents; }
+	.timeline-card.figma .timeline-text strong, .timeline-card.figma .description { grid-column: 1 / -1; }
+	.timeline-card.figma .timeline-text strong { font: 700 24px/1.2 Pretendard, sans-serif; letter-spacing: -.24px; margin-top: 6px; }
+	.timeline-card.figma .description { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -.2px; word-break: keep-all; max-width: 221px; }
 
 	.timeline-card.figma .timeline-item.selected {
 		border: 2px solid var(--primary);
-		background: #f7f8ff;
+		padding: 19px 18px 14px;
+		background: #cfd1db;
+		box-shadow: inset 0 0 18px 6px #f2f4ff, 0 0 16px rgba(0, 0, 0, 0.15);
 	}
+	.timeline-card.figma .timeline-item.selected .timeline-text strong { margin-top: 3px; }
+	.timeline-card.figma .timeline-item.selected .description { max-width: 242px; margin-top: 3px; }
+	.timeline-card.figma .timeline-item.selected::before { content: ''; position: absolute; left: calc(50% - 9px); top: -17px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #0033ff; }
 
 	.timeline-card.figma .video-pane {
 		grid-column: 1;
-		grid-row: 2;
+		grid-row: 3;
+		position: relative;
 	}
+	.timeline-card.figma .video-empty {
+		background: #f4f5f7;
+		color: var(--text-primary);
+		font-size: 18px;
+	}
+	.timeline-card.figma .video-empty p { color: #616678; }
 
 	.timeline-card.figma .evidence-panel {
 		grid-column: 2;
-		grid-row: 2;
+		grid-row: 3;
 		align-self: stretch;
 		margin: 0;
+		background: #fff;
+		padding: 28px 32px;
+		border: 0;
+		box-shadow: 0 2px 10px rgb(5 6 50 / 10%);
+		border-radius: 16px;
+		position: relative;
+		align-content: start;
+		gap: 12px;
+	}
+	.scene-header { justify-content: flex-start !important; flex-wrap: wrap; gap: 8px 14px !important; }
+	.scene-header h3 { color: #030812; font: 700 28px/1.2 Pretendard, sans-serif; letter-spacing: -.28px; }
+	.timeline-card.figma .scene-header time { border-radius: 28px; padding: 4px 12px; background: rgb(212 214 226 / 15%); color: #81838f; font: 500 20px/1.2 Pretendard, sans-serif; letter-spacing: -.2px; }
+	.scene-insight { min-height: 88px; background: rgb(0 63 250 / 5%); color: #0033ff; padding: 14px 16px; border-radius: 8px; display: flex; align-items: center; gap: 16px; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.scene-insight span { max-width: 370px; }
+	.timeline-card.figma .scene-insight img { width: 36px; height: 36px; flex-shrink: 0; }
+	.scene-audience-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+	.scene-audience-metrics > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; min-height: 88px; gap: 8px; padding: 12px clamp(12px, 1.5cqi, 23px); background: #fff; border: 1px solid #caced9; border-radius: 8px; color: #030812; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.timeline-card.figma .scene-audience-metrics img { width: 28px; height: 28px; padding: 5px; background: #e6eaff; border-radius: 50%; }
+	.scene-audience-metrics strong { color: #616678; font: 500 20px/1.35 Pretendard, sans-serif; white-space: nowrap; }
+	.scene-transcript { color: #81838f; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.scene-transcript p { min-height: 88px; background: rgb(129 131 143 / 15%); border-radius: 8px; margin-top: 11px; padding: 16px; }
+	.scene-transcript p span { display: block; max-width: 575px; letter-spacing: -.2px; }
+	.scene-impact-details { color: #616678; font: 500 14px/1.35 Pretendard, sans-serif; }
+	.scene-impact-details summary { cursor: pointer; }
+	.scene-nav { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #f2f4ff; justify-self: end; color: #0033ff; }
+	.scene-nav img { width: 25px; height: 25px; }
+	.scene-nav.previous { left: -58px; }
+	.scene-nav.previous img { transform: rotate(180deg); }
+	.scene-nav.next { right: -65px; }
+	.scene-nav:disabled { opacity: .45; }
+	@container (min-width: 1450px) {
+		.timeline-card.figma .evidence-panel { margin-top: 2px; }
+		.timeline-card.figma .evidence-panel:has(.scene-impact-details:not([open])) .scene-header { padding-right: 176px; }
+		.scene-impact-details:not([open]) { position: absolute; right: 32px; top: 32px; }
+		.scene-nav { position: absolute; z-index: 1; top: calc(50% - 24px); }
 	}
 
 	.timeline-card.figma .all-button,
@@ -415,7 +523,7 @@
 
 	.timeline-card.figma .timeline-layout.timeline-only .evidence-panel {
 		grid-column: 1;
-		grid-row: 2;
+		grid-row: 3;
 	}
 
 	.timeline-heading {
@@ -801,11 +909,25 @@
 	.toggle-icon.expanded img {
 		transform: rotate(180deg);
 	}
+	@media (prefers-reduced-motion: reduce) { .toggle-icon img { transition: none; } }
 
 	@container (max-width: 860px) {
 		.timeline-layout {
 			grid-template-columns: 1fr;
 		}
+		.timeline-card.figma .timeline-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.timeline-card.figma .timeline-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.timeline-card.figma .timeline-heading { margin-top: 24px; }
+		.timeline-card.figma .evidence-panel {
+			grid-column: 1;
+			grid-row: 4;
+		}
+		.scene-audience-metrics { grid-template-columns: 1fr; }
+		.scene-nav { position: static; justify-self: end; }
 	}
 
 	@container (max-width: 480px) {
@@ -818,5 +940,30 @@
 		.video-empty {
 			padding: 20px;
 		}
+		.timeline-card.figma .timeline-list {
+			grid-template-columns: minmax(0, 1fr);
+			margin-inline: 0;
+			gap: 22px;
+		}
+		.timeline-card.figma .timeline-item, .timeline-card.figma .timeline-item.selected {
+			min-height: 0;
+			padding: 14px 16px;
+		}
+		.timeline-card.figma .description, .timeline-card.figma .timeline-item.selected .description {
+			max-width: none;
+			display: block;
+			overflow: visible;
+			-webkit-line-clamp: unset;
+			line-clamp: unset;
+			overflow-wrap: anywhere;
+		}
+		.timeline-card.figma .video-empty { min-width: 0; min-height: 210px; aspect-ratio: auto; }
+		.timeline-card.figma .evidence-panel { padding: 16px; }
+		.scene-insight { padding: 12px; gap: 10px; font-size: 16px; }
+		.timeline-card.figma .scene-insight img { width: 28px; height: 28px; }
+		.scene-insight span { min-width: 0; overflow-wrap: anywhere; }
+		.scene-audience-metrics > div { grid-template-columns: 28px minmax(0, 1fr); font-size: 16px; }
+		.scene-audience-metrics strong { grid-column: 2; font-size: 16px; }
+		.scene-transcript { font-size: 16px; overflow-wrap: anywhere; }
 	}
 </style>

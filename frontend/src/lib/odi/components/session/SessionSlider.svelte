@@ -8,6 +8,8 @@
 
 	let {
 		label,
+		ariaLabel,
+		describedBy,
 		mode = "node",
 
 		min,
@@ -19,10 +21,13 @@
 		value = $bindable(min),
 
 		showValue = false,
+		valueDigits = 1,
 		valueSuffix = "",
 		showCurrentTick = false
 	}: {
 		label?: string;
+		ariaLabel?: string;
+		describedBy?: string;
 
 		mode?: SliderMode;
 
@@ -35,6 +40,7 @@
 		value?: number;
 
 		showValue?: boolean;
+		valueDigits?: number;
 		valueSuffix?: string;
 
 		showCurrentTick?: boolean;
@@ -66,32 +72,20 @@
 	}
 </script>
 
-<div class="slider">
+<div class="slider" class:with-value={showValue} class:initial={showValue && value === 0}>
 
-	{#if label || showValue}
+	{#if label}
 
 		<div class="header">
 
-			{#if label}
-				<p class="text-title-small">
-					{label}
-				</p>
-			{:else}
-				<span aria-hidden="true"></span>
-			{/if}
-
-			{#if showValue}
-
-				<p class="text-title-small current-value" aria-live="polite">
-					{value}{valueSuffix}
-				</p>
-
-			{/if}
+			<p class="text-title-small">{label}</p>
 
 		</div>
 
 	{/if}
 
+	<div class="slider-body">
+	<div class="slider-scale">
 	<div
 		class="track-area"
 		class:unset
@@ -131,7 +125,9 @@
 
 		<input
 			type="range"
-			aria-label={label}
+			aria-label={ariaLabel ?? label}
+			aria-describedby={describedBy}
+			aria-valuetext={valueSuffix ? `${value}${valueSuffix}` : undefined}
 			min={min}
 			max={max}
 			step={step}
@@ -157,6 +153,11 @@
 		{/each}
 
 	</div>
+	</div>
+	{#if showValue}
+		<p class="current-value" aria-live="polite"><output>{String(value).padStart(valueDigits, '0')}</output>{valueSuffix}</p>
+	{/if}
+	</div>
 
 </div>
 
@@ -168,6 +169,7 @@
 		flex-direction: column;
 
 		gap: var(--space-4);
+		container-type: inline-size;
 	}
 
 	.header {
@@ -176,8 +178,81 @@
 		align-items: center;
 	}
 
+	.header p {
+		color: #030812;
+		font-family: var(--font-family);
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
 	.current-value {
-		color: var(--primary);
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		color: #616678;
+		font-family: '42dot Sans', var(--font-family);
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.35;
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+	}
+
+	.current-value output {
+		display: grid;
+		width: 55px;
+		height: 50px;
+		place-items: center;
+		border: 1px solid #caced9;
+		border-radius: 8px;
+		font-size: 18px;
+		font-family: var(--font-family);
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.slider-body {
+		display: flex;
+		gap: 20px;
+		align-items: start;
+	}
+
+	.slider-scale {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.with-value {
+		gap: 5px;
+	}
+
+	.with-value .slider-scale {
+		padding-inline: var(--slider-inline-start, 12px) var(--slider-inline-end, 12px);
+	}
+
+	.with-value .slider-body {
+		padding-inline-end: var(--slider-outset, 0px);
+	}
+
+	.with-value .track-area {
+		margin-top: 7px;
+	}
+
+	.with-value .thumb {
+		width: 25px;
+		height: 25px;
+	}
+
+	.with-value .track-area.unset .thumb {
+		display: block;
+		background: #caced9;
+	}
+
+	.initial .thumb {
+		background: #caced9;
 	}
 
 	.track-area {
@@ -186,6 +261,12 @@
 		height: 32px;
 
 		--progress: 0%;
+	}
+
+	.track-area:has(input:focus-visible) {
+		outline: 2px solid var(--primary);
+		outline-offset: 4px;
+		border-radius: 8px;
 	}
 
 	.track {
@@ -197,7 +278,7 @@
 
 		height: 2px;
 
-		background: var(--cool-grey-light-active);
+		background: #d4d6e2;
 	}
 
 	.progress {
@@ -256,17 +337,17 @@
 	}
 
 	.major {
-		width: 10px;
-		height: 10px;
+		width: 9px;
+		height: 9px;
 
-		background: var(--cool-grey-light-active);
+		background: #caced9;
 	}
 
 	.minor {
-		width: 6px;
-		height: 6px;
+		width: 5px;
+		height: 5px;
 
-		background: var(--cool-grey-light-active);
+		background: #caced9;
 	}
 
 	.major.passed,
@@ -281,9 +362,9 @@
 	input {
 		position: absolute;
 
-		inset: 0;
+		inset: 0 -15px;
 
-		width: 100%;
+		width: calc(100% + 30px);
 		height: 32px;
 
 		margin: 0;
@@ -333,6 +414,7 @@
 		position: relative;
 
 		height: 24px;
+		margin-top: var(--slider-label-gap, 0px);
 	}
 
 	.slider-label {
@@ -340,7 +422,12 @@
 
 		transform: translateX(-50%);
 
-		color: var(--text-secondary);
+		color: #616678;
+		font-family: '42dot Sans', var(--font-family);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.35;
+		letter-spacing: -0.01em;
 
 		white-space: nowrap;
 
@@ -352,10 +439,30 @@
 	}
 
 	.slider-label.first {
-		transform: none;
+		transform: translateX(var(--slider-first-label-shift, 0%));
 	}
 
 	.slider-label.last {
-		transform: translateX(-100%);
+		transform: translateX(var(--slider-last-label-shift, -100%));
+	}
+
+	@container (max-width: 360px) {
+		.slider-body {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 8px;
+		}
+
+		.with-value .slider-body {
+			padding-inline-end: 0;
+		}
+
+		.current-value {
+			justify-self: end;
+		}
+
+		.slider-label {
+			font-size: 13px;
+		}
 	}
 </style>

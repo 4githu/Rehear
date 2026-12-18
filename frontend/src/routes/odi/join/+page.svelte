@@ -15,6 +15,7 @@
 	import AuthField from '$lib/odi/components/login/AuthField.svelte';
 	import AgreementBox from '$lib/odi/components/login/AgreementBox.svelte';
 	import AuthStepper from '$lib/odi/components/login/AuthStepper.svelte';
+	import Arrow from '$lib/odi/icons/auth/next-step.svg';
 	import OdiJoinGoalStep, {
 		type FocusArea,
 		type PracticeFrequency,
@@ -24,7 +25,7 @@
 
 	import { account_circle as AccountCircle, authMail as Mail, authPerson as Person } from '$lib/odi/icons';
 
-	const steps = ['계정 확인', '훈련 목표 설정', '계정 설정 완료'];
+	const steps = ['기본 정보 입력', '훈련 목표 설정', '계정 생성 완료'];
 
 	let currentStep = $state(0);
 	let loading = $state(false);
@@ -40,9 +41,9 @@
 	let privacyAgreed = $state(false);
 	let marketingAgreed = $state(false);
 
-	let trainingType = $state('both' as TrainingType);
-	let focusArea = $state('delivery' as FocusArea);
-	let practiceFrequency = $state(3 as PracticeFrequency);
+	let trainingType = $state<TrainingType | null>(null);
+	let focusArea = $state<FocusArea | null>(null);
+	let practiceFrequency = $state<PracticeFrequency | null>(null);
 
 	const nicknameOk = $derived(nickname.trim().length >= 2);
 	const canNextFromAccount = $derived(nicknameOk && serviceAgreed && privacyAgreed && !loading);
@@ -69,7 +70,7 @@
 		mainName = payload.data?.name ?? '';
 		mainEmail = payload.data?.email ?? '';
 
-		nickname = mainName || '리히어';
+		nickname ||= mainName || '리히어';
 
 		if (!authId) {
 			errorMessage = 'mainauth 계정 정보를 확인할 수 없습니다.';
@@ -106,7 +107,7 @@
 	}
 
 	async function completeJoin() {
-		if (!canFinishGoal || !authId) return;
+		if (!authId || loading || !trainingType || !focusArea || !practiceFrequency) return;
 
 		loading = true;
 		errorMessage = '';
@@ -138,8 +139,10 @@
 		goto('/');
 	}
 
-	function openTerm(type: 'all' | 'service' | 'privacy' | 'marketing') {
-		console.log('open odi term', type);
+	let termsUnavailable = $state(false);
+
+	function openTerm() {
+		termsUnavailable = true;
 	}
 
 	function trainingTypeLabel(value: TrainingType) {
@@ -275,7 +278,7 @@
 		<AuthStepper {steps} {currentStep} />
 
 		{#if errorMessage}
-			<p class="error-message text-caption-main">{errorMessage}</p>
+			<p class="error-message text-caption-main" role="alert">{errorMessage}</p>
 		{/if}
 
 		<section class="join-content">
@@ -324,27 +327,32 @@
 						bind:marketingAgreed
 						onOpenTerm={openTerm}
 					/>
+					{#if termsUnavailable}
+						<p class="terms-status" role="status" data-api-gap="join-policy-text">
+							{$locale === 'en' ? 'The full policy text is currently unavailable.' : '약관 전문은 현재 제공되지 않아요.'}
+						</p>
+					{/if}
 				</div>
 			{:else}
 				<OdiJoinGoalStep bind:trainingType bind:focusArea bind:practiceFrequency />
 			{/if}
 		</section>
 
-		<footer class="page-actions">
-			<Button variant="secondary" width="360px" onclick={goPrevious}>{copy($locale, "이전 단계")}</Button>
+		<footer class="page-actions" class:goal-actions={currentStep === 1} class:goal-ready={currentStep === 1 && canFinishGoal}>
+			<Button variant="secondary" block onclick={goPrevious}>{copy($locale, "이전 단계")}</Button>
 
 			{#if currentStep === 0}
 				<Button
 					variant="primary"
-					width="360px"
+					block
 					disabled={!canNextFromAccount}
 					onclick={goNextFromAccount}
 				>
 					{copy($locale, "다음 단계")}
 				</Button>
 			{:else}
-				<Button variant="primary" width="360px" disabled={!canFinishGoal} onclick={completeJoin}>
-					{tr($siteLocale, "계정 설정 완료")}
+				<Button variant="primary" block trailingIcon={Arrow} disabled={!canFinishGoal} onclick={completeJoin}>
+					{copy($locale, "다음 단계")}
 				</Button>
 			{/if}
 		</footer>
@@ -353,33 +361,46 @@
 
 <style>
 	.join-page {
-		min-height: calc(100vh - 72px);
+		min-height: 100vh;
+		padding: 36px clamp(16px, 3vw, 48px) 40px;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-6);
 		background: var(--surface);
 	}
 
 	.page-header {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-6);
+		margin: 0 3px 16px;
 	}
 
 	.title-group {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: 8px;
+	}
+
+	.title-group h1 {
+		font-family: 'Noto Sans KR', var(--font-family);
+		color: #030812;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		translate: 0 1px;
 	}
 
 	.subtitle {
-		color: var(--text-secondary);
+		font-family: 'Noto Sans KR', var(--font-family);
+		color: #616678;
+		font-weight: 500;
+		line-height: 1.45;
+		letter-spacing: -0.01em;
+		translate: 0 1px;
 	}
 
 	.join-content {
 		width: 100%;
 		max-width: 1225px;
-		margin: 0 auto;
+		margin: 43px auto 0;
 	}
 
 	.account-step {
@@ -438,7 +459,7 @@
 		color: var(--text-secondary);
 		font-size: 16px;
 		font-weight: var(--font-medium);
-		word-break: break-all;
+		overflow-wrap: anywhere;
 	}
 
 	.nickname-grid {
@@ -459,11 +480,33 @@
 
 	.page-actions {
 		width: 100%;
-		max-width: 1225px;
-		margin: auto auto 0;
-		display: flex;
-		justify-content: flex-end;
+		max-width: 1223px;
+		margin: 46px auto 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-4);
+	}
+	.goal-actions :global(.secondary),
+	.goal-actions :global(.primary:disabled) {
+		background: #caced9;
+		border-color: transparent;
+		color: #fff;
+	}
+	.goal-actions :global(.secondary:hover) { background: #9ca4b8; }
+	.goal-ready :global(.secondary:not(:hover)) { background: #d4d6e2; }
+	.goal-actions :global(.text-button) { font-weight: 400; line-height: 1.2; letter-spacing: -0.01em; }
+	.goal-actions :global(.button .icon) { filter: brightness(0) invert(1); }
+	.terms-status {
+		padding: var(--space-4);
+		color: var(--text-secondary);
+		background: var(--blue-light);
+		border-radius: var(--radius-sm);
+	}
+
+	@media (min-width: 1550px) {
+		.title-group h1 { min-height: 55px; }
+		.join-content { translate: -1.5px 0; }
+		.page-actions { translate: -2.5px 0; }
 	}
 
 	@media (max-width: 1200px) {
@@ -477,7 +520,10 @@
 		}
 
 		.page-actions {
-			flex-direction: column;
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.page-actions :global(.button) {
+			width: 100%;
 		}
 	}
 </style>

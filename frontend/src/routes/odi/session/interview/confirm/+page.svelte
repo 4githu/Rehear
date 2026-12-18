@@ -7,6 +7,12 @@
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
 	import SessionConfirmCard from '$lib/odi/components/session/SessionConfirmCard.svelte';
+	import interviewPreview from '$lib/odi/assets/session-interview-preview.webp';
+	import { goggle } from '$lib/odi/icons';
+	import sessiontime from '$lib/odi/icons/figma-ui/session-summary-voice.svg';
+	import audiencenum from '$lib/odi/icons/figma-ui/session-summary-audience.svg';
+	import audiencepersona from '$lib/odi/icons/figma-ui/session-summary-persona.svg';
+	import interviewFormat from '$lib/odi/icons/figma-ui/session-summary-interview.svg';
 
 	import { template, session } from '$lib/odi/stores';
 	const draft = $derived($template?.type === 'interview' ? $template : null);
@@ -16,13 +22,15 @@
 		position: draft?.environment.position ?? ''
 	});
 	const sessionSummary = $derived([
-		{ label: '면접 시간', value: `${draft?.environment.duration_minutes ?? 0}분` },
+		{ label: '면접 시간', icon: sessiontime, value: `${draft?.environment.duration_minutes ?? 0}분` },
 		{
 			label: '면접 형식',
+			icon: interviewFormat,
 			value: `${draft?.environment.interview_context ?? ''}, ${draft?.environment.interviewer_count ?? 0}명`
 		},
 		{
 			label: '면접관 페르소나',
+			icon: audiencenum,
 			value:
 				(
 					{ hr: '인사담당자', practical: '실무자', executive: '임원', mixed: '혼합' } as Record<
@@ -35,6 +43,7 @@
 		},
 		{
 			label: '면접 스타일',
+			icon: audiencepersona,
 			value:
 				(
 					{ friendly: '친근한', neutral: '일반적', critical: '비판적', pressure: '압박' } as Record<
@@ -63,7 +72,7 @@
 	}
 </script>
 
-<section class="session-page">
+<main class="session-page setup-page interview-confirm">
 	<header class="page-header">
 		<p class="text-caption-main eyebrow">Session Setup</p>
 
@@ -78,7 +87,7 @@
 
 	<SurfaceCard padding="11px" minHeight="111px">
 		<div class="application-card">
-			<p class="text-body-medium label">{tr($siteLocale, "지원 정보")}</p>
+			<p class="text-body-medium label">{tr($siteLocale, "면접 정보")}</p>
 
 			<div class="application-values">
 				<p>{applicationInfo.company}</p>
@@ -90,21 +99,21 @@
 		</div>
 	</SurfaceCard>
 
-	<SessionConfirmCard items={sessionSummary} />
+	<SessionConfirmCard previewImage={interviewPreview} previewAlt={copy($locale, "면접 세션 미리보기")} items={sessionSummary} />
 
 	<div class="start-area">
-		<a class="edit-environment" href="/session/interview">{copy($locale, "환경 수정하기")}</a>
-		<Button width="462px" onclick={startSession} disabled={busy || !draft}
-			>{busy ? tr($siteLocale, "세션 준비 중…") : tr($siteLocale, "이 환경으로 세션 시작")}</Button
+		<Button width="464px" size="lg" leadingIcon={goggle} iconSize={36} onclick={startSession} disabled={busy || !draft}
+			>{busy ? tr($siteLocale, "세션 준비 중…") : tr($siteLocale, "시작하기")}</Button
 		>
 		{#if error}<p role="alert">{error}</p>{/if}
 
 		<p class="text-body-medium start-helper">
-			{tr($siteLocale, "클릭하면 가상 면접 환경으로 이동하여 세션을 시작합니다.")}
+			{tr($siteLocale, "클릭하면 가상 환경과 연동되는 PIN 번호가 생성됩니다.")}
 		</p>
 	</div>
+	<a class="edit-environment" href="/session/interview">{copy($locale, "환경 수정하기")}</a>
 	<TemplateSaveBar />
-</section>
+</main>
 
 <style>
 	.edit-environment {
@@ -114,6 +123,12 @@
 		color: var(--primary);
 		text-decoration: none;
 		text-align: center;
+		align-self: center;
+		margin-top: 52px;
+	}
+
+	.interview-confirm :global(.surface-card:has(.confirm-card)) {
+		margin-top: 22px;
 	}
 	.session-page {
 		width: 100%;
@@ -192,17 +207,28 @@
 
 		gap: var(--space-4);
 
-		margin-top: var(--space-5);
+		margin-top: 49px;
 	}
 
 	.start-area :global(.button) {
 		max-width: 100%;
 	}
 
+	.start-area :global(.text-button-start) {
+		font-family: '42dot Sans', var(--font-family);
+		font-size: 22px;
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+	}
+
 	.start-helper {
-		color: var(--text-secondary);
+		color: #81838f;
 		text-align: center;
-		line-height: 1.45;
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	@media (max-width: 640px) {

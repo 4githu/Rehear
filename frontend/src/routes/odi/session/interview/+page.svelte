@@ -2,11 +2,13 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
 	import TemplateSaveBar from '$lib/odi/components/session/TemplateSaveBar.svelte';
+	import { whiteright } from '$lib/odi/icons';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import { template, type InterviewTemplate } from '$lib/odi/stores';
+	import { interviewChoices, isInterviewChoice, isInterviewDuration, normalizeInterviewChoice } from '$lib/odi/domain/interviewSettings';
 	import ProgressStepper from '$lib/odi/components/session/ProgressStepper.svelte';
 	const steps = $derived([
 		{ label: tr($siteLocale, "면접 기본 정보") },
@@ -45,15 +47,15 @@
 	onMount(() => {
 		const draft = ensureInterviewDraft();
 
-		basicInfo.company = draft.environment.company_name;
-		basicInfo.department = draft.environment.department;
-		basicInfo.position = draft.environment.position;
-		basicInfo.jobDetail = draft.environment.job_detail;
-		basicInfo.language = draft.environment.language;
-		basicInfo.interviewTime = draft.environment.duration_minutes;
-		basicInfo.interviewSituation = draft.environment.interview_context;
-		basicInfo.interviewerCount = String(draft.environment.interviewer_count);
-		basicInfo.answerOrder = draft.environment.answer_order;
+		basicInfo.company = draft.environment.company_name ?? '';
+		basicInfo.department = draft.environment.department ?? '';
+		basicInfo.position = draft.environment.position ?? '';
+		basicInfo.jobDetail = draft.environment.job_detail ?? '';
+		basicInfo.language = normalizeInterviewChoice(draft.environment.language, interviewChoices.language);
+		basicInfo.interviewTime = draft.environment.duration_minutes ?? 0;
+		basicInfo.interviewSituation = normalizeInterviewChoice(draft.environment.interview_context, interviewChoices.situation);
+		basicInfo.interviewerCount = normalizeInterviewChoice(String(draft.environment.interviewer_count ?? 0), interviewChoices.count);
+		basicInfo.answerOrder = normalizeInterviewChoice(draft.environment.answer_order, interviewChoices.answerOrder);
 
 		ready = true;
 	});
@@ -78,6 +80,8 @@
 	}
 
 	function goNext() {
+		if (!canNext) return;
+		syncDraft();
 		goto('/session/interview/upload');
 	}
 
@@ -85,15 +89,15 @@
 		basicInfo.company.trim().length > 0 &&
 			basicInfo.department.trim().length > 0 &&
 			basicInfo.position.trim().length > 0 &&
-			basicInfo.interviewTime > 0 &&
-			basicInfo.interviewSituation.length > 0 &&
-			basicInfo.language.length > 0 &&
-			Number(basicInfo.interviewerCount) > 0 &&
-			basicInfo.answerOrder.length > 0
+			isInterviewDuration(basicInfo.interviewTime) &&
+			isInterviewChoice(basicInfo.interviewSituation, interviewChoices.situation) &&
+			isInterviewChoice(basicInfo.language, interviewChoices.language) &&
+			isInterviewChoice(basicInfo.interviewerCount, interviewChoices.count) &&
+			isInterviewChoice(basicInfo.answerOrder, interviewChoices.answerOrder)
 	);
 </script>
 
-<section class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="text-caption-main eyebrow">Session Setup</p>
 
@@ -113,63 +117,63 @@
 			() => basicInfo.company,
 			(value) => {
 				basicInfo.company = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ company_name: value });
 			}
 		}
 		bind:department={
 			() => basicInfo.department,
 			(value) => {
 				basicInfo.department = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ department: value });
 			}
 		}
 		bind:position={
 			() => basicInfo.position,
 			(value) => {
 				basicInfo.position = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ position: value });
 			}
 		}
 		bind:jobDetail={
 			() => basicInfo.jobDetail,
 			(value) => {
 				basicInfo.jobDetail = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ job_detail: value });
 			}
 		}
 		bind:interviewTime={
 			() => basicInfo.interviewTime,
 			(value) => {
 				basicInfo.interviewTime = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ duration_minutes: value });
 			}
 		}
 		bind:interviewSituation={
 			() => basicInfo.interviewSituation,
 			(value) => {
 				basicInfo.interviewSituation = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ interview_context: value });
 			}
 		}
 		bind:language={
 			() => basicInfo.language,
 			(value) => {
 				basicInfo.language = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ language: value });
 			}
 		}
 		bind:interviewerCount={
 			() => basicInfo.interviewerCount,
 			(value) => {
 				basicInfo.interviewerCount = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ interviewer_count: Number(value) });
 			}
 		}
 		bind:answerOrder={
 			() => basicInfo.answerOrder,
 			(value) => {
 				basicInfo.answerOrder = value;
-				syncDraft();
+				if (ready) template.patchEnvironment({ answer_order: value });
 			}
 		}
 	/>
@@ -177,10 +181,10 @@
 	<div class="actions">
 		<Button variant="secondary" width="212px" disabled>{copy($locale, "이전 단계")}</Button>
 
-		<Button width="212px" disabled={!canNext} onclick={goNext}>{copy($locale, "다음 단계")}</Button>
+		<Button width="212px" trailingIcon={whiteright} disabled={!canNext} onclick={goNext}>{copy($locale, "다음 단계")}</Button>
 	</div>
 	<TemplateSaveBar />
-</section>
+</main>
 
 <style>
 	.session-page {

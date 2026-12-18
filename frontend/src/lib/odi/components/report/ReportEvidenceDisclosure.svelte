@@ -6,11 +6,13 @@
 	let {
 		evidenceIds = [],
 		evidenceById,
-		initiallyOpen = false
+		initiallyOpen = false,
+		summaryText = ''
 	}: {
 		evidenceIds?: string[];
 		evidenceById: ReadonlyMap<string, ReportEvidenceReference>;
 		initiallyOpen?: boolean;
+		summaryText?: string;
 	} = $props();
 
 	const ids = $derived([...new Set(evidenceIds)]);
@@ -24,7 +26,9 @@
 
 {#if entries.length > 0}
 	<details open={initiallyOpen}>
-		<summary>{copy($locale, '근거 보기')}</summary>
+		<summary class:summary-text={summaryText} title={summaryText ? copy($locale, '근거 보기') : undefined}>
+			{summaryText || copy($locale, '근거 보기')}
+		</summary>
 		{#each entries as { id, evidence } (id)}
 			<div class="evidence-entry">
 				{#if evidence.kind === 'presentation'}
@@ -74,6 +78,20 @@
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
 	}
+
+	.summary-text {
+		width: 100%;
+		min-height: 0;
+		padding: 0;
+		color: #81838f;
+		font-size: 15px;
+		font-weight: 400;
+		line-height: 1.55;
+		white-space: pre-line;
+		list-style: none;
+	}
+	.summary-text::-webkit-details-marker { display: none; }
+	.summary-text:hover { text-decoration: underline; }
 
 	.evidence-entry {
 		padding: 8px 0;
