@@ -16,7 +16,11 @@ test('interview tips use the bundled purple check icon instead of a relative URL
 
 test('interview upload tips use bundled icons instead of relative page requests', () => {
   const source = readFileSync(new URL('../../src/routes/odi/session/interview/upload/+page.svelte', import.meta.url), 'utf8');
-  assert.match(source, /icon:\s*flag\b/);
-  assert.match(source, /icon:\s*DocumentIcon\b/);
+  assert.ok(existsSync(new URL('../../src/lib/odi/icons/puplegoal.svg', import.meta.url)));
+  assert.ok(existsSync(new URL('../../src/lib/odi/icons/text_snippet.svg', import.meta.url)));
+  assert.match(source, /import\s*\{[^}]*\bMyLocationIcon\b[^}]*\}\s*from\s*['"]\$lib\/odi\/icons['"]/);
+  assert.match(source, /import\s*\{[^}]*\bTextSnippetIcon\b[^}]*\}\s*from\s*['"]\$lib\/odi\/icons['"]/);
+  assert.match(source, /icon:\s*MyLocationIcon\b/);
+  assert.match(source, /icon:\s*TextSnippetIcon\b/);
   assert.doesNotMatch(source, /icon:\s*['"](?:target|document)['"]/);
 });
