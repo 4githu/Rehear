@@ -2,9 +2,10 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy, duration } from "$lib/odi/i18n";
 	import { goto } from '$app/navigation';
+	import { API_BASE } from '$lib/config/api';
 	import { availableTrainingIds, recommendations, trainingNames } from '$lib/odi/domain/sessionSummary';
 	import ReportMetricCard from './ReportMetricCard.svelte';
-	import { feedbackTone, indexReportEvidence, qaScore, qaMetricAverage } from './reportViewModel';
+	import { feedbackTone, indexReportEvidence, qaScore, qaMetricAverage, qaAssessmentStatus, qaAssessmentReason, questionEvidenceIds, localizeMetricText, displayReportWarnings, qaCompletionMessage } from './reportViewModel';
 	import AudienceReactionCard from './AudienceReactionCard.svelte';
 	import DetailAnalysisCard from './DetailAnalysisCard.svelte';
 	import ReportEvidenceDisclosure from './ReportEvidenceDisclosure.svelte';
@@ -44,13 +45,17 @@
 		showTimelineVideo = true,
 		onOpenPrevious,
 		onDownload,
-		onStartTraining
+		onStartTraining,
+		onRetryEvaluation, retryingEvaluation = false, retryEvaluationError = ''
 	}: {
 		session: ReportSession;
 		showTimelineVideo?: boolean;
 		onOpenPrevious?: () => void;
 		onDownload?: () => void;
 		onStartTraining?: () => void;
+		onRetryEvaluation?: () => void;
+		retryingEvaluation?: boolean;
+		retryEvaluationError?: string;
 	} = $props();
 
 	let activeTab = $state<TabId>('summary');
@@ -72,11 +77,11 @@
 	const qaSeconds = $derived(feedback.duration?.qa_seconds);
 	const actualSeconds = $derived(feedback.duration?.actual_seconds);
 	const totalSeconds = $derived(
-		actualSeconds == null || qaSeconds == null ? null : actualSeconds + qaSeconds
+		actualSeconds == null || qaSeconds == null ? null : Math.max(actualSeconds + qaSeconds, ...((feedback.qa_feedback?.questions ?? []).map(q => q.answer_end_sec ?? 0)))
 	);
 	const unmeasured = $derived(copy($locale, '미측정'));
 	const overall = $derived(feedback.score?.overall_score);
-	const percentile = $derived(feedback.score?.percentile);
+	const percentile = $derived(feedback.score?.presenter_percentile ?? (feedback.score?.presenter_percentile_reason ? null : feedback.score?.percentile));
 	const previousDelta = $derived(
 		session.comparison?.previous_session?.score_delta ?? feedback.score?.previous_session_delta
 	);
@@ -85,11 +90,99 @@
 	const warnings = $derived(feedback.generation?.warnings ?? []);
 	const timeline = $derived(feedback.timeline ?? []);
 	const qaFeedback = $derived(feedback.qa_feedback);
+	const qaCompletionNotice = $derived(qaCompletionMessage(feedback, $locale));
 	const qaQuestions: ReportQaQuestion[] = $derived(
 		qaFeedback?.questions ?? feedback.qa_history ?? []
 	);
 	const selectedQuestion = $derived(qaQuestions[selectedQuestionIndex] ?? qaQuestions[0]);
-	const answerStart = $derived(selectedQuestion?.time_sec);
+	const questionIndex = $derived(selectedQuestion?.question_index ?? selectedQuestionIndex);
+	const questionKey = $derived(selectedQuestion?.question_id ? `id:${selectedQuestion.question_id}` : `index:${questionIndex}`);
+	let bookmarkKeys = $state<string[]>([]);
+	let audioQuestionIndices = $state<number[]>([]);
+	let exerciseCatalog = $state<{ id: string; available: boolean }[]>([]);
+	let bookmarkAvailable = $state(false);
+	let bookmarkBusy = $state(false);
+	let practiceBusy = $state(false);
+	let questionActionError = $state('');
+	const bookmarked = $derived(bookmarkKeys.includes(questionKey));
+	const canPracticeExact = $derived(session.state === 'completed' && feedback.version !== 'fixed-demo-v1' && Boolean(selectedQuestion?.question));
+	$effect(() => {
+		if (session.state !== 'completed') return;
+		const controller = new AbortController();
+		void fetch(`${API_BASE}/odi/coaching/practice`, { credentials: 'include', signal: controller.signal })
+			.then(async (response) => { if (response.ok && !controller.signal.aborted) exerciseCatalog = (await response.json()).catalog ?? []; })
+			.catch(() => undefined);
+		return () => controller.abort();
+	});
+	$effect(() => {
+		const id = session.session_id;
+		const hasQuestions = qaQuestions.length > 0;
+		bookmarkKeys = [];
+		audioQuestionIndices = [];
+		bookmarkAvailable = false;
+		if (!hasQuestions || session.state !== 'completed') return;
+		const controller = new AbortController();
+		void fetch(`${API_BASE}/odi/db/sessions/${encodeURIComponent(id)}/qa-bookmarks`, { credentials: 'include', signal: controller.signal })
+			.then(async (response) => {
+				if (!response.ok || controller.signal.aborted) return;
+				bookmarkKeys = (await response.json()).question_keys ?? [];
+				bookmarkAvailable = true;
+			})
+			.catch(() => undefined);
+		void fetch(`${API_BASE}/odi/db/sessions/${encodeURIComponent(id)}/qa-audio`, { credentials: 'include', signal: controller.signal })
+			.then(async (response) => {
+				if (!response.ok || controller.signal.aborted) return;
+				audioQuestionIndices = (await response.json()).question_indices ?? [];
+			}).catch(() => undefined);
+		return () => controller.abort();
+	});
+	async function toggleQuestionBookmark() {
+		if (!bookmarkAvailable || bookmarkBusy) return;
+		const id = session.session_id;
+		const index = questionIndex;
+		bookmarkBusy = true;
+		questionActionError = '';
+		try {
+			const response = await fetch(`${API_BASE}/odi/db/sessions/${encodeURIComponent(id)}/qa-bookmarks/${index}`, {
+				method: bookmarked ? 'DELETE' : 'PUT', credentials: 'include'
+			});
+			if (!response.ok) throw new Error('Unable to save the question');
+			const result = await response.json();
+			if (session.session_id === id) {
+				bookmarkKeys = result.bookmarked ? [...new Set([...bookmarkKeys, result.question_key])] : bookmarkKeys.filter((key) => key !== result.question_key);
+			}
+		} catch {
+			questionActionError = $locale === 'en' ? 'Unable to update the bookmark.' : '질문 즐겨찾기를 저장하지 못했어요.';
+		} finally {
+			bookmarkBusy = false;
+		}
+	}
+	async function practiceThisQuestion() {
+		if (practiceBusy || !canPracticeExact) return;
+		practiceBusy = true;
+		questionActionError = '';
+		try {
+			const response = await fetch(`${API_BASE}/odi/coaching/practice/runs`, {
+				method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ metric_id: 'qa_answer_structure', source_session_id: session.session_id, source_question_index: questionIndex })
+			});
+			if (!response.ok) throw new Error('Unable to start question practice');
+			const run = await response.json();
+			await goto(`/practice?run=${encodeURIComponent(run.run_id)}`);
+		} catch {
+			questionActionError = $locale === 'en' ? 'Unable to start practice.' : '질문 연습을 시작하지 못했어요.';
+		} finally {
+			practiceBusy = false;
+		}
+	}
+	const evaluation = $derived(feedback.evaluation);
+	const selectedAssessment = $derived(qaAssessmentStatus(selectedQuestion));
+	const assessedCount = $derived(evaluation?.evaluated_questions ?? qaQuestions.filter(q => qaAssessmentStatus(q) === 'evaluated').length);
+	const answerStart = $derived(selectedQuestion?.answer_start_sec ?? selectedQuestion?.time_sec);
+	const questionStart = $derived(selectedQuestion?.question_start_sec);
+	const questionEnd = $derived(selectedQuestion?.question_end_sec);
+	const estimatedAnswerTime = $derived(selectedQuestion?.answer_start_sec == null && selectedQuestion?.time_sec != null);
+	const selectedEvidenceIds = $derived(questionEvidenceIds(selectedQuestion));
 	const answerDuration = $derived(selectedQuestion?.answer_duration_sec);
 	const answerEnd = $derived(
 		selectedQuestion?.answer_end_sec ??
@@ -171,15 +264,15 @@
 			});
 		}
 
-		return items;
+		return items.map(item => ({...item, title: metricText(item.title), description: metricText(item.description), action: metricText(item.action)}));
 	});
 
 	const trainings = $derived.by(() => {
 		const declared = (feedback.recommended_trainings ?? []).flatMap((item) => {
 			if (!item.id) return [];
 			const id = item.id.replace(/^training-/, '');
-			const available = availableTrainingIds.includes(id);
-			const type = available ? '웹 음성 훈련' : item.type ?? 'VR 훈련';
+			const available = id === 'gaze' || (exerciseCatalog.find(exercise => exercise.id === id)?.available ?? availableTrainingIds.includes(id));
+			const type = id === 'gaze' ? 'VR 훈련' : available ? '웹 음성 훈련' : item.type ?? 'VR 훈련';
 			return [{
 				id,
 				title: item.title ?? trainingNames[id] ?? id,
@@ -223,6 +316,11 @@
 		document.getElementById(`${reportId}-${tabs[next].id}`)?.focus();
 	}
 
+	function metricText(text: string) { return localizeMetricText(text, label => copy($locale, label)); }
+	function assessmentLabel(question: ReportQaQuestion) {
+		const status = qaAssessmentStatus(question);
+		return copy($locale, status === 'unassessable' ? '평가 불가' : status === 'failed' ? '미평가' : '평가 완료');
+	}
 	function durationLabel(seconds: number | null | undefined) {
 		if (seconds == null) return unmeasured;
 		return $locale === 'ko' ? formatKoreanDuration(seconds) : duration($locale, seconds);
@@ -268,12 +366,29 @@
 			<div><strong>{Number.isFinite(overall) ? overall : '--'}</strong><span>/100</span></div>
 			{#if percentile !== null && percentile !== undefined}
 				<em>{$locale === 'en' ? 'Top ' : '상위 '}{percentile}%</em>
+			{:else if feedback.score?.presenter_percentile_reason === 'insufficient_comparison_data'}
+				<p data-api-gap="report-presenter-percentile">{copy($locale, '비교 표본 부족')}</p>
 			{/if}
 			{#if previousDelta !== null && previousDelta !== undefined}
 				<p>{tr($siteLocale, "지난 세션 대비")} <b>{previousDelta > 0 ? '+' : ''}{previousDelta}{$locale === "en" ? " pts" : "점"}</b></p>
 			{/if}
 		</div>
 	</header>
+
+
+	{#if evaluation && evaluation.status !== 'complete' || retryingEvaluation || retryEvaluationError}
+		<section class="evaluation-notice" aria-live="polite" data-assessment-status={retryingEvaluation ? 'retrying' : evaluation?.status}>
+			<div>
+				<strong>{copy($locale, retryingEvaluation || evaluation?.status === 'retrying' ? 'AI 평가를 다시 진행하고 있습니다.' : evaluation?.status === 'unrecoverable' ? '일부 평가를 복구할 수 없습니다.' : '일부 AI 평가가 완료되지 않았습니다.')}</strong>
+				<p>{$locale === 'en' ? `${assessedCount} of ${qaQuestions.length} questions assessed` : `${qaQuestions.length}개 중 ${assessedCount}개 문항 평가 완료`}{#if evaluation?.unassessable_questions} · {copy($locale, '평가 불가')} {evaluation.unassessable_questions}{/if}</p>
+				{#if evaluation?.narrative_status === 'failed'}<p>{copy($locale, '발표 AI 서술 미완료')}</p>{:else if evaluation?.narrative_status === 'unrecoverable'}<p>{copy($locale, '발표 AI 서술 복구 불가')}</p>{/if}
+				{#if retryEvaluationError}<p class="evaluation-error" role="alert">{retryEvaluationError}</p>{/if}
+			</div>
+			{#if evaluation?.retryable && session.report_retry_pin && onRetryEvaluation}
+				<button type="button" class="evaluation-retry clickable" disabled={retryingEvaluation || evaluation.status === 'retrying'} onclick={onRetryEvaluation}>{copy($locale, retryingEvaluation || evaluation.status === 'retrying' ? '재평가 중' : '누락 평가 다시 시도')}</button>
+			{/if}
+		</section>
+	{/if}
 
 	<div class="report-tabs" role="tablist" aria-label={copy($locale, "결과 리포트 항목")}>
 		{#each tabs as tab, index (tab.id)}
@@ -316,8 +431,8 @@
 			<div class="insight-strip">
 				<strong>{$locale === 'en' ? 'Overall feedback' : '한 줄 총평'}</strong>
 				<span
-					>{feedback.ai_insight?.description ??
-						feedback.ai_insight?.title ?? tr($siteLocale, "발표의 핵심 결과를 분석했어요.")}</span
+					>{metricText(feedback.ai_insight?.description ??
+						feedback.ai_insight?.title ?? tr($siteLocale, "발표의 핵심 결과를 분석했어요."))}</span
 				>
 			</div>
 
@@ -356,7 +471,7 @@
 					<div class="section-title"><h2>{copy($locale, "발표 타임라인")}</h2></div>
 					{@render timelineFilters()}
 				</div>
-				<div class="timeline-summary">{feedback.ai_insight?.description ?? tr($siteLocale, '발표 흐름과 청중 반응이 달라진 지점을 함께 살펴보세요.')}</div>
+				<div class="timeline-summary">{metricText(feedback.ai_insight?.description ?? tr($siteLocale, '발표 흐름과 청중 반응이 달라진 지점을 함께 살펴보세요.'))}</div>
 				<div class="surface-card timeline-chart timeline-detail-chart"><AudienceReactionCard {feedback} variant="timeline" visibleSeries={[...visibleTimelineSeries]} showHeader={false} selectedTime={selectedTimelineTime} /></div>
 				<TimelineFeedbackCard
 					{feedback}
@@ -368,6 +483,12 @@
 				/>
 			</section>
 
+			{#if qaCompletionNotice && qaQuestions.length === 0}
+				<section class="summary-section summary-qa-section">
+					<div class="section-title"><h2>{copy($locale, "Q&A 피드백")}</h2></div>
+					<p class="qa-completion-notice" role="status">{qaCompletionNotice}</p>
+				</section>
+			{/if}
 			{#if qaQuestions.length > 0}
 				<section class="summary-section summary-qa-section">
 					<div class="section-title with-action">
@@ -377,6 +498,7 @@
 							></button
 						>
 					</div>
+					{#if qaCompletionNotice}<p class="qa-completion-notice" role="status">{qaCompletionNotice}</p>{/if}
 					<article class="summary-qa-card">
 						<ReportScoreRing score={qaFeedback?.score} grade={qaFeedback?.score != null ? scoreGrade(qaFeedback.score) : undefined} variant="qa" />
 						<div class="qa-summary-copy">
@@ -387,7 +509,7 @@
 							{#each qaMetrics as metric, index (metric.label)}
 								<div data-api-gap={index === 3 && metric.value == null ? 'report-qa-answer-speed-score' : undefined}>
 									<dt>{metric.label}</dt><dd>{metric.value ?? unmeasured}{#if metric.value != null}<small>/100</small>{/if}</dd>
-								</div>
+								{#if index === 3 && metric.value == null && qaFeedback?.answer_speed_reason}<small class="answer-speed-reason">{qaFeedback.answer_speed_reason === 'insufficient_timing_data' ? ($locale === 'en' ? 'Speech timing unavailable' : '발화 시간 정보 부족') : copy($locale, '평가 기준 준비 중')}</small>{/if}</div>
 							{/each}
 						</dl>
 					</article>
@@ -406,7 +528,7 @@
 				{@render timelineFilters()}
 			</div>
 			<div class="timeline-summary">
-				{feedback.ai_insight?.description ?? tr($siteLocale, "발표 흐름과 청중 반응이 달라진 지점을 함께 살펴보세요.")}
+				{metricText(feedback.ai_insight?.description ?? tr($siteLocale, "발표 흐름과 청중 반응이 달라진 지점을 함께 살펴보세요."))}
 			</div>
 			<div class="surface-card timeline-chart timeline-detail-chart">
 				<AudienceReactionCard
@@ -438,13 +560,16 @@
 				</p>
 			</div>
 
+			{#if qaCompletionNotice && qaQuestions.length > 0}
+				<p class="qa-completion-notice" role="status">{qaCompletionNotice}</p>
+			{/if}
 			{#if qaQuestions.length === 0}
 				<div class="empty-card">
 					<img class="empty-icon" src={reportCoach} alt="" />
-					<strong>{copy($locale, "질문별 Q&A 분석을 준비하고 있어요.")}</strong>
-					<p>
+					<strong>{qaCompletionNotice ?? copy($locale, "질문별 Q&A 분석을 준비하고 있어요.")}</strong>
+					{#if !qaCompletionNotice}<p>
 						{tr($siteLocale, "기존 리포트의 총점과 발표 분석은 정상적으로 볼 수 있습니다. Q&A 데이터가 연결되면 문항별 답변과 개선 예시가 이곳에 표시됩니다.")}
-					</p>
+					</p>{/if}
 				</div>
 			{:else}
 				<div class="qa-workspace">
@@ -453,6 +578,7 @@
 					<ReportScoreRing score={qaFeedback?.score} grade={qaFeedback?.score != null ? scoreGrade(qaFeedback.score) : undefined} variant="qa" />
 					<div class="qa-summary-copy">
 						<h3>{qaFeedback?.summary ?? tr($siteLocale, "질문과 답변 기록을 바탕으로 응답 내용을 확인했어요.")}</h3>
+						<p class="qa-assessment-count">{$locale === 'en' ? `${assessedCount} of ${qaQuestions.length} questions assessed` : `${qaQuestions.length}개 중 ${assessedCount}개 문항 평가 완료`}</p>
 						{@render qaSummaryFacts()}
 					</div>
 					<div class="qa-summary-metrics">
@@ -465,6 +591,7 @@
 						{/each}
 						<div data-api-gap={answerSpeedScore == null ? 'report-qa-answer-speed-score' : undefined}>
 							<span>{$locale === 'en' ? 'Answer speed score' : '답변 속도 평가'}</span><strong>{answerSpeedScore ?? unmeasured}{#if answerSpeedScore != null}<small>/100</small>{/if}</strong>
+							{#if answerSpeedScore == null && qaFeedback?.answer_speed_reason}<small class="answer-speed-reason">{qaFeedback.answer_speed_reason === 'insufficient_timing_data' ? ($locale === 'en' ? 'Speech timing unavailable' : '발화 시간 정보 부족') : copy($locale, '평가 기준 준비 중')}</small>{:else if qaFeedback?.answer_speed_measured_count}<small class="answer-speed-reason">{qaFeedback.answer_speed_measured_count}/{qaQuestions.length} {$locale === 'en' ? 'answers measured' : '문항 측정'}</small>{/if}
 						</div>
 					</div>
 				</div>
@@ -479,7 +606,7 @@
 							onclick={() => (selectedQuestionIndex = index)}
 							><span>Q{index + 1}</span><strong>{question.question}</strong><small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}
 								>{score === null
-									? tr($siteLocale, "평가 대기")
+									? assessmentLabel(question)
 									: scoreGrade(score)}</small
 							></button
 						>
@@ -491,8 +618,8 @@
 							<header>
 								<span>Q{selectedQuestionIndex + 1}</span>
 								<h3>{selectedQuestion?.question}</h3>
-								{#if answerStart != null}<time>{formatSeconds(answerStart)}</time>{/if}
-								<button class="qa-bookmark" type="button" disabled data-api-gap="report-qa-bookmark" aria-label={$locale === 'en' ? 'Bookmark unavailable' : '질문 북마크 미제공'} title={$locale === 'en' ? 'Bookmark unavailable' : '질문 북마크 미제공'}><img src={reportBookmark} alt="" /></button>
+								{#if questionStart != null}<time>{formatSeconds(questionStart)}{#if questionEnd != null}–{formatSeconds(questionEnd)}{/if}</time>{:else}<time>{copy($locale, '질문 시간 미측정')}</time>{/if}
+								<button class="qa-bookmark" type="button" data-testid="report-qa-bookmark" disabled={!bookmarkAvailable || bookmarkBusy} aria-pressed={bookmarked} data-api-gap={!bookmarkAvailable ? 'report-qa-bookmark' : undefined} aria-label={bookmarked ? ($locale === 'en' ? 'Remove question bookmark' : '질문 즐겨찾기 해제') : ($locale === 'en' ? 'Bookmark question' : '질문 즐겨찾기 추가')} onclick={toggleQuestionBookmark}><img src={reportBookmark} alt="" /></button>
 							</header>
 							<div class="question-intent">
 								<strong>{copy($locale, "질문 의도")}</strong>
@@ -504,19 +631,25 @@
 								<strong>{copy($locale, "내 답변")}</strong>
 								<span>
 									{#if answerStart != null && answerEnd != null}
-										{formatSeconds(answerStart)}–{formatSeconds(answerEnd)} ·
+										{#if estimatedAnswerTime}{copy($locale, '추정')} {/if}{formatSeconds(answerStart)}–{formatSeconds(answerEnd)} ·
 									{/if}
 									{durationLabel(answerDuration)}
+									{#if selectedQuestion?.answer_speech_rate_sps != null} · {selectedQuestion.answer_speech_rate_sps} {$locale === 'en' ? 'syllables/s' : '음절/초'}{/if}
 								</span>
 							</div>
-							<p class="qa-availability" data-api-gap="report-qa-audio">{$locale === 'en' ? 'Audio for this answer is unavailable.' : '이 답변의 음성은 재생할 수 없습니다.'}</p>
+							{#if audioQuestionIndices.includes(questionIndex)}
+								{#key `${session.session_id}:${questionIndex}`}
+									<audio controls preload="metadata" src={`${API_BASE}/odi/db/sessions/${encodeURIComponent(session.session_id)}/qa-audio/${questionIndex}`} aria-label={$locale === 'en' ? 'Original answer recording' : '내 답변 녹음'}></audio>
+								{/key}
+							{:else}<p class="qa-availability" data-api-gap="report-qa-audio">{$locale === 'en' ? 'Audio for this answer is unavailable.' : '이 답변의 음성은 재생할 수 없습니다.'}</p>{/if}
 							<div class="answer-content">
 								<p class="answer-transcript">{selectedQuestion?.answer}</p>
-								{#key selectedQuestion}<ReportEvidenceDisclosure evidenceIds={selectedQuestion?.evidence_ids} {evidenceById} />{/key}
+								{#key selectedQuestion}<ReportEvidenceDisclosure evidenceIds={selectedEvidenceIds} {evidenceById} />{#if selectedEvidenceIds.length === 0}<p class="qa-assessment-reason">{copy($locale, '검증된 답변 인용이 없습니다.')}</p>{/if}{/key}
 							</div>
 						</div>
 						<div class="qa-feedback-group">
 							<h4>{copy($locale, 'AI 피드백')}</h4>
+							{#if selectedAssessment !== 'evaluated'}<p class="qa-assessment-reason" data-assessment-status={selectedAssessment}>{copy($locale, qaAssessmentReason(selectedQuestion))}</p>{/if}
 							<div class="qa-feedback-grid">
 								<div>
 									<i class="positive"><img src={reportThumbUp} alt="" /></i>
@@ -552,8 +685,8 @@
 							<button class="qa-closed-question" type="button" onclick={() => (selectedQuestionIndex = index)}>
 								<span class="question-number">Q{index + 1}</span>
 								<strong>{question.question}</strong>
-								{#if question.time_sec != null}<time>{formatSeconds(question.time_sec)}</time>{/if}
-								<small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}>{score === null ? copy($locale, '평가 대기') : scoreGrade(score)}</small>
+								{#if question.question_start_sec != null}<time>{formatSeconds(question.question_start_sec)}</time>{:else if question.time_sec != null}<time>{copy($locale, "추정")} {formatSeconds(question.time_sec)}</time>{/if}
+								<small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}>{score === null ? assessmentLabel(question) : scoreGrade(score)}</small>
 								<img src={figmaChevronDown} alt="" />
 							</button>
 						{/if}
@@ -561,14 +694,17 @@
 					</div>
 					<aside class="qa-detail-card qa-availability" data-api-gap="report-qa-conversation">
 						<h3><img src={qaAiLogo} alt="" />Re:hear AI</h3>
-						<p>{$locale === 'en' ? 'AI chat and replaying this exact question are unavailable. You can review the suggested answer and start a recommended exercise.' : 'AI 대화와 이 질문을 그대로 다시 연습하는 기능은 아직 제공되지 않습니다. 답변 예시를 확인하거나 추천 훈련을 시작할 수 있습니다.'}</p>
+						<p>{$locale === 'en' ? 'AI chat is unavailable. You can review the suggested answer and practice this question again.' : 'AI 대화는 아직 제공되지 않아요. 답변 예시를 확인하고 이 질문으로 다시 연습할 수 있어요.'}</p>
 						{#if selectedQuestion?.suggested_answer}
 							<section class="suggested-answer">
 								<h4>{copy($locale, "개선된 답변 예시")}</h4>
 								<p>{selectedQuestion.suggested_answer}</p>
-								<button class="unavailable-practice" type="button" disabled data-api-gap="report-qa-exact-practice">{$locale === 'en' ? 'Practice this answer unavailable' : '이 예시로 연습하기 미제공'}</button>
+								<button class="unavailable-practice" type="button" data-testid="report-qa-exact-practice" disabled={!canPracticeExact || practiceBusy} onclick={practiceThisQuestion}>{$locale === 'en' ? 'Practice this question again' : '이 질문으로 연습하기'}</button>
 							</section>
+						{:else}
+							<button class="unavailable-practice" type="button" data-testid="report-qa-exact-practice" disabled={!canPracticeExact || practiceBusy} onclick={practiceThisQuestion}>{$locale === 'en' ? 'Practice this question again' : '이 질문으로 연습하기'}</button>
 						{/if}
+						{#if questionActionError}<p role="alert">{questionActionError}</p>{/if}
 						<div class="qa-chat-composer">
 							<textarea disabled aria-label={$locale === 'en' ? 'AI chat unavailable' : 'AI 대화 미제공'} placeholder={$locale === 'en' ? 'AI chat is unavailable' : 'AI 대화 미제공'}></textarea>
 							<button type="button" disabled aria-label={$locale === 'en' ? 'Send unavailable' : '메시지 전송 미제공'}><img src={figmaArrowForward} alt="" /></button>
@@ -608,7 +744,7 @@
 	{#if warnings.length > 0}
 		<div class="generation-notice" role="status">
 			<strong>{tr($siteLocale, "일부 입력이 제한된 상태로 분석되었습니다.")}</strong>
-			<span>{warnings.join(', ')}</span>
+			<span>{displayReportWarnings(warnings, label => copy($locale, label)).join(', ')}</span>
 		</div>
 	{/if}
 </div>
@@ -628,7 +764,7 @@
 	{@const answered = qaQuestions.filter((question) => question.answer?.trim()).length}
 	<ul>
 		<li>{$locale === 'en' ? `${answered} of ${qaQuestions.length} questions answered` : `총 ${answered}개의 질문에 답변했어요.`}</li>
-		<li>{copy($locale, '평균 답변 시간')} {averageAnswerTime}</li>
+		<li>{copy($locale, '평균 답변 녹음 시간')} {averageAnswerTime}</li>
 		<li>{copy($locale, '근거 활용')} {evidenceScore ?? unmeasured}{#if evidenceScore != null}/100{/if}</li>
 	</ul>
 {/snippet}
@@ -648,7 +784,7 @@
 			</div>
 		</div>
 		{#if training.available}
-			<a class="primary-action" class:secondary={!priority} href={`/practice?training=${training.id}`}>
+			<a class="primary-action" class:secondary={!priority} href={training.id === 'gaze' ? '/session/presentation?training=gaze' : `/practice?training=${training.id}`}>
 				{copy($locale, '훈련 시작하기')} <span class="inline-arrow" aria-hidden="true"><svg width="28" height="24" viewBox="0 0 28 24" fill="none"><path d="M3 12H25 M25 12L16 3 M25 12L16 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 			</a>
 		{:else}
@@ -663,6 +799,15 @@
 {/snippet}
 
 <style>
+	.qa-completion-notice { line-height: 1.6; margin: 12px 0; }
+	.answer-speed-reason { display: block; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+	.evaluation-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: #fff; border: 1px solid #dce2f0; border-radius: 12px; margin-bottom: 20px; }
+	.evaluation-notice strong { color: var(--text-primary); font-size: 16px; }
+	.evaluation-notice p, .qa-assessment-reason, .qa-assessment-count { font-size: 14px; color: var(--text-secondary); margin: 6px 0 0; overflow-wrap: anywhere; }
+	.evaluation-retry { border: 0; border-radius: 8px; background: var(--primary); color: #fff; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+	.evaluation-retry:disabled { opacity: .6; cursor: wait; }
+	.evaluation-notice .evaluation-error { color: #a82424; }
+
 	.summary-qa-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-self: end; }
 	.summary-qa-metrics > div { display: grid; align-content: center; min-height: 138px; padding: 18px 20px; border: 1px solid #caced9; border-radius: 16px; gap: 10px; }
 	.summary-qa-metrics dt { color: #000; font: 400 20px/1.35 Pretendard, sans-serif; }
@@ -1615,6 +1760,9 @@
 		cursor: default;
 	}
 	.qa-question-group > header .qa-bookmark img { width: 22px; height: 22px; }
+	.qa-question-group > header .qa-bookmark:enabled, .unavailable-practice:enabled { cursor: pointer; }
+	.unavailable-practice:enabled { color: var(--primary); border-color: var(--primary); }
+	.qa-question-group > header .qa-bookmark[aria-pressed="true"] { background: var(--blue-light, #e9efff); outline: 2px solid var(--primary); border-radius: 4px; }
 	.question-intent {
 		padding: 18px 21px;
 		min-height: 62px;

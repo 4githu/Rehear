@@ -45,8 +45,10 @@ export type PresentationTemplate = {
 		title: string;
 		purpose: string;
 		language: string;
+		speech_language?: 'ko-KR' | 'en-US';
 		place: string;
 		duration_minutes: number;
+		duration_seconds?: number;
 		question_count: number;
 	};
 

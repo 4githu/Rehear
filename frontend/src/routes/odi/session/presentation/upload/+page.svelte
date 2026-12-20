@@ -32,6 +32,8 @@
 	let paperUploading = $state(false);
 	let slideError = $state('');
 	let paperError = $state('');
+	let savingScript = $state(false);
+	let scriptSaveError = $state('');
 
 	function ensurePresentationDraft(): PresentationTemplate {
 		const current = template.get();
@@ -120,9 +122,19 @@
 		});
 	}
 
-	function checkScript() {
-		template.patchFiles({ script_content: scriptText });
-		void goto('/session/presentation/script');
+	async function checkScript() {
+		if (savingScript) return;
+		savingScript = true;
+		scriptSaveError = '';
+		try {
+			template.patchFiles({ script_content: scriptText });
+			await template.saveToRecent();
+			await goto('/session/presentation/script');
+		} catch (error) {
+			scriptSaveError = error instanceof Error ? error.message : '스크립트를 저장하지 못했어요.';
+		} finally {
+			savingScript = false;
+		}
 	}
 </script>
 
@@ -139,6 +151,7 @@
 	</header>
 
 	<ProgressStepper {steps} currentStep={1} />
+	{#if scriptSaveError}<p role="alert">{scriptSaveError}</p>{/if}
 
 	<section class="content-grid">
 		<PresentationUploadFileCard

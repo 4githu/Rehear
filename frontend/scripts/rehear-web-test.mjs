@@ -13,6 +13,7 @@ const output = resolve(process.env.REHEAR_TEST_BUILD ?? join(frontend, '.svelte-
 if (!process.env.REHEAR_TEST_BUILD) {
 	process.env.BUILD_TARGET = 'node';
 	process.env.BUILD_OUT = output;
+	process.env.REHEAR_E2E_FIREBASE_FIXTURE = '1';
 	await build();
 }
 

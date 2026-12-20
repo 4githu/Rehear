@@ -88,40 +88,42 @@ def reset_password(email, code, new_password):
     return True, None
 
 def send_verification_email(email, password = None, name = None):
-    if userdb.get_imsi_user(email):
-        userdb.delete_imsi_user(email)
-    
+    email = email.strip().lower()
     user = userdb.get_user(email)
     if user:
         code = email_verified.send_verification_email(email, user['name'])
         userdb.make_imsi_user(email, None, None, int(time.time()), code)
         return True
     elif password and name:
+        password_hash = sushihash.make_hash(password)
         code = email_verified.send_verification_email(email, name)
-        userdb.make_imsi_user(email, sushihash.make_hash(password), name, int(time.time()), code)
+        userdb.make_imsi_user(email, password_hash, name, int(time.time()), code)
         return True 
     return False
 
 def verify_login_code(email, code):
+    email = email.strip().lower()
     user = userdb.get_imsi_user(email)
-    if user and user['email_code'] == code:
+    if user and str(user['email_code']) == code.strip():
         if int(time.time()) - user['created_at'] > 3600:  # 1시간(3600초) 이상 경과한 경우
-            userdb.delete_imsi_user(user['id'])
+            userdb.delete_imsi_user(email)
             return False, "인증 코드가 만료되었습니다. 다시 시도해주세요."
         user = userdb.get_user(email)
-        userdb.delete_imsi_user(user['id'])
-        return True, user
+        if user:
+            userdb.delete_imsi_user(email)
+            return True, user
     return False, "유효하지 않은 인증 코드입니다."
 
-def verify_register_code(email, code, email_verified=0):
-    user = userdb.get_imsi_user(email)
-    if user and user['email_code'] == code:
-        if int(time.time()) - user['created_at'] > 3600:  # 1시간(3600초) 이상 경과한 경우
-            userdb.delete_imsi_user(user['id'])
-            return False, "인증 코드가 만료되었습니다. 다시 시도해주세요."
-        userdb.create_user(user['email'], user['password_hash'], user['name'], user['created_at'], email_verified=email_verified)
-        userdb.delete_imsi_user(user['id'])
+def verify_register_code(email, code, email_verified=1):
+    status, user = userdb.complete_registration(
+        email.strip().lower(), code.strip(), int(time.time()), email_verified
+    )
+    if status == "created":
         return True, user
+    if status == "existing":
+        return False, "이미 가입된 이메일입니다. 로그인하거나 비밀번호를 재설정해주세요."
+    if status == "expired":
+        return False, "인증 코드가 만료되었습니다. 다시 시도해주세요."
     return False, "유효하지 않은 인증 코드입니다."
 
 def verify_account_password(user, password):

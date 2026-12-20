@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { API_BASE } from '$lib/config/api';
 	import { availableTrainingIds, trainingNames } from '$lib/odi/domain/sessionSummary';
-	import type { PracticeExercise } from '$lib/odi/domain/practice';
+	import { practiceAxisLabels, practiceDifficultyLabels, type PracticeExercise } from '$lib/odi/domain/practice';
 	import type { ReportTraining } from '$lib/odi/components/report/reportTypes';
 	import { practiceIcon } from '$lib/odi/icons/practice';
 	let { ids, recommended = [], sample = false }: { ids: string[]; recommended?: ReportTraining[]; sample?: boolean } = $props();
@@ -24,11 +24,11 @@
 				id,
 				title: detail?.title ?? exercise?.title ?? trainingNames[id] ?? id,
 				description: detail?.description ?? exercise?.task ?? '짧은 음성 연습으로 한 가지 역량에 집중해 보세요.',
-				group: exercise ? (exercise.group === 'content' ? '내용 구성' : '전달 방식') : undefined,
-				difficulty: undefined,
-				tone: 'blue',
-				available: exercise?.available ?? availableTrainingIds.includes(id),
-				href: `/practice?training=${encodeURIComponent(id)}`
+				group: exercise?.axis ? practiceAxisLabels[exercise.axis] : exercise ? (exercise.group === 'content' ? '내용 구성' : exercise.group === 'qa' ? '질의응답' : '전달 방식') : undefined,
+				difficulty: exercise?.difficulty ? practiceDifficultyLabels[exercise.difficulty] : undefined,
+				tone: exercise?.axis === 'clarity' ? 'lime' : exercise?.axis === 'credibility' ? 'violet' : 'blue',
+				available: exercise?.execution_mode === 'xr' || (exercise?.available ?? availableTrainingIds.includes(id)),
+				href: exercise?.execution_mode === 'xr' ? '/session/presentation?training=gaze' : `/practice?training=${encodeURIComponent(id)}`
 			};
 		});
 	});

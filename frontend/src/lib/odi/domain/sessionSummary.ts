@@ -90,7 +90,8 @@ export const availableTrainingIds = [
 	'vocabulary_expression',
 	'speech_rate',
 	'filler_words',
-	'time_management'
+	'time_management',
+	'qa_answer_structure'
 ];
 export const trainingNames: Record<string, string> = {
 	message_clarity: '메시지 명확성',
@@ -100,7 +101,8 @@ export const trainingNames: Record<string, string> = {
 	vocabulary_expression: '어휘와 표현',
 	speech_rate: '발화 속도',
 	filler_words: '습관어 줄이기',
-	time_management: '시간 운영'
+	time_management: '시간 운영',
+	qa_answer_structure: 'Q&A 답변 구조 강화'
 };
 export function recommendations(latest?: { feedback?: unknown }) {
 	const details = (latest?.feedback as any)?.detail_analysis;

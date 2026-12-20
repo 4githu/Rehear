@@ -6,6 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from .config import PRODUCT_STT_PROVIDER
 
 
 MoveType = Literal[
@@ -241,12 +242,34 @@ class TranscriptSegment(StrictModel):
         return stripped
 
 
+class QuestionAnswerTiming(StrictModel):
+    question_start_sec: float = Field(ge=0, le=86400, allow_inf_nan=False)
+    question_end_sec: float = Field(ge=0, le=86400, allow_inf_nan=False)
+    answer_start_sec: float = Field(ge=0, le=86400, allow_inf_nan=False)
+    answer_end_sec: float = Field(ge=0, le=86400, allow_inf_nan=False)
+    question_audio_duration_sec: float | None = Field(default=None, gt=0, le=601, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def chronological(self) -> "QuestionAnswerTiming":
+        if not self.question_start_sec < self.question_end_sec <= self.answer_start_sec < self.answer_end_sec:
+            raise ValueError("Question and answer timings must be chronological")
+        if self.question_audio_duration_sec is not None and self.question_audio_duration_sec > self.question_end_sec - self.question_start_sec + 1:
+            raise ValueError("Question playback duration exceeds the observed interval")
+        return self
+
+
+class QuestionSourceEvidence(StrictModel):
+    step: int = Field(ge=1)
+    quote: str
+
+
 class GeneratedQuestion(StrictModel):
     id: str = Field(min_length=1, max_length=32)
     order: int = Field(ge=1, le=20)
     question: str = Field(min_length=2, max_length=500)
     intent: str = Field(min_length=1, max_length=200)
     source_steps: list[int] = Field(default_factory=list)
+    source_evidence: list[QuestionSourceEvidence] = Field(default_factory=list)
 
     @field_validator("question", "intent")
     @classmethod
@@ -259,6 +282,8 @@ class GeneratedQuestion(StrictModel):
 
 class GeneratedQuestionSet(StrictModel):
     questions: list[GeneratedQuestion]
+    failure_reason: str | None = None
+    retryable: bool = False
 
 
 class QuestionGenerationRequest(StrictModel):
@@ -268,16 +293,22 @@ class QuestionGenerationRequest(StrictModel):
 
 class QuestionGenerationResponse(StrictModel):
     session_id: UUID
-    status: Literal["ready"] = "ready"
+    status: Literal["ready", "partial", "unavailable"] = "ready"
     generated_at: datetime
     questions: list[GeneratedQuestion]
+    requested_count: int | None = None
+    reason: str | None = None
+    retryable: bool = False
 
 
 class QuestionListResponse(StrictModel):
     session_id: UUID
-    status: Literal["ready"] = "ready"
+    status: Literal["ready", "partial", "unavailable"] = "ready"
     total: int = Field(ge=0)
     questions: list[GeneratedQuestion]
+    requested_count: int | None = None
+    reason: str | None = None
+    retryable: bool = False
 
 
 class ChannelPreference(StrictModel):
@@ -298,10 +329,31 @@ class ChannelPreference(StrictModel):
         return self
 
 
+class AudiencePlacement(StrictModel):
+    agent_id: str = Field(pattern=AUDIENCE_ID_PATTERN)
+    row: Literal["front", "middle", "rear", "extra_1", "extra_2"]
+    seat: AudienceSeat
+    has_laptop: bool
+    seat_id: str | None = None
+    character_name: str | None = Field(default=None, pattern=r"^Aud_[MW]_0[1-5]_.+", max_length=128)
+    conversation_partner_id: str | None = None
+
+    @property
+    def physical_seat_id(self) -> str:
+        return f"{self.row}_{self.seat}"
+
+    @property
+    def actor_code(self) -> str | None:
+        return self.character_name[4] + self.character_name[6:8] if self.character_name else None
+
+
 class AudienceProfile(StrictModel):
     row: AudienceRow
     seat: AudienceSeat
     has_laptop: bool
+    seat_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    actor_code: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    conversation_partner_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     # None preserves sessions saved before individual state traits were introduced.
     topic_interest: float | None = Field(default=None, ge=0.0, le=1.0)
     prior_knowledge: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -393,11 +445,12 @@ class SegmentContext(StrictModel):
     utterance_position: UtterancePosition = "during_speech"
     language: str = Field(default="ko-KR", min_length=2, max_length=35)
     gaze_delivery_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    audience_gaze_ratio: float | None = Field(default=None, ge=0.0, le=1.0)
     slide_reference: bool = False
     event_signals: EventSignals = Field(default_factory=EventSignals)
     client_time_s: float = Field(ge=0.0)
 
-    @field_validator("gaze_delivery_score", "client_time_s")
+    @field_validator("gaze_delivery_score", "audience_gaze_ratio", "client_time_s")
     @classmethod
     def finite_context_number(cls, value: float | None) -> float | None:
         if value is None:
@@ -577,6 +630,10 @@ class StateDeltaBreakdown(StrictModel):
 class SmartStartOptions(StrictModel):
     independent_reactions: bool = False
     audience_count: int = Field(default=6, strict=True, ge=1, le=50)
+    audience_layout: list[AudiencePlacement] | None = Field(default=None, max_length=10, exclude_if=lambda value: value is None)
+    planned_seconds: int | None = Field(default=None, ge=1, le=86400)
+    qa_requested_count: int | None = Field(default=None, ge=0, le=5)
+    speech_language: Literal['ko-KR', 'en-US'] | None = None
     presentation_title: str = Field(min_length=1, max_length=200)
     topic_interest: Literal[0.25, 0.5, 0.75] = 0.5
     prior_knowledge: Literal[0.25, 0.5, 0.75] = 0.5
@@ -601,6 +658,9 @@ class UpdateRequestMetadata(StrictModel):
 class SmartStartResponseV2(StrictModel):
     independent_reactions: bool = False
     api_version: Literal["2.0"] = "2.0"
+    planned_seconds: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    qa_requested_count: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    speech_language: Literal['ko-KR', 'en-US'] | None = Field(default=None, exclude_if=lambda value: value is None)
     session_id: UUID
     session_token: str = Field(min_length=32)
     seed: int = Field(ge=0, le=2_147_483_647)
@@ -613,12 +673,20 @@ class SmartStartResponseV2(StrictModel):
     expires_in_s: int = Field(gt=0)
     slide_count: int = Field(ge=0)
     slides: list[SlideInfo]
-    stt_provider: Literal["deepgram", "azure"] = "deepgram"
+    stt_provider: Literal["deepgram", "azure"] = PRODUCT_STT_PROVIDER
 
     @model_validator(mode="after")
     def audience_ids_are_unique(self) -> "SmartStartResponseV2":
         validate_audience_registry(self.audiences)
         return self
+
+
+class PendingAudioRecovery(StrictModel):
+    request_id: UUID
+    expected_step: int = Field(ge=0)
+    client_time_s: float = Field(ge=0.0)
+    audio_sha256: str | None = None
+    error_code: str
 
 
 class SessionResponseV2(StrictModel):
@@ -645,7 +713,8 @@ class SessionResponseV2(StrictModel):
     report_generation_status: Literal[
         "not_started", "generating", "ready", "failed"
     ] = "not_started"
-    stt_provider: Literal["deepgram", "azure"] = "deepgram"
+    stt_provider: Literal["deepgram", "azure"] = PRODUCT_STT_PROVIDER
+    pending_audio_recovery: PendingAudioRecovery | None = None
 
     @field_validator("audiences")
     @classmethod

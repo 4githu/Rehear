@@ -68,7 +68,10 @@ def test_claim_and_atomic_finish_use_server_bound_owner(tmp_path: Path) -> None:
 
 def test_smart_start_binds_pre_session_on_server(monkeypatch) -> None:
     claimed = []
+    monkeypatch.setenv("EVC_STT_PROVIDER", "deepgram")
     monkeypatch.setenv("DEEPGRAM_API_KEY", "test-only")
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "test-azure")
+    monkeypatch.setenv("AZURE_SPEECH_REGION", "koreacentral")
     monkeypatch.setattr(
         odidb,
         "get_pre_session_by_pin",
@@ -109,11 +112,20 @@ def test_smart_start_binds_pre_session_on_server(monkeypatch) -> None:
             assert record.owner_user_id == "owner-1"
             assert record.template_id == "template-1"
             assert record.pre_session_pin == "1234"
-            assert record.stt_provider_name == "deepgram"
+            assert record.stt_provider_name == "azure"
             assert record.evaluation_provider_name == "gpt"
-            assert payload["stt_provider"] == "deepgram"
+            assert payload["stt_provider"] == "azure"
             assert claimed == ["1234"]
             await session_store.delete_session(record.session_id, payload["session_token"])
+            monkeypatch.delenv("EVC_STT_PROVIDER")
+            pinless = await client.post("/odi/xreal_rehear/evc/smart-start", data={"presentation_title": "pinless"})
+            assert pinless.status_code == 200
+            assert pinless.json()["stt_provider"] == "azure"
+            await session_store.delete_session(UUID(pinless.json()["session_id"]), pinless.json()["session_token"])
+            monkeypatch.delenv("AZURE_SPEECH_KEY")
+            missing = await client.post("/odi/xreal_rehear/evc/smart-start", data={"presentation_title": "missing key", "pre_session_pin": "1234"})
+            assert missing.status_code == 503
+            assert claimed == ["1234"]
 
     import asyncio
     asyncio.run(scenario())

@@ -175,3 +175,28 @@ def test_expired_snapshot_is_scrubbed_without_reopening_report(monkeypatch, tmp_
         assert connection.execute("SELECT snapshot_json FROM presentation_report_contexts").fetchone()[0] is None
     with pytest.raises(odidb.ReportSnapshotUnavailableError):
         odidb.claim_report_context(**identity, request_id="second", lease_seconds=120, snapshot={"version": 2})
+
+
+def test_completed_report_reassessment_expired_lease_cannot_overwrite(monkeypatch, tmp_path):
+    path = tmp_path / "retry-fence.db"
+    template, pin = bind_db(monkeypatch, path)
+    evc_id = str(uuid4())
+    odidb.bind_pre_session_evc(pin, evc_id, db_path=path)
+    identity = dict(pin_code=pin, evc_session_id=evc_id, owner_user_id="owner", template_id=template)
+    claim = odidb.claim_report_context(**identity, request_id="original", lease_seconds=120, snapshot={"version": 1})
+    feedback = {"version": "presentation-report-v2", "generation": {"generator": "deterministic-v2"}, "marker": "original"}
+    saved = odidb.finish_linked_pre_session(pin_code=pin,user_id="owner",template_id=template,
+        evc_session_id=evc_id,report_request_id=claim["request_id"],report_lease_token=claim["lease_token"],feedback=feedback)
+    first = odidb.claim_report_reassessment(**identity, request_id="retry1", lease_seconds=120)
+    with odidb.get_conn(path) as connection:
+        connection.execute("UPDATE presentation_report_reassessment_requests SET lease_until='2020-01-01T00:00:00Z'")
+    assert odidb.get_linked_report_state(**identity)["feedback"]["evaluation"]["status"] == "partial"
+    second = odidb.claim_report_reassessment(**identity, request_id="retry2", lease_seconds=120)
+    with pytest.raises(odidb.ReportLeaseError):
+        odidb.finish_report_reassessment(**identity, request_id="retry1", lease_token=first["lease_token"], feedback={"marker": "stale"})
+    result = odidb.finish_report_reassessment(**identity, request_id="retry2", lease_token=second["lease_token"],
+        feedback={"generation": {"generator": "deterministic-v2+openai-insight"}, "marker": "winner"})
+    assert result["odi_session_id"] == saved
+    assert result["feedback"]["marker"] == "winner"
+    assert result["feedback"]["evaluation"]["status"] == "complete"
+    assert odidb.claim_report_reassessment(**identity, request_id="retry1", lease_seconds=120) == result

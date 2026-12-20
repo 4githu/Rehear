@@ -8,15 +8,17 @@ import os
 from odi.operator_secrets import provider_setting
 import re
 import wave
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Literal
 from pydantic import BaseModel, Field
 from fastapi import HTTPException
 from odi.db import odidb as db
 from odi.EVC.config import OPENAI_QUESTION_MODEL
+from odi.EVC.report_v2.report_metric_catalog import DETAIL_METRIC_SPECS
 
 COACHING_MODEL = os.getenv("OPENAI_COACHING_MODEL", OPENAI_QUESTION_MODEL)
+PRONUNCIATION_REFERENCE = "발표의 핵심은 복잡한 내용을 쉽게 전달하는 것입니다. 정확한 발음과 적절한 쉼을 사용하면 청중이 중요한 내용을 이해하는 데 도움이 됩니다."
 
 CATALOG = [
     (
@@ -49,14 +51,14 @@ CATALOG = [
         "content",
         "전문 용어 하나를 처음 듣는 사람도 이해하도록 쉽게 설명하세요.",
     ),
-    ("gaze", "시선 처리", "delivery", "시선 측정 기능을 준비하고 있어요."),
+    ("gaze", "시선 처리", "delivery", "VR 회의실에서 청중의 여러 방향을 바라보며 핵심 내용을 설명하세요."),
     (
         "speech_rate",
         "발화 속도",
         "delivery",
         "편안한 속도로 주제를 설명하고 핵심 문장 앞에서 잠시 쉬세요.",
     ),
-    ("pronunciation", "발음 정확도", "delivery", "발음 평가 기능을 준비하고 있어요."),
+    ("pronunciation", "발음 정확도", "delivery", PRONUNCIATION_REFERENCE),
     (
         "filler_words",
         "습관어 줄이기",
@@ -69,8 +71,57 @@ CATALOG = [
         "delivery",
         "목표 시간 안에 도입과 핵심 설명, 마무리를 완성하세요.",
     ),
+    (
+        "qa_answer_structure",
+        "Q&A 답변 구조 강화",
+        "qa",
+        "질문: 발표에서 가장 중요한 주장은 무엇인가요? 핵심 답변을 먼저 말하고 근거나 실제 사례를 덧붙여 답변하세요.",
+    ),
 ]
-AVAILABLE = {row[0] for row in CATALOG} - {"gaze", "pronunciation"}
+AVAILABLE = {row[0] for row in CATALOG} - {"gaze"}
+
+
+def practice_available(metric):
+    return metric in AVAILABLE and (metric != "pronunciation" or bool(
+        provider_setting("AZURE_SPEECH_KEY") and provider_setting("AZURE_SPEECH_REGION")))
+PRACTICE_AXES = {metric.id: metric.axis for metric in DETAIL_METRIC_SPECS}
+PRACTICE_AXES["qa_answer_structure"] = "credibility"
+PRACTICE_DIFFICULTIES = {
+    "message_clarity": "easy", "vocabulary_expression": "easy", "filler_words": "easy",
+    "structure_flow": "normal", "evidence_use": "normal", "gaze": "normal",
+    "speech_rate": "normal", "pronunciation": "normal", "time_management": "normal",
+    "qa_answer_structure": "normal", "claim_evidence_link": "hard",
+}
+
+
+def recommended_missions(reports, attempts):
+    titles = {metric: title for metric, title, _, _ in CATALOG}
+    current, history = [], []
+    previous_boundary = None
+    def timestamp(value):
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    for report in reports:
+        start = report["mission_start"]
+        feedback = json.loads(report["feedback"])
+        recommendations = (feedback.get("recommended_trainings") or []) if isinstance(feedback, dict) else []
+        metrics = dict.fromkeys(
+            item["id"].removeprefix("training-") for item in recommendations
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        )
+        for metric in metrics:
+            if not practice_available(metric):
+                continue
+            completed = min((attempt["completed_at"] for attempt in attempts
+                             if attempt["metric_id"] == metric and attempt["state"] == "completed"
+                             and attempt["completed_at"] and timestamp(attempt["created_at"]) >= timestamp(start)
+                             and (previous_boundary is None or timestamp(attempt["completed_at"]) < timestamp(previous_boundary))), default=None, key=timestamp)
+            mission = {"session_id": report["session_id"], "metric_id": metric, "title": titles[metric],
+                       "created_at": start, "completed_at": completed,
+                       "state": "completed" if completed else ("expired" if previous_boundary else "pending")}
+            (history if previous_boundary else current).append(mission)
+        previous_boundary = start
+    return {"current": current, "history": history}
 
 
 class Suggestion(BaseModel):
@@ -280,22 +331,30 @@ def delivery_score(metric, transcript, duration, target):
     return ExerciseFeedback(score=score, feedback=message, evidence=transcript[:160])
 
 
-async def analyze_attempt(attempt_id, audio, metric, duration, target):
+async def analyze_attempt(attempt_id, audio, metric, duration, target, question_text=None):
     try:
         with db.get_conn() as conn:
             conn.execute(
                 "UPDATE practice_attempts SET state='analyzing' WHERE attempt_id=?",
                 (attempt_id,),
             )
-        from odi.EVC.azure_speech import transcribe
+        from odi.EVC.azure_speech import transcribe, assess_pronunciation
 
-        transcript = await transcribe(audio)
+        if metric == "pronunciation":
+            transcript, accuracy, completeness, fluency = await assess_pronunciation(audio, PRONUNCIATION_REFERENCE)
+        else:
+            transcript = await transcribe(audio)
         if len(transcript.strip()) < 5:
             raise ValueError("음성을 충분히 인식하지 못했습니다. 다시 녹음해 주세요.")
-        if metric in {"speech_rate", "filler_words", "time_management"}:
+        if metric == "pronunciation":
+            result = ExerciseFeedback(score=round(min(accuracy, completeness)),
+                feedback=f"발음 정확도 {accuracy:.0f}점, 문장 완성도 {completeness:.0f}점, 유창성 {fluency:.0f}점. 기준 문장을 천천히 빠짐없이 읽어 보세요.", evidence=transcript)
+        elif metric in {"speech_rate", "filler_words", "time_management"}:
             result = delivery_score(metric, transcript, duration, target)
         else:
             task = next(r[3] for r in CATALOG if r[0] == metric)
+            if question_text is not None and metric == "qa_answer_structure":
+                task = f"질문: {question_text}\n이 질문에 직접 답하고 핵심 답변을 먼저 말한 뒤 근거나 구체적 사례를 덧붙이세요."
             # Select an original sentence instead of asking the model to copy it.
             # Even harmless punctuation/spacing changes used to fail the whole attempt.
             sentences = [s.strip() for s in re.findall(r"[^.!?。！？]+[.!?。！？]*", transcript) if s.strip()]

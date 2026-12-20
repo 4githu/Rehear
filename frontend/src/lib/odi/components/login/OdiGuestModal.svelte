@@ -1,6 +1,8 @@
 <!-- src/lib/odi/components/login/OdiGuestModal.svelte -->
 <script lang="ts">
 	import { locale, copy } from "$lib/odi/i18n";
+	import { onMount } from 'svelte';
+	import { API_BASE } from '$lib/config/api';
 	import GoogleAuthButton from "$lib/personal-project/shared/GoogleAuthButton.svelte";
 	import Modal from "$lib/odi/components/login/Modal.svelte";
 	import Apple from '$lib/odi/icons/auth/apple.webp';
@@ -27,6 +29,12 @@
 
 	const titleId = "odi-guest-modal-title";
 	let choosingSignup = $state(false);
+	let appleAvailable = $state(false);
+	onMount(() => {
+		void fetch(`${API_BASE}/auth/apple/status`, { credentials: 'include' })
+			.then(async (response) => { appleAvailable = response.ok && (await response.json()).available === true; })
+			.catch(() => { appleAvailable = false; });
+	});
 </script>
 
 <Modal
@@ -45,7 +53,7 @@
 			<p>{copy($locale, "Re:hear 계정을 생성하고")}<br />{copy($locale, "맞춤 훈련과 분석을 시작해보세요")}</p>
 			<div class="provider-options" style:--google-icon={'url("' + Google + '")'}>
 				<GoogleAuthButton signup signupLabel={copy($locale, "Google로 계속하기")} />
-				<button class="provider" type="button" disabled data-api-gap="account-apple-auth"><img src={Apple} alt="" />{copy($locale, "Apple로 계속하기")}</button>
+				<button class="provider" type="button" disabled={!appleAvailable} data-api-gap={appleAvailable ? undefined : 'account-apple-auth'} onclick={() => location.assign(`${API_BASE}/auth/apple/start`)}><img src={Apple} alt="" />{copy($locale, "Apple로 계속하기")}</button>
 				<button class="provider" type="button" onclick={onRegister}><img src={Mail} alt="" />{copy($locale, "이메일로 계속하기")}</button>
 			</div>
 			<div class="divider">{copy($locale, "또는")}</div>

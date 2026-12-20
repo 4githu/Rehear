@@ -110,13 +110,35 @@ def test_audio_analysis_persists_result_without_audio(tmp_path, monkeypatch):
     assert list(tmp_path.iterdir()) == [path]
 
 
+def test_pronunciation_uses_reference_and_provider_assessment(tmp_path, monkeypatch):
+    from odi.EVC import azure_speech
+    from odi.coaching.service import PRONUNCIATION_REFERENCE
+    path = tmp_path / "pronunciation.db"
+    db.init_db(db.BASE_DIR / "schema.sql", path)
+    original = db.get_conn
+    monkeypatch.setattr(db, "get_conn", lambda *a, **k: original(path))
+    db.create_user("u", {})
+    with db.get_conn() as conn:
+        conn.execute("INSERT INTO practice_attempts(attempt_id,user_id,metric_id,duration_seconds,created_at) VALUES('p','u','pronunciation',15,?)", (db.utc_now(),))
+    async def assess(audio, reference):
+        assert audio == b"test-audio" and reference == PRONUNCIATION_REFERENCE
+        return "발표의 핵심은", 90, 50, 80
+    monkeypatch.setattr(azure_speech, "assess_pronunciation", assess)
+    asyncio.run(analyze_attempt("p", b"test-audio", "pronunciation", 15, 30))
+    with db.get_conn() as conn:
+        result = conn.execute("SELECT state,score,feedback FROM practice_attempts WHERE attempt_id='p'").fetchone()
+    assert result["state"] == "completed" and result["score"] == 50
+    assert "문장 완성도 50점" in result["feedback"]
+
+
 def test_unavailable_metrics_do_not_count_in_progress():
-    p = progress([row(metric="gaze"), row(metric="pronunciation")])
+    p = progress([row(metric="gaze")])
     assert (
         p["completed_count"] == 0
         and p["total_seconds"] == 0
         and p["weekly_successes"] == 0
     )
+    assert progress([row(metric="pronunciation")])["completed_count"] == 1
 
 
 def test_assessment_keeps_exact_original_sentence_and_rejects_unknown_index():
@@ -134,7 +156,8 @@ def test_assessment_keeps_exact_original_sentence_and_rejects_unknown_index():
         )
 
 
-def test_content_analysis_selects_original_evidence_and_completes(tmp_path, monkeypatch):
+@pytest.mark.parametrize('metric', ['message_clarity', 'qa_answer_structure'])
+def test_content_analysis_selects_original_evidence_and_completes(tmp_path, monkeypatch, metric):
     from odi.coaching import service
     from odi.EVC import azure_speech
 
@@ -145,8 +168,8 @@ def test_content_analysis_selects_original_evidence_and_completes(tmp_path, monk
     db.create_user('content-user', {})
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO practice_attempts(attempt_id,user_id,metric_id,duration_seconds,created_at) VALUES('content','content-user','message_clarity',20,?)",
-            (db.utc_now(),),
+            "INSERT INTO practice_attempts(attempt_id,user_id,metric_id,duration_seconds,created_at) VALUES('content','content-user',?,20,?)",
+            (metric, db.utc_now()),
         )
 
     transcript = '오늘의 핵심은 반복 연습입니다. 하루에 1번 녹음합니다!'
@@ -154,10 +177,13 @@ def test_content_analysis_selects_original_evidence_and_completes(tmp_path, monk
         return transcript
     def structured(model, instruction, payload):
         assert payload['sentences'] == ['오늘의 핵심은 반복 연습입니다.', '하루에 1번 녹음합니다!']
+        assert payload['metric'] == metric
+        if metric == 'qa_answer_structure':
+            assert '질문:' in payload['task']
         return model(score=85, feedback='핵심이 명확합니다.', evidence_index=0)
     monkeypatch.setattr(azure_speech, 'transcribe', transcribe)
     monkeypatch.setattr(service, 'structured', structured)
-    asyncio.run(analyze_attempt('content', b'audio', 'message_clarity', 20, 60))
+    asyncio.run(analyze_attempt('content', b'audio', metric, 20, 60))
     with db.get_conn() as conn:
         result = dict(conn.execute("SELECT * FROM practice_attempts WHERE attempt_id='content'").fetchone())
     assert result['state'] == 'completed'

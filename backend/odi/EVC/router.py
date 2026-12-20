@@ -2,24 +2,27 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import json
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile, Request
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from fastapi.responses import Response
 from .answer_service import submit_answer, checked_question
-from .audience_config import resolve_audience_count
-from .azure_speech import synthesize, VOICES, MAX_WAV_BYTES
-from .question_speech import try_synthesize_typecast
+from .schema import QuestionAnswerTiming
+from .audience_config import resolve_product_audience_count, validate_product_audience_count, validate_audience_placements
+from .azure_speech import synthesize, MAX_WAV_BYTES
+from .question_speech import synthesize_question, resolve_azure_question_voice
 
-from .config import EVC_TRANSCRIPT_RETENTION_DAYS, EVC_UPLOAD_DIR
+from .config import EVC_TRANSCRIPT_RETENTION_DAYS, EVC_UPLOAD_DIR, PRODUCT_STT_PROVIDER
 from odi.operator_secrets import provider_setting
 from .reaction_scheduler import ReactionRequest, ReactionResponse
 from .playback_policy import PlaybackClockError
+from .presentation_settings import read_presentation_timing, normalize_presentation_language
 from .provider_execution import ProviderCapacityError
 from .observability import record_reaction_tick
 from .report_schema import ReportReactionRecord
@@ -44,6 +47,7 @@ from .pipeline import (
     update_pipeline,
 )
 from .schema import (
+    AudiencePlacement,
     EVCUpdateResponseV2,
     SessionResponseV2,
     SmartStartOptions,
@@ -55,6 +59,7 @@ from .schema import (
 )
 from .session_store import (
     InvalidSessionTokenError,
+    PendingAudioRecoveryError,
     SessionCapacityError,
     SessionNotFoundError,
     session_store,
@@ -62,7 +67,8 @@ from .session_store import (
 from .speech2text import (
     STTProviderConfigurationError,
     STTProviderError,
-    normalize_provider_name,
+    STTTimeoutError,
+    STTUnverifiedEmptyTranscriptError,
     validate_provider_configuration,
 )
 from .question_generation import QuestionGenerationProviderError
@@ -111,15 +117,29 @@ async def smart_start(
     seed: int | None = Form(None),
     pre_session_pin: str | None = Form(None),
     independent_reactions: bool = Form(False),
+    audience_count: str | None = Form(None),
+    audience_layout: str | None = Form(None),
+    expected_slide_count: int | None = Form(None, ge=1),
+    file_bundle_id: str | None = Form(None),
+    planned_seconds: int | None = Form(None, ge=1, le=86400),
+    qa_requested_count: int | None = Form(None, ge=0, le=5),
+    speech_language: str | None = Form(None),
 ):
     stored_slide: Path | None = None
     try:
+        explicit_count = None
+        if audience_count is not None:
+            if not audience_count.isascii() or not audience_count.isdecimal():
+                raise ValueError("audience_count must be an integer")
+            explicit_count = validate_product_audience_count(int(audience_count))
         options = SmartStartOptions(
             independent_reactions=independent_reactions,
+            audience_count=explicit_count if explicit_count is not None else 6,
             presentation_title=presentation_title,
             topic_interest=normalize_contract_setting(topic_interest),
             prior_knowledge=normalize_contract_setting(prior_knowledge),
             seed=seed,
+            speech_language=normalize_presentation_language(speech_language) if speech_language is not None else None,
         )
         slides = []
         if slide_file is not None:
@@ -127,7 +147,7 @@ async def smart_start(
             slides = extract_slides(stored_slide)
         owner_user_id = None
         template_id = None
-        selected_stt_provider = normalize_provider_name(None)
+        selected_stt_provider = PRODUCT_STT_PROVIDER
         selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
         normalized_pin = pre_session_pin.strip() if pre_session_pin else None
         if normalized_pin:
@@ -144,15 +164,36 @@ async def smart_start(
             owner_user_id = str(template_record["owner_id"])
             template_id = str(pre_session["template_id"])
             snapshot = pre_session.get("template_snapshot")
-            options.audience_count = resolve_audience_count(snapshot)
+            options.audience_count = resolve_product_audience_count(snapshot)
+            if explicit_count is not None and explicit_count != options.audience_count:
+                raise ValueError("Unity audience_count does not match the PIN snapshot")
             # Preserve legacy title/material/trait fallback; count above comes
             # exclusively from the PIN-bound snapshot, even when it is absent.
             snapshot = snapshot or template_record["template"]
+            if snapshot.get("type") == "interview":
+                raise HTTPException(422, "면접 VR 연습은 준비 중입니다.")
+            options.planned_seconds, options.qa_requested_count = read_presentation_timing(snapshot)
             environment = snapshot.get("environment") or {}
+            if environment.get("place") not in (None, "세미나실", "회의실"):
+                raise ValueError("지원되는 발표 환경인 세미나실을 선택해 주세요.")
+            pin_language = normalize_presentation_language(environment.get("speech_language") or environment.get("language"))
+            if options.speech_language is not None and options.speech_language != pin_language:
+                raise ValueError("Unity speech language does not match the PIN snapshot")
+            options.speech_language = pin_language
             audience = snapshot.get("audience") or {}
             options.presentation_title = str(environment.get("title") or environment.get("company_name") or presentation_title)
             options.topic_interest = normalize_contract_setting(audience.get("interest_level") or topic_interest)
             options.prior_knowledge = normalize_contract_setting(audience.get("expertise_level") or prior_knowledge)
+            if file_bundle_id is not None and file_bundle_id != snapshot.get("file_bundle_id"):
+                raise ValueError("Unity file bundle does not match the PIN snapshot")
+            if planned_seconds is not None and planned_seconds != options.planned_seconds:
+                raise ValueError("Unity presentation duration does not match the PIN snapshot")
+            if qa_requested_count is not None and qa_requested_count != options.qa_requested_count:
+                raise ValueError("Unity question count does not match the PIN snapshot")
+            if file_bundle_id is not None and (presentation_title != options.presentation_title or
+                    normalize_contract_setting(topic_interest) != options.topic_interest or
+                    normalize_contract_setting(prior_knowledge) != options.prior_knowledge):
+                raise ValueError("Unity presentation settings do not match the PIN snapshot")
             slide_path = ((snapshot.get("files") or {}).get("slide") or {}).get("storage_path")
             if slide_path:
                 from odi.files.service import path_from_storage_path
@@ -169,10 +210,16 @@ async def smart_start(
                 slides = extract_slides(stored_slide)
             owner = odidb.get_user(owner_user_id)
             preferences = (owner or {}).get("config", {}).get("preferences", {})
-            selected_stt_provider = normalize_provider_name(preferences.get("stt_provider"))
             selected_evaluation_provider = preferences.get("evaluation_provider") or selected_evaluation_provider
             if selected_evaluation_provider == "default":
                 selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+        if audience_layout is not None:
+            if len(audience_layout) > 10000:
+                raise ValueError("Audience layout is too large")
+            placements = TypeAdapter(list[AudiencePlacement]).validate_json(audience_layout)
+            options.audience_layout = validate_audience_placements(placements, options.audience_count)
+        if expected_slide_count is not None and len(slides) != expected_slide_count:
+            raise ValueError("Unity slide count does not match the PIN PDF")
         if selected_evaluation_provider not in ("gpt", "openai", "jev"):
             raise HTTPException(422, "지원하지 않는 평가 방식입니다.")
         if selected_evaluation_provider == "jev" and not provider_setting("TYPESAFE_API_KEY").strip():
@@ -301,6 +348,7 @@ async def update_evc(
     utterance_position: UtterancePosition = Form("during_speech"),
     language: str = Form("ko-KR"),
     gaze_delivery_score: float | None = Form(None),
+    audience_gaze_ratio: float | None = Form(None),
     slide_reference: bool = Form(False),
     event_signals: str | None = Form(None),
     x_evc_session_token: str | None = Header(None, alias="X-EVC-Session-Token"),
@@ -308,12 +356,15 @@ async def update_evc(
     try:
         token = _required_token(x_evc_session_token)
         record = await session_store.get_authorized_session(session_id, token)
+        if record.speech_language is not None and normalize_presentation_language(language) != record.speech_language:
+            raise ValueError("Speech language does not match the session setting")
         context = normalize_segment_context(
             slides=record.slides,
             current_slide_index=current_slide_index,
             utterance_position=utterance_position,
-            language=language,
+            language=record.speech_language or language,
             gaze_delivery_score=gaze_delivery_score,
+            audience_gaze_ratio=audience_gaze_ratio,
             slide_reference=slide_reference,
             event_signals=event_signals,
             client_time_s=client_time_s,
@@ -427,6 +478,8 @@ def _http_error(exc: Exception) -> HTTPException:
         return HTTPException(409, detail={"code": "step_conflict", "message": str(exc)})
     if isinstance(exc, ClientTimeRegressionError):
         return HTTPException(409, detail={"code": "client_time_regression", "message": str(exc)})
+    if isinstance(exc, PendingAudioRecoveryError):
+        return HTTPException(409, detail={"code": "pending_audio_recovery", "message": str(exc)})
     if isinstance(exc, PresentationFinishedError):
         return HTTPException(409, detail={"code": "presentation_finished", "message": str(exc)})
     if isinstance(exc, QuestionGenerationInProgressError):
@@ -453,6 +506,10 @@ def _http_error(exc: Exception) -> HTTPException:
                 "message": str(exc),
             },
         )
+    if isinstance(exc, STTUnverifiedEmptyTranscriptError):
+        return HTTPException(502, detail={"code": "stt_unverified_empty_transcript", "message": "Retry audio that could not be verified silent"})
+    if isinstance(exc, STTTimeoutError):
+        return HTTPException(504, detail={"code": "stt_timeout", "message": "STT provider timed out; retry the same audio"})
     if isinstance(exc, STTProviderError):
         return HTTPException(
             502,
@@ -495,19 +552,50 @@ async def question_speech(session_id: UUID, index: int,
                           x_evc_session_token: str = Header(default=""),
                           x_speech_voice: str = Header(default=""), x_audience_id: str = Header(default="")):
     try:
-        async with session_store.locked_session(session_id, _required_token(x_evc_session_token)) as record:
-            question = checked_question(record, index)
-            if x_speech_voice not in VOICES or not any(a.agent_id == x_audience_id for a in record.audiences):
-                raise HTTPException(422, "Valid audience and voice profile required")
-            if index != sum(bool(v.get("response")) for v in record.qa_answers.values()):
-                raise HTTPException(409, "Question is not the current turn")
-            from .qa_persistence import bind_question_audience
-            bind_question_audience(record, index, x_audience_id)
-            text = question.question
-        audio = await try_synthesize_typecast(text, x_speech_voice)
-        if audio is None:
-            audio = await synthesize(text, x_speech_voice)
-        return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+        token = _required_token(x_evc_session_token)
+        record = await session_store.get_authorized_session(session_id, token)
+        request_id = uuid4().hex
+        async with record.qa_speech_lock:
+            async with session_store.locked_session(session_id, token) as record:
+                question = checked_question(record, index)
+                audience = next((a for a in record.audiences if a.agent_id == x_audience_id), None)
+                if resolve_azure_question_voice(x_speech_voice) is None or audience is None:
+                    raise HTTPException(422, "Valid audience and voice profile required")
+                if audience.profile.actor_code and x_speech_voice != audience.profile.actor_code:
+                    raise HTTPException(422, "Voice profile must match the assigned audience character")
+                if audience.profile.actor_code:
+                    bound_actor = record.qa_audience_bindings.get(index) or record.qa_answers.get(index - 1, {}).get("next_audience_id")
+                    if bound_actor and bound_actor != x_audience_id:
+                        raise HTTPException(422, "Audience must match the current question assignment")
+                if index != sum(bool(v.get("response")) for v in record.qa_answers.values()):
+                    raise HTTPException(409, "Question is not the current turn")
+                key = (question.id, question.question, x_speech_voice, x_audience_id)
+                cached = record.qa_speech_cache.get(index)
+                if cached and cached[0] == key:
+                    _, audio, provider = cached
+                    _logger.info(json.dumps({"event": "evc_question_speech", "request_id": request_id,
+                        "session_id": str(session_id), "question_index": index, "provider": provider, "cache": True}))
+                    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store", "X-Rehear-Speech-Provider": provider, "X-Rehear-Speech-Request-Id": request_id})
+                from .qa_persistence import bind_question_audience
+                bind_question_audience(record, index, x_audience_id)
+                if record.qa_typecast_voice_ids is None:
+                    from .voice_profiles import parse_typecast_voice_ids
+                    try:
+                        record.qa_typecast_voice_ids = parse_typecast_voice_ids(provider_setting("TYPECAST_VOICE_IDS"))
+                    except ValueError:
+                        record.qa_typecast_voice_ids = {}
+            _logger.info(json.dumps({"event": "evc_question_speech_started", "request_id": request_id,
+                "session_id": str(session_id), "question_index": index}))
+            audio, provider = await synthesize_question(question.question, x_speech_voice, request_id=request_id, azure_provider=synthesize,
+                                                        language=record.speech_language or "ko-KR", voice_ids=record.qa_typecast_voice_ids)
+            async with session_store.locked_session(session_id, token) as record:
+                current = checked_question(record, index)
+                if current.id != question.id or current.question != question.question or index != sum(bool(v.get("response")) for v in record.qa_answers.values()):
+                    raise HTTPException(409, "Question is not the current turn")
+                record.qa_speech_cache[index] = (key, audio, provider)
+            _logger.info(json.dumps({"event": "evc_question_speech", "request_id": request_id,
+                "session_id": str(session_id), "question_index": index, "provider": provider, "cache": False}))
+            return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store", "X-Rehear-Speech-Provider": provider, "X-Rehear-Speech-Request-Id": request_id})
     except Exception as exc:
         raise _http_error(exc) from exc
 
@@ -516,7 +604,8 @@ async def question_speech(session_id: UUID, index: int,
 async def question_answer(session_id: UUID, index: int, request: Request,
                           x_evc_session_token: str = Header(default=""),
                           x_request_id: UUID = Header(...), x_next_audience_id: str = Header(default=""),
-                          x_qa_followup_limit: Literal["1"] | None = Header(default=None)):
+                          x_qa_followup_limit: Literal["1"] | None = Header(default=None),
+                          x_qa_timing: str | None = Header(default=None)):
     try:
         token = _required_token(x_evc_session_token)
         await session_store.get_authorized_session(session_id, token)
@@ -525,8 +614,9 @@ async def question_answer(session_id: UUID, index: int, request: Request,
             if len(data) + len(chunk) > MAX_WAV_BYTES:
                 raise HTTPException(413, "Answer too large")
             data.extend(chunk)
+        timing = QuestionAnswerTiming.model_validate_json(x_qa_timing) if x_qa_timing else None
         return await submit_answer(session_id=session_id, token=token, index=index,
                                    request_id=x_request_id, audio=bytes(data), next_audience_id=x_next_audience_id,
-                                   limit_followup=x_qa_followup_limit == "1")
+                                   limit_followup=x_qa_followup_limit == "1", timing=timing)
     except Exception as exc:
         raise _http_error(exc) from exc

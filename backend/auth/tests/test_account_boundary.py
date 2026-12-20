@@ -16,6 +16,7 @@ def accounts(tmp_path, monkeypatch):
     monkeypatch.setattr(JMT, "ALGORITHM", "HS256")
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT, name TEXT, created_at INTEGER, email_verified INTEGER)")
+        db.execute("CREATE TABLE imsi_users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT, name TEXT, created_at INTEGER, email_code TEXT)")
     userdb.create_user("one@example.invalid", sushihash.make_hash("Password1!"), "One", 1, email_verified=1)
     userdb.create_user("two@example.invalid", sushihash.make_hash("Password2!"), "Two", 1, email_verified=1)
     app = FastAPI()
@@ -29,6 +30,95 @@ def accounts(tmp_path, monkeypatch):
 def _login(client, email, password):
     response = client.post("/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200 and response.json()["success"]
+
+
+def test_registration_checks_existing_email_only_after_code_verification(accounts, monkeypatch):
+    from auth import service
+
+    client, first, _ = accounts
+    with userdb.get_connection() as connection:
+        connection.execute("DROP TABLE imsi_users")
+        connection.commit()
+    monkeypatch.setattr(service.email_verified, "send_verification_email", lambda *_: 763201)
+    existing = {"email": " ONE@example.invalid ", "password": "OtherPassword1!", "name": "Other"}
+    new = {"email": " NEW@example.invalid ", "password": "NewPassword1!", "name": "New"}
+    for registration in (existing, new):
+        response = client.post("/auth/register/send", json=registration)
+        assert response.status_code == 200
+        assert response.json() == {"success": True}
+
+    invalid = client.post("/auth/register/verify", json={"email": existing["email"], "code": "000000"})
+    assert invalid.json()["success"] is False
+    assert "이미 가입" not in invalid.json()["message"]
+
+    duplicate = client.post("/auth/register/verify", json={"email": existing["email"], "code": "763201"})
+    assert duplicate.status_code == 200
+    assert duplicate.json()["success"] is False
+    assert "이미 가입" in duplicate.json()["message"]
+    assert userdb.get_user(user_id=first)["name"] == "One"
+    _login(client, "one@example.invalid", "Password1!")
+
+    verified = client.post("/auth/register/verify", json={"email": new["email"], "code": "763201"})
+    assert verified.status_code == 200
+    assert verified.json()["data"]["id"] == userdb.get_user("new@example.invalid")["id"]
+    assert userdb.get_user("new@example.invalid")["email_verified"] == 1
+    replay = client.post("/auth/register/verify", json={"email": new["email"], "code": "763201"})
+    assert replay.json()["success"] is False
+    _login(client, "new@example.invalid", "NewPassword1!")
+
+
+def test_apple_login_and_explicit_account_link(accounts, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    from auth import apple
+
+    client, first, _ = accounts
+    config = apple.AppleConfig("service", "team", "key", "unused", "https://testserver/auth/apple/callback")
+    monkeypatch.setattr(apple.AppleConfig, "from_env", lambda: None)
+    assert client.get("https://testserver/auth/apple/status").json() == {"available": False}
+    assert client.get("https://testserver/auth/apple/start").status_code == 503
+    monkeypatch.setattr(apple.AppleConfig, "from_env", lambda: config)
+    identity = {"sub": "apple-first", "email": "one@example.invalid", "email_verified": True}
+    exchanges = []
+
+    def exchange(config, code, nonce):
+        exchanges.append((code, nonce))
+        return identity
+
+    monkeypatch.setattr(apple, "exchange", exchange)
+
+    def begin(link=False):
+        response = client.get(f"https://testserver/auth/apple/start?link={str(link).lower()}", follow_redirects=False)
+        assert response.status_code == 303
+        query = parse_qs(urlsplit(response.headers["location"]).query)
+        assert query["response_mode"] == ["form_post"]
+        assert query["scope"] == ["name email"]
+        return query
+
+    def finish(state):
+        return client.post("https://testserver/auth/apple/callback", data={"state": state, "code": "code"}, follow_redirects=False)
+
+    begin()
+    assert "login_failed" in finish("wrong-state").headers["location"]
+    assert not exchanges
+    query = begin()
+    assert "account_link_required" in finish(query["state"][0]).headers["location"]
+    assert exchanges[-1][1] == query["nonce"][0]
+
+    response = client.post("https://testserver/auth/login", json={"email": "one@example.invalid", "password": "Password1!"})
+    assert response.json()["success"]
+    query = begin(link=True)
+    assert finish(query["state"][0]).headers["location"] == "/"
+    client.post("https://testserver/auth/logout")
+    query = begin()
+    assert finish(query["state"][0]).headers["location"] == "/"
+    assert client.get("https://testserver/auth/isjwt?key=mainauth").json()["data"]["id"] == first
+    client.post("https://testserver/auth/logout")
+
+    identity.update(sub="apple-new", email="new-apple@example.invalid")
+    query = begin()
+    assert finish(query["state"][0]).headers["location"] == "/"
+    assert userdb.get_user("new-apple@example.invalid")["email_verified"] == 1
+    assert client.get("https://testserver/auth/isjwt?key=mainauth").json()["data"]["email"] == "new-apple@example.invalid"
 
 
 @pytest.mark.parametrize("method", ["put", "delete"])

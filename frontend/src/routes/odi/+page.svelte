@@ -9,6 +9,8 @@
 	import RecentPractice from '$lib/odi/components/home/RecentPractice.svelte';
 	import GrowthCard from '$lib/odi/components/home/GrowthCard.svelte';
 	import TrainingRecommendations from '$lib/odi/components/home/TrainingRecommendations.svelte';
+	import DashboardActivity from '$lib/odi/components/home/DashboardActivity.svelte';
+	import WeeklyGoalEditor from '$lib/odi/components/home/WeeklyGoalEditor.svelte';
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import AnimatedProgress from '$lib/odi/components/common/AnimatedProgress.svelte';
 	import { calendar_month, notifications, leaderboard, wand_stars, mode_heat, goal } from '$lib/odi/icons';
@@ -27,6 +29,9 @@
 		loading = $state(false),
 		error = $state(''),
 		busy = $state(false);
+	let appleError = $state('');
+	let activityMode = $state<'schedule' | 'notifications' | null>(null);
+	let editingGoal = $state(false);
 	const rows = $derived(completedSummaries(sessions));
 	const twoWeeks = $derived.by(() => {
 		const now = Date.now();
@@ -59,8 +64,9 @@
 	const recommendedTrainings = $derived((rows[0]?.session.feedback as ReportFeedback | undefined)?.recommended_trainings ?? []);
 	const name = $derived($odiuser?.config?.profile?.nickname || ($locale === 'en' ? 'Re:hear' : '리히어'));
 	const profile = $derived($odiuser?.config?.profile);
+	const experience = $derived($odiuser?.experience ?? profile);
 	const level = $derived(profile?.level || '새싹 보이스');
-	const hasLevelProgress = $derived(Number(profile?.next_level_exp) > 0 && profile?.current_exp != null && profile.current_exp !== '' && Number.isFinite(Number(profile.current_exp)));
+	const hasLevelProgress = $derived(Number(experience?.next_level_exp) > 0 && experience?.current_exp != null && experience.current_exp !== '' && Number.isFinite(Number(experience.current_exp)));
 	const goalProgress = $derived($odiuser?.config?.current_goal);
 	const goalSessions = $derived(Number(goalProgress?.practice_frequency));
 	const hasGoalSessions = $derived(Number.isFinite(goalSessions) && goalSessions > 0);
@@ -77,12 +83,16 @@
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? '좋은 아침이에요' : hour < 18 ? '좋은 오후예요' : '좋은 저녁이에요';
 	onMount(() => {
+		if (odiuser.get()?.user_id) void odiuser.refresh();
+		appleError = new URL(location.href).searchParams.get('apple_error') ?? '';
 		let generation = 0,
 			lastId: string | undefined;
 		const unsubscribe = odiuser.subscribe((user) => {
 			const id = user?.user_id;
 			if (id === lastId) return;
 			lastId = id;
+			activityMode = null;
+			editingGoal = false;
 			const n = ++generation;
 			sessions = [];
 			loading = Boolean(id);
@@ -159,6 +169,11 @@
 
 <svelte:head><title>Home | Re:hear</title></svelte:head>
 <main class="odi-workspace rehear-home">
+	{#if appleError}
+		<p class="error" role="alert">{appleError === 'account_link_required'
+			? ($locale === 'en' ? 'Sign in to your existing account and link Apple in account settings.' : '기존 계정으로 로그인한 후 계정 설정에서 Apple을 연결해 주세요.')
+			: ($locale === 'en' ? 'Apple sign-in could not be completed.' : 'Apple 로그인을 완료하지 못했어요.')}</p>
+	{/if}
 	<header class="dashboard-header">
 		<div>
 			{#if $odiuser?.user_id}
@@ -169,14 +184,15 @@
 				<p class="muted">{$locale === 'en' ? 'Sign in or sign up to use all of Re:hear.' : '회원가입 또는 로그인을 하면 Re:hear의 모든 기능을 이용할 수 있어요!'}</p>
 			{/if}
 		</div>
-		<div class="dashboard-tools" data-api-gap="home-schedule-notifications">
+		<div class="dashboard-tools">
 			<div class="actions">
-				<Button width="212px" variant="outline" leadingIcon={calendar_month} iconSize={20} disabled>{$locale === 'en' ? 'My schedule' : '나의 일정'}</Button>
-				<Button width="212px" variant="outline" leadingIcon={notifications} disabled>{$locale === 'en' ? 'Notifications' : '알림'}</Button>
+				<Button width="212px" variant="outline" leadingIcon={calendar_month} iconSize={20} disabled={!$odiuser?.user_id} onclick={() => (activityMode = 'schedule')}>{$locale === 'en' ? 'My schedule' : '나의 일정'}</Button>
+				<Button width="212px" variant="outline" leadingIcon={notifications} disabled={!$odiuser?.user_id} onclick={() => (activityMode = 'notifications')}>{$locale === 'en' ? 'Notifications' : '알림'}</Button>
 			</div>
-			<p class="availability">{$locale === 'en' ? 'Schedule and notifications are not available yet.' : '일정과 알림은 아직 제공되지 않아요.'}</p>
 		</div>
 	</header>
+	{#if activityMode}<DashboardActivity mode={activityMode} onClose={() => (activityMode = null)} />{/if}
+	{#if editingGoal}<WeeklyGoalEditor current={hasGoalSessions ? goalSessions : null} onClose={() => (editingGoal = false)} />{/if}
 	{#if error}<p role="alert" class="error">{error}</p>{/if}{#if loading}<p class="state">
 			{copy($locale, "연습 기록을 불러오는 중…")}
 		</p>{:else if error && !rows.length}<p class="state">
@@ -187,10 +203,10 @@
 					<img class="level-icon" src={profile?.profile_image || '/rehear/seedling-profile.webp'} alt="" />
 					<div class="level-copy" data-api-gap={!hasLevelProgress ? 'home-xp-progress' : undefined}>
 						<dt>{$locale === 'en' ? 'Level' : '호칭'}</dt>
-						<dd>{copy($locale, level)}</dd>
+						<dd>{copy($locale, level)} {#if $odiuser?.experience}Lv. {$odiuser.experience.level}{/if}</dd>
 						{#if hasLevelProgress}
-							<AnimatedProgress max={Number(profile.next_level_exp)} value={Number(profile.current_exp)} label={$locale === 'en' ? 'Level progress' : '레벨 진행률'} height="22px" radius="8px" />
-							<span>{$locale === 'en' ? 'Points to next level' : '다음 레벨업까지'} {Math.max(0, profile.next_level_exp - profile.current_exp)}</span>
+							<AnimatedProgress max={Number(experience.next_level_exp)} value={Number(experience.current_exp)} label={$locale === 'en' ? 'Level progress' : '레벨 진행률'} height="22px" radius="8px" />
+							<span>{$locale === 'en' ? 'Points to next level' : '다음 레벨업까지'} {Math.max(0, experience.next_level_exp - experience.current_exp)}</span>
 						{:else}
 							<span class="level-unavailable">{$locale === 'en' ? 'XP progress unavailable' : 'XP 진행률 미제공'}</span>
 						{/if}
@@ -222,7 +238,7 @@
 						{#if insightLines.author}<p class="author">{insightLines.author}</p>{/if}
 						{#if insight?.description}<p class="insight-description">{insight.description}</p>{/if}
 					</div>
-					<div class="weekly-goal" data-api-gap={!goalProgress?.title || !hasGoalSessions ? 'home-weekly-goal' : undefined}>
+					<div class="weekly-goal">
 						<h3>{$locale === 'en' ? 'This week’s goal' : '이번 주 목표'}</h3>
 						{#if goalProgress?.title}
 							<div class="goal-summary">
@@ -250,12 +266,27 @@
 						{:else}
 							<div class="goal-summary"><p>{$locale === 'en' ? 'A weekly practice goal has not been set yet.' : '아직 설정된 주간 훈련 목표가 없어요.'}</p></div>
 						{/if}
+						<Button variant="outline" size="sm" onclick={() => (editingGoal = true)}>{$locale === 'en' ? 'Edit weekly goal' : '주간 목표 수정'}</Button>
 					</div>
 				</aside>
 			</div>
 			<TrainingRecommendations ids={trainings} recommended={recommendedTrainings} />
 		{:else}
 			{#if !$odiuser?.user_id}<HomeDashboardPreview />{/if}
+			{#if $odiuser?.user_id}
+				{#if $odiuser.experience}
+					<section class="surface level-copy">
+						<h2>{copy($locale, level)} Lv. {$odiuser.experience.level}</h2>
+						<AnimatedProgress max={$odiuser.experience.next_level_exp} value={$odiuser.experience.current_exp} label={$locale === 'en' ? 'Level progress' : '레벨 진행률'} height="22px" radius="8px" />
+						<span>{$locale === 'en' ? 'Points to next level' : '다음 레벨업까지'} {$odiuser.experience.next_level_exp - $odiuser.experience.current_exp}</span>
+					</section>
+				{/if}
+				<section class="surface">
+					<h2>{$locale === 'en' ? 'This week’s goal' : '이번 주 목표'}</h2>
+					<p>{hasGoalSessions ? ($locale === 'en' ? `${weeklyProgress.count} / ${goalSessions} completed` : `${weeklyProgress.count} / ${goalSessions}회 완료`) : ($locale === 'en' ? 'No weekly practice goal set.' : '아직 설정된 주간 훈련 목표가 없어요.')}</p>
+					<Button variant="outline" size="sm" onclick={() => (editingGoal = true)}>{$locale === 'en' ? 'Edit weekly goal' : '주간 목표 수정'}</Button>
+				</section>
+			{/if}
 			<HomeHero first onstart={start} />
 			<section>
 				<h2>{copy($locale, "어떻게 진행되나요?")}</h2>
@@ -310,13 +341,6 @@
 		opacity: 1;
 	}
 	.dashboard-tools :global(button .text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
-	.availability {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
 	.dashboard-stats {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));

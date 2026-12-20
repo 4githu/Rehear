@@ -32,7 +32,7 @@
 		},
 		ready: {
 			title: '리포트 생성이 완료되었습니다!',
-			help: '세션 분석이 완료되었습니다. 맞춤 피드백을 확인해 보세요.'
+			help: '리포트가 저장되었습니다. 평가 진행 상태와 피드백을 확인해 보세요.'
 		},
 		failed: { title: '리포트를 생성하지 못했어요' },
 		expired: { title: 'PIN이 만료되었습니다.' },
@@ -152,10 +152,9 @@
 				if (!mounted) return;
 				const email = payload?.data?.email?.trim().toLowerCase() ?? '';
 				isExperienceSession = requestedMode === 'experience' && email === EXPERIENCE_ACCOUNT_EMAIL;
-				if (isExperienceSession) {
-					await session.startExperiencePresentation();
-				} else {
-					await session.startFromCurrentTemplate();
+				if (!(await session.restorePreparedPin())) {
+					if (isExperienceSession) await session.startExperiencePresentation();
+					else await session.startFromCurrentTemplate();
 				}
 			}
 			void startPolling();

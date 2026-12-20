@@ -1,7 +1,7 @@
 <script lang="ts">
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
-	import { template } from '$lib/odi/stores';
+	import { odiuser, template } from '$lib/odi/stores';
 	import { API_BASE } from '$lib/config/api';
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import ActionSearch from '$lib/odi/components/script/action-search.svg';
@@ -26,11 +26,23 @@
 		requestNumber = 0;
 	const pageCount = $derived($template?.files.slide?.page_count ?? analysis?.page_count ?? 0);
 	onMount(() => {
-		text = $template?.files.script_content ?? '';
-		sections = $template?.files.script_sections ?? [{ slide: 1, text }];
-		manual = Boolean($template?.files.script_sections?.length);
-		ready = true;
-		if (text.trim()) void check();
+		void (async () => {
+			try {
+				if (!template.get()) {
+					await odiuser.requireUser();
+					template.loadFromRecent();
+				}
+				const draft = template.get();
+				if (draft?.type !== 'presentation') throw new Error('저장된 발표 스크립트가 없어요. 자료 업로드에서 다시 시작해 주세요.');
+				text = draft.files.script_content ?? '';
+				sections = draft.files.script_sections ?? [{ slide: 1, text }];
+				manual = Boolean(draft.files.script_sections?.length);
+				ready = true;
+				if (text.trim()) void check();
+			} catch (cause) {
+				error = cause instanceof Error ? cause.message : '저장된 스크립트를 불러오지 못했어요.';
+			}
+		})();
 	});
 	function persist() {
 		template.patchFiles({ script_content: text, script_sections: manual ? sections : undefined });
@@ -96,6 +108,7 @@
 			if (text === sent && version === sentVersion) {
 				sections = data.sections;
 				template.patchFiles({ script_sections: sections });
+				await template.saveToRecent();
 			}
 			notice = data.mapping_available
 				? '슬라이드 자동 분배를 확인하고 필요하면 수정해 주세요.'
@@ -106,8 +119,9 @@
 			if (n === requestNumber) busy = false;
 		}
 	}
-	function apply(ids: string[]) {
-		if (!analysis) return;
+	async function apply(ids: string[]) {
+		if (!analysis || busy) return;
+		busy = true;
 		try {
 			if (analysis.version !== version)
 				throw new Error('원문 또는 슬라이드 구성이 변경되었습니다. 다시 검사해 주세요.');
@@ -115,11 +129,14 @@
 			manual = true;
 			text = sections.map((s) => s.text).join('');
 			persist();
+			await template.saveToRecent();
 			analysis = null;
 			notice = '제안을 적용했어요. 필요하면 다시 검사해 주세요.';
 		} catch (e) {
 			providerUnavailable = false;
 			error = e instanceof Error ? e.message : '적용 실패';
+		} finally {
+			busy = false;
 		}
 	}
 	async function copy() {
@@ -245,7 +262,7 @@
 					{#if notice}<p role="status">{notice}</p>{/if}
 				</section>{/if}
 		</div>
-		{#if error}<p class="error" role="alert" data-api-gap={providerUnavailable ? 'script-check-provider' : undefined}>{error}</p>{/if}{/if}
+		{/if}{#if error}<p class="error" role="alert" data-api-gap={providerUnavailable ? 'script-check-provider' : undefined}>{error}</p>{/if}
 </main>
 
 <style>

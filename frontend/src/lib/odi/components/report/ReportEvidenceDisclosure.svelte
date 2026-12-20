@@ -46,7 +46,7 @@
 				{:else}
 					<strong>{copy($locale, '내 답변')}</strong>
 					{#if evidence.question.question}<p>{evidence.question.question}</p>{/if}
-					<blockquote>{evidence.question.answer}</blockquote>
+					{#if evidence.quote}<blockquote>{evidence.quote}</blockquote>{:else}<p>{copy($locale, '검증된 답변 인용이 없습니다.')}</p>{/if}
 				{/if}
 			</div>
 		{/each}

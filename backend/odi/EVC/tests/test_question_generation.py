@@ -33,6 +33,25 @@ from odi.EVC.tests.test_answer_service import wav
 from odi.EVC.tests.test_command_pipeline_api import EvaluationProvider
 
 
+def test_repeated_question_guard_preserves_distinct_requests():
+    from odi.EVC.question_generation import is_repeated_question
+    previous = '소수 의견을 존중하는 교육을 실제로 어떻게 실천할 수 있을까요?'
+    assert is_repeated_question('소수 의견을 존중하는 교육을 학교에서 구체적으로 어떻게 실천할 수 있을까요?', [previous])
+    assert is_repeated_question('소수 의견 존중 교육을 실천하기 위한 구체적인 교육활동이나 프로그램에는 어떤 것들이 있나요?', [previous])
+    assert not is_repeated_question('소수 의견을 존중하는 교육을 왜 실천해야 할까요?', [previous])
+    assert not is_repeated_question('소수 의견을 존중하는 교육의 한계는 무엇인가요?', [previous])
+    assert not is_repeated_question('소수 의견을 존중하는 교육을 실천하기 위한 예산은 얼마인가요?', [previous])
+    limitations = '선생님의 갈등 중재가 항상 효과적일 수 없는 한계는 무엇인가요?'
+    assert is_repeated_question('선생님의 갈등 중재가 항상 효과적일 수 없는 구체적인 한계에는 어떤 것들이 있나요?', [limitations])
+    difficult = '선생님의 갈등 중재가 효과를 내기 어려운 구체적인 상황이나 조건에는 어떤 것들이 있을까요?'
+    assert is_repeated_question(difficult, [limitations])
+    assert is_repeated_question('선생님의 갈등 중재가 실제로 어려워질 수 있는 구체적인 상황이나 조건에는 어떤 것들이 있을까요?', [difficult])
+    assert is_repeated_question('선생님의 갈등 중재가 특히 어려워질 수 있는 구체적인 환경이나 조건에는 어떤 것이 있을까요?', [difficult])
+    assert not is_repeated_question('선생님의 갈등 중재가 항상 효과적일 수 없는 한계는 어떻게 개선할 수 있나요?', [limitations])
+    assert not is_repeated_question('선생님의 갈등 중재가 학생들에게 미치는 긍정적인 효과는 무엇인가요?', [limitations])
+    assert not is_repeated_question('2027년에 계획된 프로그램의 비용은 얼마인가요?', ['2028년에 계획된 프로그램의 비용은 얼마인가요?'])
+
+
 def question_set(count: int = 3) -> GeneratedQuestionSet:
     return GeneratedQuestionSet(
         questions=[
@@ -100,7 +119,7 @@ def test_openai_question_retries_unusable_references(invalid_steps, correct_on_r
             result = await generate_questions(payload, provider=provider, retries=1)
             assert result.questions[0].model_dump() == {
                 "id": "q1", "order": 1, "question": question,
-                "intent": intent, "source_steps": [8],
+                "intent": intent, "source_steps": [8], "source_evidence": [{"step": 8, "quote": text}],
             }
         else:
             with pytest.raises(QuestionGenerationProviderError):
@@ -146,6 +165,8 @@ def test_openai_grounding_review_repairs_only_the_question_with_an_unsupported_p
     ]
     def parse(*, response_format, messages, **_kwargs):
         payload = json.loads(messages[-1]["content"])
+        if "repair_requests" in payload:
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate({"questions": []})))])
         if "draft_questions" in payload:
             assert [draft["question"] for draft in payload["draft_questions"]] == [q["question"] for q in questions]
             assert payload["transcript_segments"] == transcript
@@ -166,11 +187,11 @@ def test_openai_grounding_review_repairs_only_the_question_with_an_unsupported_p
     provider = OpenAIQuestionGenerationProvider("test-key", client=client)
     payload = {"question_count": 2, "transcript_segments": transcript}
     result = asyncio.run(generate_questions(payload, provider=provider, retries=0))
-    assert [(q.order, q.question, q.source_steps) for q in result.questions] == [
-        (1, "발표에서 “지금 교육 현장은 격동의 시기를 보내고 있다고 생각합니다.”라고 말씀하셨는데요. "
-            "이 내용을 설명해 주는 구체적인 사례가 있을까요?", [4, 22]),
-        (2, questions[1]["question"], [4]),
-    ]
+    assert result.failure_reason == "question_validation_failed"
+    assert len(result.questions) == 1
+    second = result.questions[0]
+    assert (second.order, second.question, second.source_steps) == (1, questions[1]["question"], [4])
+    assert second.source_evidence[0].quote == transcript[0]["text"]
 
 
 @pytest.mark.parametrize("proof", ["missing", "wrong_step", "past_teacher", "wrong_recipients", "verified", "hypothetical"])
@@ -197,6 +218,8 @@ def test_openai_current_practice_requires_transcript_support(proof):
 
     def parse(*, response_format, messages, **_kwargs):
         payload = json.loads(messages[-1]["content"])
+        if "repair_requests" in payload:
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate({"questions": []})))])
         if "practice_checks" in payload:
             assert [item["excerpt"] for item in payload["practice_checks"]] == [evidence["quote"]]
             data = {"decisions": [{
@@ -219,13 +242,14 @@ def test_openai_current_practice_requires_transcript_support(proof):
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
     provider = OpenAIQuestionGenerationProvider("test-key", client=client)
     payload = {"question_count": 1, "transcript_segments": transcript}
-    result = asyncio.run(generate_questions(payload, provider=provider, retries=0)).questions[0]
+    result = asyncio.run(generate_questions(payload, provider=provider, retries=0))
     if proof in {"verified", "hypothetical"}:
-        assert result.question == question
-        assert result.source_steps == ([4, 9] if proof == "verified" else [4])
+        confirmed = result.questions[0]
+        assert confirmed.question == question
+        assert confirmed.source_steps == ([4, 9] if proof == "verified" else [4])
     else:
-        assert result.question == f"발표에서 “{past}”라고 말씀하셨는데요. 이 내용을 설명해 주는 구체적인 사례가 있을까요?"
-        assert result.source_steps == ([3, 4] if proof == "past_teacher" else [4])
+        assert not result.questions
+        assert result.failure_reason == "question_validation_failed"
 
 
 @pytest.mark.parametrize(
@@ -234,6 +258,7 @@ def test_openai_current_practice_requires_transcript_support(proof):
         ("unclear", "unanswered", None, True, "confirm"),
         ("unclear", "answered", None, True, "confirm"),
         ("partial", "unanswered", "new", True, "new"),
+        ("partial", "unanswered", "unsupported", True, "repaired"),
         ("partial", "answered", "new", True, "new"),
         ("partial", "unanswered", "planned", True, "error"),
         ("sufficient", "unanswered", None, True, "planned"),
@@ -244,7 +269,7 @@ def test_openai_current_practice_requires_transcript_support(proof):
         ("sufficient", "answered", None, True, "finish"),
         ("sufficient", "answered_earlier", None, True, "finish"),
         ("sufficient", "answered_in_talk", None, True, "finish"),
-        ("sufficient", "unproven", None, True, "error"),
+        ("sufficient", "unproven", "new", True, "new"),
     ],
 )
 def test_openai_adaptive_action_is_consistent_with_answer_and_plan(
@@ -269,9 +294,16 @@ def test_openai_adaptive_action_is_consistent_with_answer_and_plan(
 
     def parse(*, response_format, messages, **_kwargs):
         request = json.loads(messages[-1]["content"])
-        if "followup_focus" in request:
+        if "repair_requests" in request:
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate({"questions": []})))])
+        if "draft_questions" in request:
+            data = supported_questions(request["draft_questions"])
+            if draft_kind == "unsupported":
+                data["decisions"][0].update(unsupported_assertion="unsupported", anchor_step=1,
+                    inquiry="validation")
+        elif "followup_focus" in request and "draft_questions" not in request:
             assert draft_kind is not None
-            data = {"question": clarification if draft_kind == "new" else planned,
+            data = {"question": clarification if draft_kind in {"new", "unsupported"} else planned,
                     "intent": "확인", "source_steps": [1]}
         else:
             data = {
@@ -301,6 +333,11 @@ def test_openai_adaptive_action_is_consistent_with_answer_and_plan(
         return
     expected_text = {"confirm": "방금 답변하신 내용을 다시 한번 말씀해 주시겠어요?",
                      "new": clarification, "planned": planned}
+    if expected == "repaired":
+        result = asyncio.run(generate_questions(payload, provider=provider, retries=0))
+        assert not result.questions
+        assert result.failure_reason == "question_validation_failed"
+        return
     if expected in expected_text:
         result = asyncio.run(generate_questions(payload, provider=provider, retries=0))
         assert [item.question for item in result.questions] == [expected_text[expected]]
@@ -586,7 +623,8 @@ def test_question_api_accepts_support_from_across_the_transcript(
         monkeypatch.setattr("odi.EVC.pipeline.transcribe_audio", transcribe)
         monkeypatch.setattr("odi.EVC.pipeline.default_segment_provider", lambda _: EvaluationProvider())
         monkeypatch.setattr("odi.EVC.speech2text.transcribe_wav_bytes", transcribe_answer)
-        monkeypatch.setenv("DEEPGRAM_API_KEY", "test-key")
+        monkeypatch.setenv("AZURE_SPEECH_KEY", "test-key")
+        monkeypatch.setenv("AZURE_SPEECH_REGION", "koreacentral")
         started = await create_pipeline_session(
             SmartStartOptions(presentation_title="두 슬라이드 발표"),
             slides=[SlideInfo(index=0, title="연구 설계"), SlideInfo(index=1, title="연구 결과")],
@@ -638,3 +676,83 @@ def test_question_api_accepts_support_from_across_the_transcript(
         await session_store.delete_session(started.session_id, started.session_token)
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("supported_repair", [True, False])
+def test_natural_question_repair_is_audited_before_use(supported_repair):
+    original = "A speaker proposes a new service but has not measured its impact."
+    unsupported = "Why has the new service already doubled sales?"
+    improved = "How could you measure the effect of the new service?"
+    audits = []
+    def parse(*, response_format, messages, **kwargs):
+        payload = json.loads(messages[-1]["content"])
+        if "draft_questions" not in payload:
+            data = {"questions": [{"question": unsupported, "intent": "evidence", "source_steps": [1]}]}
+        else:
+            audits.append(payload["draft_questions"][0]["question"])
+            data = supported_questions(payload["draft_questions"])
+            if len(audits) == 1:
+                data["decisions"][0].update(unsupported_assertion="already doubled", anchor_step=1,
+                    inquiry="validation", repair_question=improved)
+            elif not supported_repair:
+                data["decisions"][0].update(unsupported_assertion="unsupported", anchor_step=1,
+                    inquiry="validation")
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate(data)))])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    provider = OpenAIQuestionGenerationProvider("test-key", client=client)
+    result = asyncio.run(generate_questions({"question_count": 1, "transcript_segments": [{"step": 1, "text": original}]}, provider=provider, retries=0))
+    assert audits == [unsupported, improved]
+    if supported_repair:
+        question = result.questions[0]
+        assert question.question == improved
+        assert question.source_evidence[0].quote == original
+        assert question.source_steps == [1]
+    else:
+        assert not result.questions
+        assert result.failure_reason == "question_validation_failed"
+
+
+def test_stt_fragment_is_rewritten_using_the_complete_context():
+    transcript = [{"step": 1, "text": "먼저 살펴보겠습니다. 소수 의견을 존중하면 창의성을 키울 수 있습니다."}]
+    awkward = "‘먼저 살펴보겠습니다’에 대해 어떤 근거를 제시할 수 있을까요?"
+    natural = "소수 의견을 존중하면 창의성을 키울 수 있다고 판단한 근거는 무엇인가요?"
+    audits = []
+    def parse(*, response_format, messages, **kwargs):
+        payload = json.loads(messages[-1]["content"])
+        if "draft_questions" in payload:
+            question = payload["draft_questions"][0]["question"]
+            audits.append(question)
+            data = supported_questions(payload["draft_questions"])
+            if question == awkward:
+                data["decisions"][0].update(quality_issue="incomplete transcript quotation", repair_question=natural)
+        else:
+            data = {"questions": [{"question": awkward, "intent": "근거 확인", "source_steps": [1]}]}
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate(data)))])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    result = asyncio.run(generate_questions({"question_count": 1, "transcript_segments": transcript},
+        provider=OpenAIQuestionGenerationProvider("test-key", client=client), retries=0))
+    assert audits == [awkward, natural]
+    assert result.questions[0].question == natural
+    assert result.questions[0].source_evidence[0].quote == transcript[0]["text"]
+
+
+def test_adaptive_question_does_not_reuse_legacy_quote_that_passed_old_contract():
+    transcript = [{"step": 1, "text": "지역 경제 활성화와 사회복지 개선을 제안했습니다."}]
+    old_question = "‘합리적 이것이 기반의 산업분야에’에 대해 어떤 근거를 제시할 수 있을까요?"
+    fresh = "지역 경제 활성화를 위해 어떤 제도를 우선 추진할 계획인가요?"
+    def parse(*, response_format, messages, **kwargs):
+        payload = json.loads(messages[-1]["content"])
+        if "current_turn" in payload:
+            data = {"current":{"requested_detail":"경제 활성화","intelligible":True,"unavailable_excerpt":None,
+                      "answer_excerpt":"지역 기업 협력을 늘립니다.","missing_detail":None},
+                    "planned":{"requested_detail":"산업 분야","answer_excerpt":None,"reusable":True}}
+        elif "draft_questions" in payload:
+            data=supported_questions(payload["draft_questions"])
+        else:
+            data={"question":fresh,"intent":"계획","source_steps":[1]}
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=response_format.model_validate(data)))])
+    payload={"question_count":1,"mode":"adaptive_next_question","transcript_segments":transcript,"allow_end":True,
+             "qa_history":[{"question":"경제를 활성화할 방법은 무엇인가요?","answer":"지역 기업 협력을 늘립니다.","source_steps":[1]}],
+             "planned_question":{"id":"q2","order":2,"question":old_question,"intent":"근거","source_steps":[1]}}
+    result=asyncio.run(generate_questions(payload,provider=OpenAIQuestionGenerationProvider("test",client=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))),retries=0))
+    assert result.questions[0].question == fresh

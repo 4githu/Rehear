@@ -4,6 +4,7 @@
 
 	import SegmentedControl from '$lib/odi/components/session/SegmentedControl.svelte';
 	import SessionSlider from '$lib/odi/components/session/SessionSlider.svelte';
+	import { audienceCountMin, audienceCountMax, audienceCounts, isAudienceCount } from '$lib/odi/domain/audienceCount';
 
 	import AudienceType from '$lib/odi/icons/figma-ui/session-audience-type.svg';
 	import AudiencePersona from '$lib/odi/icons/figma-ui/session-audience-persona.svg';
@@ -66,9 +67,9 @@
 		}
 	]);
 
-	const audienceSizeTicks = $derived([1, 10, 20, 30, 40, 50].map((value) => ({
+	const audienceSizeTicks = $derived(audienceCounts.map((value) => ({
 		value,
-		label: `${value}${$locale === 'ko' ? '명' : ''}${value === 50 ? '+' : ''}`
+		label: `${value}${$locale === 'ko' ? '명' : ''}`
 	})));
 
 	const levelTicks = $derived([
@@ -91,6 +92,7 @@
 				</div>
 
 				<p class="helper text-caption-medium">{copy($locale, "청중 유형을 선택하면 추천 설정이 자동 적용됩니다.")}</p>
+				<p class="helper text-caption-medium">{$locale === 'en' ? 'Persona-specific question and reaction policies are coming soon. Expertise and interest settings currently apply.' : '페르소나별 질문·반응 정책은 준비 중입니다. 현재는 전문성과 관심도 설정이 적용됩니다.'}</p>
 			</div>
 
 			<SegmentedControl
@@ -115,11 +117,18 @@
 			</div>
 
 			<div class="audience-slider">
+				{#if !isAudienceCount(audienceSize)}
+					<label for="audience-reselection">{copy($locale, '청중 규모')}</label>
+					<select id="audience-reselection" bind:value={audienceSize}>
+						<option value={0} disabled>{copy($locale, '인원 다시 선택')}</option>
+						{#each audienceCounts as count}<option value={count}>{count}{copy($locale, '명')}</option>{/each}
+					</select>
+				{:else}
 				<SessionSlider
 					label={copy($locale, "청중 규모")}
 					mode="range"
-					min={1}
-					max={50}
+					min={audienceCountMin}
+					max={audienceCountMax}
 					step={1}
 					majorTicks={audienceSizeTicks}
 					showValue
@@ -127,6 +136,7 @@
 					valueSuffix={$locale === "en" ? "" : "명"}
 					bind:value={audienceSize}
 				/>
+				{/if}
 			</div>
 		</section>
 

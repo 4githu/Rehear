@@ -7,8 +7,10 @@
 	} from '$lib/odi/domain/sessionSummary';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { template } from '$lib/odi/stores';
 	import { API_BASE } from '$lib/config/api';
-	import type { PracticeData, PracticeExercise } from '$lib/odi/domain/practice';
+	import { practiceAxisLabels, practiceDifficultyLabels, type PracticeData, type PracticeExercise } from '$lib/odi/domain/practice';
 	import PracticeCard from '$lib/odi/components/practice/PracticeCard.svelte';
 	import PracticeIA from '$lib/odi/components/practice/PracticeIA.svelte';
 	import PracticeRecorder from '$lib/odi/components/practice/PracticeRecorder.svelte';
@@ -102,6 +104,11 @@
 		return { days, count: attempts.length, seconds: attempts.reduce((sum, attempt) => sum + attempt.seconds, 0), streak, month: parts.month, weekOfMonth };
 	});
 	function selectExercise(exercise: PracticeExercise) {
+		if (exercise.execution_mode === 'xr') {
+			template.setDefault('presentation');
+			void goto('/session/presentation?training=gaze');
+			return;
+		}
 		selected = exercise;
 		activeId = '';
 		runId = '';
@@ -174,8 +181,8 @@
 								<h3>{title}</h3>
 								<p title={task}>{task}</p>
 								<div class="recommendation-action">
-									<span class="recommendation-category" class:green={['message_clarity', 'structure_flow', 'pronunciation', 'filler_words'].includes(exercise.id)} class:violet={['evidence_use', 'claim_evidence_link', 'vocabulary_expression'].includes(exercise.id)}>{exercise.group === 'content' ? '내용 구성' : exercise.group === 'qa' ? '질의응답' : '전달 방식'}</span>
-									<span class="recommendation-difficulty" data-api-gap="practice-recommendation-difficulty">난이도 미제공</span>
+									<span class="recommendation-category" class:green={exercise.axis === 'clarity'} class:violet={exercise.axis === 'credibility'}>{exercise.axis ? practiceAxisLabels[exercise.axis] : exercise.group === 'content' ? '내용 구성' : exercise.group === 'qa' ? '질의응답' : '전달 방식'}</span>
+									<span class="recommendation-difficulty" data-api-gap={exercise.difficulty ? undefined : 'practice-recommendation-difficulty'}>{exercise.difficulty ? practiceDifficultyLabels[exercise.difficulty] : '난이도 미제공'}</span>
 									<Button size="sm" variant="secondary" onclick={() => selectExercise(exercise)}>훈련 시작</Button>
 								</div>
 							</div>
@@ -211,7 +218,7 @@
 						/>{/each}
 				</div>
 			</section>{/each}
-		<section class="surface practice-goal" data-api-gap="practice-custom-missions">
+		<section class="surface practice-goal">
 			<div class="goal-title">
 				<div class="goal-icon" aria-hidden="true"><span style:mask-image={`url("${puplegoal}")`}></span></div>
 				<div><h2>이번 주 훈련 목표</h2><p>80점 이상 달성</p></div>
@@ -219,11 +226,29 @@
 			<div class="goal-progress">
 				<AnimatedProgress value={weeklyProgress} max={100} label="이번 주 80점 이상 달성 진행률" height="10px" radius="999px" />
 				<strong>{weeklyProgress}%</strong>
-				<p class="muted">{data.progress.weekly_successes} / {data.progress.weekly_target}회 · 맞춤 미션은 아직 제공되지 않아요.</p>
+				<p class="muted">{data.progress.weekly_successes} / {data.progress.weekly_target}회</p>
 			</div>
 		</section>
+		<section class="surface history" aria-label="맞춤 미션">
+			<h2>맞춤 미션</h2>
+			{#each data.missions?.current ?? [] as mission (mission.metric_id)}
+				<div class="practice-recommendation">
+					<strong>{mission.title}</strong>
+					{#if mission.state === 'completed'}<span>완료</span>{:else}
+						<Button variant="outline" size="sm" onclick={() => { const exercise = data?.catalog.find((item) => item.id === mission.metric_id); if (exercise) selectExercise(exercise); }}>연습하기</Button>
+					{/if}
+				</div>
+			{:else}<p class="muted">최근 보고서의 추천 훈련에서 맞춤 미션이 생성돼요.</p>{/each}
+			{#if data.missions?.history.length}
+				<details><summary>이전 미션</summary>
+					{#each data.missions.history as mission (`${mission.session_id}:${mission.metric_id}`)}
+						<p>{mission.title} · {mission.state === 'completed' ? '완료' : '기간 종료'}</p>
+					{/each}
+				</details>
+			{/if}
+		</section>
 		{/if}
-		<PracticeIA {data} {active} onviewchange={(view) => (iaView = view)} onselect={(exercise, id, stage, restart = false) => { selected = exercise; activeId = ''; runId = id; runStage = stage; restartFailed = restart; }} />
+		<PracticeIA {data} {active} initialRunId={page.url.searchParams.get('run') ?? ''} onviewchange={(view) => (iaView = view)} onselect={(exercise, id, stage, restart = false) => { selected = exercise; activeId = ''; runId = id; runStage = stage; restartFailed = restart; }} />
 		{#if selected && (iaView === 'home' || iaView === 'session')}{#key `${selected.id}:${runId}:${runStage}:${restartFailed}`}<PracticeRecorder
 					exercise={selected}
 					{runId}

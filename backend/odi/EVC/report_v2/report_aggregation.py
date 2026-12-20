@@ -268,6 +268,7 @@ def _timeline(
             slide=segment.slide_index + 1,
             source_step=segment.step,
             end_sec=round(segment.client_time_s),
+            audience_gaze_ratio=segment.context.audience_gaze_ratio if segment.context else None,
             evidence_ids=[f"segment-{segment.step}"],
             reaction_ids=[
                 reaction.reaction_id
@@ -376,6 +377,9 @@ def aggregate_report(
     return ReportFeedback(
         version="presentation-report-v2",
         generation=ReportGenerationMetadata(
+            language=segments[0].context.language if segments and segments[0].context and all(
+                segment.context and segment.context.language == segments[0].context.language for segment in segments
+            ) else None,
             generated_at=datetime.now(timezone.utc),
             generator=generator,
             source_segment_count=len(segments),
@@ -383,7 +387,7 @@ def aggregate_report(
             transcript_word_count=sum(item.speech_metrics.word_count for item in segments),
             warnings=warnings,
         ),
-        score=ReportScore(overall_score=overall, percentile=None, grade=_grade(overall)),
+        score=ReportScore(overall_score=overall, percentile=None, presenter_percentile_reason="insufficient_comparison_data", grade=_grade(overall)),
         duration=ReportDuration(
             planned_seconds=planned_seconds,
             actual_seconds=actual_seconds,

@@ -1,5 +1,5 @@
 import os
-import random
+import secrets
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -22,7 +22,7 @@ def send_account_verification_email(email, system_name, code):
 
 
 def send_verification_email(email, system_name):
-    code = random.randint(100000, 999999)
+    code = secrets.randbelow(900000) + 100000
     with smtplib.SMTP("smtp.gmail.com", 587) as smtp:
         smtp.starttls()
         smtp.login(EMAIL, GOOGLE_PASSWORD)
@@ -47,4 +47,4 @@ def send_verification_email(email, system_name):
 
         return code
 
-    return None 
+    return None

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -95,11 +95,16 @@ class DraftQaScores(_DraftModel):
 
 class DraftQaAssessment(_DraftModel):
     question_index: int
-    answer_quote: str
+    answer_quote_index: int | None
     scores: DraftQaScores
     strength: str | None
     improvement: str | None
     suggested_answer: str | None
+    unassessable_reason: Literal["unclear_transcript", "insufficient_answer"] | None = None
+
+
+class QaAssessmentDraft(_DraftModel):
+    qa_assessments: list[DraftQaAssessment]
 
 
 class ReportDraft(_DraftModel):
@@ -125,10 +130,18 @@ class _VerifiedFinding:
 @dataclass(frozen=True)
 class _VerifiedQaAssessment:
     question_index: int
+    answer_quote: str
     scores: QuestionScoreValues
     strength: str | None
     improvement: str | None
     suggested_answer: str | None
+
+
+@dataclass(frozen=True)
+class QaAssessmentOutcome:
+    status: Literal["evaluated", "unassessable", "failed"]
+    reason: str | None = None
+    retryable: bool = False
 
 
 @dataclass(frozen=True)
@@ -137,6 +150,7 @@ class ValidatedReportDraft:
     rejected: dict[str, int]
     submitted_card_targets: frozenset[DraftTarget] = frozenset()
     qa_assessments: tuple[_VerifiedQaAssessment, ...] = ()
+    qa_outcomes: dict[int, QaAssessmentOutcome] = field(default_factory=dict)
 
 
 def _citation_matches(
@@ -185,36 +199,75 @@ def _qa_copy(value: str | None, limit: int) -> str | None:
     return value
 
 
-def _verified_qa_assessments(
+def qa_quote_candidates(answer: str) -> list[str]:
+    """Return exact, bounded excerpts from this answer for model selection."""
+    candidates = []
+    minimum = min(8, len(answer.strip()))
+    for sentence in re.split(r"(?<=[.!?。！？])\s+|[\r\n]+", answer):
+        for offset in range(0, len(sentence), 100):
+            quote = sentence[offset:offset + 100].strip()
+            if minimum <= len(quote) <= 120 and any(char.isalnum() for char in quote):
+                candidates.append(quote)
+    if not candidates:
+        text = answer.strip()
+        if any(char.isalnum() for char in text):
+            if len(text) <= 120:
+                candidates.append(text)
+            else:
+                first = next(index for index, char in enumerate(text) if char.isalnum())
+                start = max(0, min(first, len(text) - 100))
+                quote = text[start:start + 100].strip()
+                if len(quote) >= minimum:
+                    candidates.append(quote)
+    return list(dict.fromkeys(candidates))
+
+
+def validate_qa_assessments(
     assessments: list[DraftQaAssessment],
     question_answers: Sequence[QuestionAnswerEvidence],
     rejected: Counter[str],
-) -> tuple[_VerifiedQaAssessment, ...]:
+) -> tuple[tuple[_VerifiedQaAssessment, ...], dict[int, QaAssessmentOutcome]]:
     answers = {turn.question_index: turn.answer for turn in question_answers}
     counts = Counter(item.question_index for item in assessments)
+    outcomes = {index: QaAssessmentOutcome("failed", "model_omitted", True) for index in answers}
     verified = []
     for item in assessments:
         if counts[item.question_index] != 1:
             rejected["qa_duplicate"] += 1
+            if item.question_index in outcomes:
+                outcomes[item.question_index] = QaAssessmentOutcome("failed", "duplicate_assessment", True)
             continue
         answer = answers.get(item.question_index)
-        quote = item.answer_quote
-        if (answer is None or not min(8, len(answer.strip())) <= len(quote) <= 120
+        candidates = qa_quote_candidates(answer) if answer is not None else []
+        index = item.answer_quote_index
+        quote = candidates[index] if index is not None and 0 <= index < len(candidates) else None
+        scores = item.scores.model_dump(exclude_none=True)
+        if answer is not None and not candidates and index is None and item.unassessable_reason is not None and not scores:
+            outcomes[item.question_index] = QaAssessmentOutcome("unassessable", item.unassessable_reason)
+            continue
+        if (answer is None or not quote or not min(8, len(answer.strip())) <= len(quote) <= 120
                 or quote not in answer or quote != quote.strip() or not any(c.isalnum() for c in quote)):
             rejected["qa_citation"] += 1
+            if item.question_index in outcomes:
+                outcomes[item.question_index] = QaAssessmentOutcome("failed", "invalid_citation", True)
             continue
-        scores = item.scores.model_dump(exclude_none=True)
-        if not scores or any(value not in {0, 25, 50, 75, 100} for value in scores.values()):
+        if item.unassessable_reason is not None and not scores:
+            outcomes[item.question_index] = QaAssessmentOutcome("unassessable", item.unassessable_reason)
+            continue
+        if item.unassessable_reason is not None or not scores or any(value not in {0, 25, 50, 75, 100} for value in scores.values()):
             rejected["qa_score"] += 1
+            outcomes[item.question_index] = QaAssessmentOutcome("failed", "invalid_score", True)
             continue
+        outcomes[item.question_index] = QaAssessmentOutcome("evaluated")
         verified.append(_VerifiedQaAssessment(
             question_index=item.question_index,
+            answer_quote=quote,
             scores=QuestionScoreValues(**scores),
             strength=_qa_copy(item.strength, 245),
             improvement=_qa_copy(item.improvement, 245),
             suggested_answer=_qa_copy(item.suggested_answer, 450),
         ))
-    return tuple(verified)
+    return tuple(verified), outcomes
 
 
 def validate_report_draft(
@@ -303,8 +356,8 @@ def validate_report_draft(
                 rejected["duplicate_c3"] += 1
                 break
     submitted_cards = frozenset(target for target, item in findings if target in _CARD_TARGETS and item is not None)
-    qa_assessments = _verified_qa_assessments(draft.qa_assessments, question_answers, rejected)
-    return ValidatedReportDraft(tuple(verified), dict(rejected), submitted_cards, qa_assessments)
+    qa_assessments, qa_outcomes = validate_qa_assessments(draft.qa_assessments, question_answers, rejected)
+    return ValidatedReportDraft(tuple(verified), dict(rejected), submitted_cards, qa_assessments, qa_outcomes)
 
 
 def project_report_draft(report: ReportFeedback, draft: ValidatedReportDraft) -> dict[str, int]:

@@ -65,6 +65,11 @@
 	const videoTitle = $derived(resolvedMedia.title);
 	const hasMediaPane = $derived(showMedia);
 	const selectedItem = $derived(selectedIndex === null ? null : selectableItems[selectedIndex]);
+	const selectedQuestionIntents = $derived(selectedItem?.source_step == null ? [] : [...new Set(
+		(feedback.qa_feedback?.questions ?? feedback.qa_history ?? [])
+			.filter((question) => question.source_steps?.includes(selectedItem!.source_step!) && question.intent?.trim())
+			.map((question) => question.intent!.trim())
+	)]);
 	$effect(() => onSelectedTime?.(selectedItem?.time_sec ?? null));
 	const selectedEvidence = $derived(
 		selectedItem
@@ -215,8 +220,8 @@
 							<header class="scene-header"><h3>{selectedItem.title}</h3><time>{formatSeconds(selectedItem.time_sec)}</time></header>
 							<p class="scene-insight"><img src={reportDetailInterpretation} alt="" /><span>{selectedItem.description}</span></p>
 							<div class="scene-audience-metrics" data-api-gap="report-timeline-audience-deltas">
-								<div><img src={Exclude} alt="" /><span>{copy($locale, '시선 정면 비율')}</span><strong>{copy($locale, '미측정')}</strong></div>
-								<div><img src={sms} alt="" /><span>{copy($locale, '질문 생성 의도')}</span><strong>{copy($locale, '미측정')}</strong></div>
+								<div><img src={Exclude} alt="" /><span>{$locale === 'en' ? 'Head direction toward audience' : '청중 방향 비율 (헤드셋)'}</span><strong>{selectedItem?.audience_gaze_ratio == null ? copy($locale, '미측정') : `${Math.round(selectedItem.audience_gaze_ratio * 100)}%`}</strong></div>
+								<div><img src={sms} alt="" /><span>{copy($locale, '질문 생성 의도')}</span><strong>{selectedQuestionIntents.length ? selectedQuestionIntents.join(' · ') : copy($locale, '미측정')}</strong></div>
 							</div>
 							{#if selectedEvidence}<div class="scene-transcript"><strong>{copy($locale, '세션 중 발화')}</strong><p><span>“{selectedEvidence.transcript_excerpt}”</span></p></div>{/if}
 							<details class="scene-impact-details" data-api-gap={Object.values(selectedItem.metric_impacts ?? {}).some(Number.isFinite) ? undefined : 'report-timeline-metric-impacts'}>

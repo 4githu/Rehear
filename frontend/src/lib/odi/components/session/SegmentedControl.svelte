@@ -8,6 +8,7 @@
 		value: string;
 		description?: string;
 		icon?: string;
+		disabled?: boolean;
 	};
 
 	let {
@@ -49,7 +50,7 @@
 			description={item.description}
 			icon={item.icon}
 			selected={selected === item.value}
-			{disabled}
+			disabled={disabled || item.disabled}
 			{variant}
 			width={itemWidth}
 			onclick={() => select(item.value)}

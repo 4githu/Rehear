@@ -2,7 +2,6 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
 	import TemplateSaveBar from '$lib/odi/components/session/TemplateSaveBar.svelte';
-	import { goto } from '$app/navigation';
 
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
@@ -14,7 +13,7 @@
 	import audiencepersona from '$lib/odi/icons/figma-ui/session-summary-persona.svg';
 	import interviewFormat from '$lib/odi/icons/figma-ui/session-summary-interview.svg';
 
-	import { template, session } from '$lib/odi/stores';
+	import { template } from '$lib/odi/stores';
 	const draft = $derived($template?.type === 'interview' ? $template : null);
 	const applicationInfo = $derived({
 		company: draft?.environment.company_name ?? '',
@@ -55,21 +54,6 @@
 				''
 		}
 	]);
-	let busy = $state(false),
-		error = $state('');
-	async function startSession() {
-		if (busy || !draft) return;
-		busy = true;
-		error = '';
-		try {
-			await session.startFromCurrentTemplate();
-			await goto('/waitvr?mode=regular');
-		} catch (e) {
-			error = e instanceof Error ? e.message : '세션을 시작하지 못했습니다.';
-		} finally {
-			busy = false;
-		}
-	}
 </script>
 
 <main class="session-page setup-page interview-confirm">
@@ -80,7 +64,7 @@
 			<h1 class="text-title-main">Ready for Re:hear 🌟</h1>
 
 			<p class="text-caption-main description">
-				{tr($siteLocale, "모든 설정이 완료되었어요. 대기 중인 AI 면접관과 함께 실전 같은 면접 연습을 시작해보세요!")}
+				{$siteLocale === 'en' ? 'Save your interview settings for when VR interview practice becomes available.' : '면접 환경을 저장해 두고 VR 면접 연습이 출시되면 이용할 수 있습니다.'}
 			</p>
 		</div>
 	</header>
@@ -102,13 +86,12 @@
 	<SessionConfirmCard previewImage={interviewPreview} previewAlt={copy($locale, "면접 세션 미리보기")} items={sessionSummary} />
 
 	<div class="start-area">
-		<Button width="464px" size="lg" leadingIcon={goggle} iconSize={36} onclick={startSession} disabled={busy || !draft}
-			>{busy ? tr($siteLocale, "세션 준비 중…") : tr($siteLocale, "시작하기")}</Button
+		<Button width="464px" size="lg" leadingIcon={goggle} iconSize={36} disabled={true}
+			>{$siteLocale === 'en' ? 'Coming soon' : '준비 중'}</Button
 		>
-		{#if error}<p role="alert">{error}</p>{/if}
 
 		<p class="text-body-medium start-helper">
-			{tr($siteLocale, "클릭하면 가상 환경과 연동되는 PIN 번호가 생성됩니다.")}
+			{$siteLocale === 'en' ? 'VR interview practice is coming soon.' : 'VR 면접 연습은 준비 중입니다.'}
 		</p>
 	</div>
 	<a class="edit-environment" href="/session/interview">{copy($locale, "환경 수정하기")}</a>

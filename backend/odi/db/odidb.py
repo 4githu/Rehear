@@ -75,6 +75,7 @@ def init_db(schema_path: str | Path = "odi/db/schema.sql", db_path: Path = DB_PA
             "templates": {"create_request_hash": "TEXT", "version": "INTEGER NOT NULL DEFAULT 1", "last_used_at": "TEXT", "use_count": "INTEGER NOT NULL DEFAULT 0"},
             "presentation_segments": {"analysis_origin": "TEXT CHECK (analysis_origin IS NULL OR analysis_origin = 'evc_live')"},
             "practice_attempts": {"request_hash": "TEXT"},
+            "practice_runs": {"source_question_index": "INTEGER", "source_question_key": "TEXT"},
             "pre_sessions": {"template_snapshot": "TEXT", "request_key": "TEXT", "request_hash": "TEXT", "evc_session_id": "TEXT"},
         }.items():
             existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
@@ -129,10 +130,12 @@ def create_user(
 
 
 def get_user(user_id: str, db_path: Path = DB_PATH) -> dict[str, Any] | None:
+    ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
-            SELECT user_id, auth_id, recent_template, config, created_at, updated_at
+            SELECT user_id, auth_id, recent_template, config, created_at, updated_at,
+                   (SELECT COALESCE(SUM(points), 0) FROM account_xp_events WHERE user_id=users.user_id) AS total_xp
             FROM users
             WHERE user_id = ?
             """,
@@ -154,16 +157,19 @@ def get_user(user_id: str, db_path: Path = DB_PATH) -> dict[str, Any] | None:
         "auth_id": row["auth_id"],
         "recent_template": json_loads_or_none(row["recent_template"]),
         "config": config,
+        "experience": experience_progress(row["total_xp"]),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
 
 
 def get_user_by_auth_id(auth_id: str, db_path: Path = DB_PATH) -> dict[str, Any] | None:
+    ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
-            SELECT user_id, auth_id, recent_template, config, created_at, updated_at
+            SELECT user_id, auth_id, recent_template, config, created_at, updated_at,
+                   (SELECT COALESCE(SUM(points), 0) FROM account_xp_events WHERE user_id=users.user_id) AS total_xp
             FROM users
             WHERE auth_id = ?
             """,
@@ -185,9 +191,90 @@ def get_user_by_auth_id(auth_id: str, db_path: Path = DB_PATH) -> dict[str, Any]
         "auth_id": row["auth_id"],
         "recent_template": json_loads_or_none(row["recent_template"]),
         "config": config,
+        "experience": experience_progress(row["total_xp"]),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
+
+
+def experience_progress(total_xp: int) -> dict[str, int]:
+    level, current = divmod(total_xp, 300)
+    return {"total_xp": total_xp, "level": level + 1, "current_exp": current, "next_level_exp": 300}
+
+
+def get_dashboard_activity(user_id: str, db_path: Path = DB_PATH) -> dict[str, Any]:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        schedules = conn.execute(
+            """SELECT p.pin_code, p.state, p.created_at, p.expires_at,
+                      COALESCE(json_extract(p.template_snapshot,'$.environment.title'),
+                               json_extract(p.template_snapshot,'$.environment.position'),
+                               json_extract(t.template,'$.environment.title'),
+                               json_extract(t.template,'$.environment.position')) AS title
+               FROM pre_sessions p JOIN templates t ON t.template_id=p.template_id
+               WHERE t.owner_id=? AND (p.state='running' OR
+                     (p.state='waiting' AND julianday(p.expires_at)>julianday('now')))
+               ORDER BY julianday(p.created_at) DESC, p.pin_code DESC LIMIT 50""",
+            (user_id,),
+        ).fetchall()
+        notifications = conn.execute(
+            """SELECT session_id AS id, session_id, 'ready' AS status,
+                      COALESCE(ended_at,created_at) AS created_at,
+                      COALESCE(json_extract(template,'$.environment.title'),
+                               json_extract(template,'$.environment.position')) AS title
+               FROM sessions WHERE user_id=? AND state='completed' AND feedback IS NOT NULL
+               UNION ALL
+               SELECT j.job_id, NULL, 'failed', COALESCE(j.finished_at,j.updated_at), NULL
+               FROM presentation_report_jobs j
+               JOIN presentation_report_contexts c ON c.canonical_request_id=j.request_id
+               WHERE c.owner_user_id=? AND j.status='failed'
+               ORDER BY created_at DESC LIMIT 50""",
+            (user_id, user_id),
+        ).fetchall()
+    return {"schedule": [dict(row) for row in schedules], "notifications": [dict(row) for row in notifications]}
+
+
+def owned_report_questions(conn, user_id: str, session_id: str) -> list[dict[str, Any]]:
+    row = conn.execute("SELECT feedback FROM sessions WHERE session_id=? AND user_id=? AND state='completed'",
+                       (session_id, user_id)).fetchone()
+    if row is None or row["feedback"] is None:
+        raise LookupError("리포트를 찾을 수 없습니다.")
+    feedback = json.loads(row["feedback"])
+    questions = (feedback.get("qa_feedback") or {}).get("questions", feedback.get("qa_history", []))
+    result = []
+    for index, question in enumerate(questions or []):
+        if not isinstance(question, dict) or not str(question.get("question") or "").strip():
+            continue
+        question_index = question.get("question_index")
+        if not isinstance(question_index, int):
+            question_index = index
+        question_id = question.get("question_id")
+        key = f"id:{question_id}" if question_id else f"index:{question_index}"
+        result.append({"index": question_index, "key": key, "text": question["question"]})
+    return result
+
+
+def set_question_bookmark(user_id: str, session_id: str, question_index: int, bookmarked: bool, db_path: Path = DB_PATH) -> dict[str, Any]:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        questions = [q for q in owned_report_questions(conn, user_id, session_id) if q["index"] == question_index]
+        if len(questions) != 1:
+            raise LookupError("질문을 찾을 수 없습니다.")
+        key = questions[0]["key"]
+        if bookmarked:
+            conn.execute("INSERT OR IGNORE INTO qa_bookmarks(user_id,session_id,question_key) VALUES(?,?,?)", (user_id, session_id, key))
+        else:
+            conn.execute("DELETE FROM qa_bookmarks WHERE user_id=? AND session_id=? AND question_key=?", (user_id, session_id, key))
+    return {"question_key": key, "bookmarked": bookmarked}
+
+
+def list_question_bookmarks(user_id: str, session_id: str, db_path: Path = DB_PATH) -> list[str]:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        valid_keys = {question["key"] for question in owned_report_questions(conn, user_id, session_id)}
+        rows = conn.execute("SELECT question_key FROM qa_bookmarks WHERE user_id=? AND session_id=? ORDER BY question_key", (user_id, session_id)).fetchall()
+    return [r["question_key"] for r in rows if r["question_key"] in valid_keys]
 
 
 def update_user_config(
@@ -209,6 +296,21 @@ def update_user_config(
 
         if cur.rowcount == 0:
             raise ValueError(f"존재하지 않는 user_id입니다: {user_id}")
+
+
+def update_weekly_goal(user_id: str, practice_frequency: int, db_path: Path = DB_PATH) -> None:
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT config FROM users WHERE user_id=?", (user_id,)).fetchone()
+        if row is None:
+            raise ValueError("사용자를 찾을 수 없습니다.")
+        config = json.loads(row["config"])
+        previous = config.get("current_goal")
+        goal = previous if isinstance(previous, dict) else {}
+        goal.update(practice_frequency=practice_frequency, title=f"주 {practice_frequency}회 연습 루틴 만들기")
+        goal.pop("remaining_sessions", None)
+        config["current_goal"] = goal
+        conn.execute("UPDATE users SET config=? WHERE user_id=?", (json_dumps(config), user_id))
 
 
 def update_recent_template(
@@ -447,7 +549,9 @@ def get_pre_session_by_pin(pin_code: str, db_path: Path = DB_PATH) -> dict[str, 
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
-            SELECT pin_code, template_id, session_id, state, expires_at, created_at, template_snapshot, request_hash
+            SELECT pin_code, template_id, session_id,
+                   CASE WHEN state='waiting' AND julianday(expires_at)<=julianday('now') THEN 'expired' ELSE state END AS state,
+                   expires_at, created_at, template_snapshot, request_hash
             FROM pre_sessions
             WHERE pin_code = ?
             """,
@@ -503,6 +607,16 @@ def claim_pre_session(pin_code: str, db_path: Path = DB_PATH) -> None:
         )
         if cur.rowcount != 1:
             raise ValueError("pre-session is not available")
+
+
+def cancel_waiting_pre_session(pin_code: str, db_path: Path = DB_PATH) -> None:
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            """UPDATE pre_sessions SET state='cancelled'
+               WHERE pin_code=? AND state IN ('waiting','cancelled') AND session_id IS NULL
+               AND evc_session_id IS NULL""", (pin_code,))
+        if cur.rowcount != 1:
+            raise ValueError("pre-session is not waiting")
 
 
 def release_pre_session_claim(pin_code: str, db_path: Path = DB_PATH) -> None:
@@ -592,6 +706,9 @@ def finish_linked_pre_session(
         if updated.rowcount != 1:
             raise ValueError("pre-session changed while report was being stored")
         if evc_session_id:
+            conn.execute("""UPDATE presentation_answer_audio SET odi_session_id=?, expires_at=NULL
+                            WHERE evc_session_id=? AND owner_user_id=? AND odi_session_id IS NULL""",
+                         (session_id, evc_session_id, user_id))
             conn.execute(
                 """
                 INSERT INTO presentation_reports (
@@ -661,6 +778,41 @@ def upsert_presentation_segment(
             """,
             (evc_session_id, step, owner_user_id, pre_session_pin, analysis_origin, json_dumps(segment), expires_at),
         )
+        conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id=? AND json_extract(recovery_json, '$.expected_step')=?",
+                     (evc_session_id, step - 1))
+
+
+def save_pending_audio_recovery(*, evc_session_id: str, owner_user_id: str, pre_session_pin: str,
+                                recovery: dict[str, Any], expires_at: str, db_path: Path = DB_PATH) -> None:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        _check_qa_owner(conn, owner_user_id, pre_session_pin)
+        conn.execute(
+            """INSERT INTO presentation_audio_recoveries
+               (evc_session_id, owner_user_id, pre_session_pin, recovery_json, expires_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(evc_session_id) DO UPDATE SET recovery_json=excluded.recovery_json,
+                   expires_at=excluded.expires_at""",
+            (evc_session_id, owner_user_id, pre_session_pin, json_dumps(recovery), expires_at),
+        )
+
+
+def get_pending_audio_recovery(evc_session_id: str, owner_user_id: str, pre_session_pin: str,
+                               db_path: Path = DB_PATH) -> dict[str, Any] | None:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        row = conn.execute(
+            """SELECT recovery_json FROM presentation_audio_recoveries WHERE evc_session_id=?
+               AND owner_user_id=? AND pre_session_pin=?""",
+            (evc_session_id, owner_user_id, pre_session_pin),
+        ).fetchone()
+    return json.loads(row["recovery_json"]) if row else None
+
+
+def clear_pending_audio_recovery(evc_session_id: str, db_path: Path = DB_PATH) -> None:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id=?", (evc_session_id,))
 
 
 def _check_qa_owner(conn, owner_user_id: str, pre_session_pin: str) -> None:
@@ -674,6 +826,7 @@ def _check_qa_owner(conn, owner_user_id: str, pre_session_pin: str) -> None:
 
 def save_presentation_qa(*, evc_session_id: str, owner_user_id: str, pre_session_pin: str,
                          state: dict[str, Any], expires_at: str | None = None,
+                         answer_audio: tuple[int, str, bytes] | None = None,
                          db_path: Path = DB_PATH) -> None:
     ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
@@ -688,6 +841,29 @@ def save_presentation_qa(*, evc_session_id: str, owner_user_id: str, pre_session
             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(evc_session_id) DO UPDATE SET
             state_json=excluded.state_json, expires_at=excluded.expires_at, updated_at=excluded.updated_at""",
             (evc_session_id, owner_user_id, pre_session_pin, json_dumps(state), expires_at, utc_now()))
+        if answer_audio is not None:
+            index, question_id, audio = answer_audio
+            conn.execute("""INSERT INTO presentation_answer_audio
+                            (evc_session_id,owner_user_id,question_index,question_id,audio_wav,expires_at)
+                            VALUES(?,?,?,?,?,?) ON CONFLICT(evc_session_id,question_index) DO NOTHING""",
+                         (evc_session_id, owner_user_id, index, question_id, audio, expires_at))
+
+
+def report_answer_audio(user_id: str, session_id: str, index: int | None = None, db_path: Path = DB_PATH):
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        questions = owned_report_questions(conn, user_id, session_id)
+        rows = conn.execute("""SELECT question_index,question_id FROM presentation_answer_audio
+                              WHERE owner_user_id=? AND odi_session_id=?""", (user_id, session_id)).fetchall()
+        available = [row["question_index"] for row in rows if any(
+            q["index"] == row["question_index"] and q["key"] == f'id:{row["question_id"]}' for q in questions)]
+        if index is None:
+            return sorted(available)
+        if index not in available:
+            raise LookupError("답변 음성을 찾을 수 없습니다.")
+        row = conn.execute("SELECT audio_wav FROM presentation_answer_audio WHERE owner_user_id=? AND odi_session_id=? AND question_index=?",
+                           (user_id, session_id, index)).fetchone()
+        return bytes(row["audio_wav"])
 
 
 def get_presentation_qa(evc_session_id: str, *, owner_user_id: str, pre_session_pin: str,
@@ -848,7 +1024,7 @@ def _linked_report_state(conn, pre, evc_session_id):
         saved = conn.execute("SELECT feedback FROM sessions WHERE session_id = ? AND user_id = ?",
                              (pre["session_id"], pre["owner_id"])).fetchone()
         if saved is not None and saved["feedback"] is not None:
-            return {"status": "ready", "odi_session_id": pre["session_id"], "feedback": json.loads(saved["feedback"])}
+            return {"status": "ready", "odi_session_id": pre["session_id"], "feedback": _evaluated_feedback(conn, pre["session_id"], json.loads(saved["feedback"]))}
     lease = conn.execute(
         """SELECT c.lease_until, j.status, j.error_code FROM presentation_report_contexts c
            JOIN presentation_report_jobs j ON j.request_id = c.canonical_request_id WHERE c.evc_session_id = ?""",
@@ -859,6 +1035,102 @@ def _linked_report_state(conn, pre, evc_session_id):
     if lease["status"] == "generating" and (not lease["lease_until"] or lease["lease_until"] <= utc_now()):
         return {"status": "failed", "error_code": "worker_interrupted"}
     return {"status": lease["status"], "error_code": lease["error_code"]}
+
+
+def _evaluated_feedback(conn, session_id: str, feedback: dict) -> dict:
+    if not isinstance(feedback, dict) or feedback.get("version") != "presentation-report-v2" or not isinstance(feedback.get("generation"), dict):
+        return feedback
+    from odi.EVC.report_v2.report_schema import report_evaluation
+    running = conn.execute(
+        "SELECT 1 FROM presentation_report_reassessment_requests WHERE odi_session_id=? AND lease_until>?",
+        (session_id, utc_now()),
+    ).fetchone() is not None
+    feedback["evaluation"] = report_evaluation(feedback, retrying=running).model_dump(mode="json")
+    score = feedback.get("score")
+    if isinstance(score, dict) and score.get("presenter_percentile") is None and not score.get("presenter_percentile_reason"):
+        score["presenter_percentile_reason"] = "insufficient_comparison_data"
+    qa = feedback.get("qa_feedback")
+    if isinstance(qa, dict) and qa.get("answer_speed_score") is None and not qa.get("answer_speed_reason"):
+        qa["answer_speed_reason"] = "criteria_not_configured"
+    if isinstance(qa, dict) and any(not q.get("source_steps") for q in qa.get("questions", [])):
+        source = conn.execute("""SELECT q.state_json FROM presentation_qa q
+            JOIN presentation_reports r ON r.evc_session_id=q.evc_session_id
+            JOIN sessions s ON s.session_id=r.odi_session_id AND s.user_id=q.owner_user_id
+            WHERE s.session_id=? AND (q.expires_at IS NULL OR julianday(q.expires_at)>julianday('now'))""",
+            (session_id,),
+        ).fetchone()
+        if source:
+            answers = json.loads(source["state_json"]).get("answers", {})
+            for question in qa.get("questions", []):
+                stored = answers.get(str(question.get("question_index")), {})
+                if (not question.get("source_steps") and stored.get("source_steps") and
+                    stored.get("question") == question.get("question") and
+                    stored.get("question_id") == question.get("question_id") and
+                    stored.get("transcript") == question.get("answer")):
+                    question["source_steps"] = stored["source_steps"]
+    return feedback
+
+
+def claim_report_reassessment(*, pin_code: str, owner_user_id: str, template_id: str,
+                              evc_session_id: str, request_id: str, lease_seconds: int,
+                              db_path: Path = DB_PATH) -> dict:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        pre = _require_report_binding(conn, pin_code, owner_user_id, template_id, evc_session_id)
+        state = _linked_report_state(conn, pre, evc_session_id)
+        if not state or state["status"] != "ready":
+            raise ValueError("report is not available")
+        session_id = state["odi_session_id"]
+        request = conn.execute("SELECT * FROM presentation_report_reassessment_requests WHERE request_id=?", (request_id,)).fetchone()
+        if request and request["odi_session_id"] != session_id:
+            raise ValueError("request_id belongs to another session")
+        if request and request["finished_at"] is not None:
+            return state
+        now = utc_now()
+        active = conn.execute("SELECT 1 FROM presentation_report_reassessment_requests WHERE odi_session_id=? AND lease_until>?",
+                              (session_id, now)).fetchone()
+        if active:
+            raise ReportLeaseError("report reassessment is already running")
+        if not state["feedback"].get("evaluation", {}).get("retryable"):
+            return state
+        conn.execute("UPDATE presentation_report_reassessment_requests SET lease_token=NULL, lease_until=NULL, finished_at=? "
+                     "WHERE odi_session_id=? AND request_id<>? AND finished_at IS NULL", (now, session_id, request_id))
+        lease = uuid4().hex
+        until = (datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        conn.execute("INSERT INTO presentation_report_reassessment_requests(request_id,odi_session_id,lease_token,lease_until) "
+                     "VALUES(?,?,?,?) ON CONFLICT(request_id) DO UPDATE SET lease_token=excluded.lease_token, lease_until=excluded.lease_until",
+                     (request_id, session_id, lease, until))
+        return {**state, "lease_token": lease}
+
+
+def finish_report_reassessment(*, pin_code: str, owner_user_id: str, template_id: str, evc_session_id: str,
+                               request_id: str, lease_token: str, feedback: dict | None,
+                               db_path: Path = DB_PATH) -> dict:
+    ensure_report_schema(db_path)
+    with get_conn(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        pre = _require_report_binding(conn, pin_code, owner_user_id, template_id, evc_session_id)
+        session_id = pre["session_id"]
+        now = utc_now()
+        claim = conn.execute("UPDATE presentation_report_reassessment_requests SET finished_at=?, lease_token=NULL, lease_until=NULL "
+                             "WHERE request_id=? AND odi_session_id=? AND lease_token=? AND lease_until>?",
+                             (now, request_id, session_id, lease_token, now))
+        if claim.rowcount != 1:
+            raise ReportLeaseError("report reassessment lease expired")
+        if feedback is not None:
+            current = conn.execute("SELECT feedback FROM sessions WHERE session_id=? AND user_id=?",
+                                   (session_id, owner_user_id)).fetchone()
+            if not current:
+                raise ValueError("report no longer exists")
+            saved = json.loads(current["feedback"])
+            # Media and any independent fields may have been updated during reassessment.
+            saved.update(feedback)
+            encoded = json_dumps(saved)
+            conn.execute("UPDATE sessions SET feedback=? WHERE session_id=? AND user_id=?", (encoded, session_id, owner_user_id))
+            conn.execute("UPDATE presentation_reports SET feedback_json=?, generator=? WHERE evc_session_id=? AND odi_session_id=?",
+                         (encoded, saved["generation"]["generator"], evc_session_id, session_id))
+        return _linked_report_state(conn, pre, evc_session_id)
 
 
 def claim_report_context(
@@ -1054,10 +1326,12 @@ def delete_presentation_source_data(
         deleted_segments = conn.execute(
             "DELETE FROM presentation_segments WHERE evc_session_id = ?", (evc_session_id,)
         ).rowcount
+        conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id = ?", (evc_session_id,))
         deleted_reactions = conn.execute(
             "DELETE FROM presentation_reactions WHERE evc_session_id = ?", (evc_session_id,)
         ).rowcount
         deleted_qa = conn.execute("DELETE FROM presentation_qa WHERE evc_session_id=?", (evc_session_id,)).rowcount
+        conn.execute("DELETE FROM presentation_answer_audio WHERE evc_session_id=? AND owner_user_id=?", (evc_session_id, user_id))
     return deleted_segments + deleted_reactions + deleted_qa
 
 
@@ -1128,6 +1402,7 @@ def delete_expired_presentation_data(db_path: Path = DB_PATH) -> dict[str, int]:
         segment_count = conn.execute(
             "DELETE FROM presentation_segments WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,)
         ).rowcount
+        conn.execute("DELETE FROM presentation_audio_recoveries WHERE expires_at <= ?", (now,))
         reaction_count = conn.execute(
             "DELETE FROM presentation_reactions WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,)
         ).rowcount
@@ -1135,6 +1410,7 @@ def delete_expired_presentation_data(db_path: Path = DB_PATH) -> dict[str, int]:
             "DELETE FROM presentation_reports WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,)
         ).rowcount
         conn.execute("DELETE FROM presentation_qa WHERE expires_at IS NOT NULL AND expires_at <= ?", (now,))
+        conn.execute("DELETE FROM presentation_answer_audio WHERE odi_session_id IS NULL AND expires_at IS NOT NULL AND expires_at <= ?", (now,))
         _expire_report_contexts(conn, now)
     return {"segments": segment_count, "reactions": reaction_count, "reports": report_count}
 
@@ -1166,7 +1442,8 @@ def delete_expired_pre_sessions(db_path: Path = DB_PATH) -> int:
         cur = conn.execute(
             """
             DELETE FROM pre_sessions
-            WHERE expires_at <= ?
+            WHERE expires_at <= ? AND state IN ('waiting','expired','cancelled')
+              AND session_id IS NULL AND evc_session_id IS NULL
             """,
             (utc_now(),),
         )
@@ -1318,6 +1595,7 @@ def update_session_media(
 
 
 def get_session(session_id: str, db_path: Path = DB_PATH) -> dict[str, Any] | None:
+    ensure_report_schema(db_path)
     with get_conn(db_path) as conn:
         row = conn.execute(
             """
@@ -1328,21 +1606,69 @@ def get_session(session_id: str, db_path: Path = DB_PATH) -> dict[str, Any] | No
             (session_id,),
         ).fetchone()
 
-    if row is None:
-        return None
+        if row is None:
+            return None
+        feedback = _evaluated_feedback(conn, session_id, json_loads_or_none(row["feedback"]))
+        if isinstance(feedback, dict) and isinstance(feedback.get("score"), dict):
+            percentile = presenter_percentile(conn, session_id)
+            if percentile is not None:
+                feedback["score"]["presenter_percentile"] = percentile
+                feedback["score"]["presenter_percentile_reason"] = None
+        pre = conn.execute("SELECT pin_code FROM pre_sessions WHERE session_id=?", (session_id,)).fetchone()
 
     return {
         "session_id": row["session_id"],
         "user_id": row["user_id"],
         "template_id": row["template_id"],
         "template": json.loads(row["template"]),
-        "feedback": json_loads_or_none(row["feedback"]),
+        "feedback": feedback,
+        "report_retry_pin": pre["pin_code"] if pre and isinstance(feedback, dict) and feedback.get("evaluation") else None,
         "state": row["state"],
         "started_at": row["started_at"],
         "ended_at": row["ended_at"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
+
+
+def presenter_percentile(conn, session_id: str) -> int | None:
+    from math import ceil
+    eligible = """SELECT s.session_id, s.user_id, s.ended_at, s.created_at,
+                       json_extract(s.template,'$.type') AS presentation_type,
+                       COALESCE(json_extract(s.feedback,'$.generation.language'), (
+                           SELECT CASE WHEN COUNT(*) > 0
+                               AND COUNT(json_extract(seg.segment_json,'$.context.language'))=COUNT(*)
+                               AND COUNT(DISTINCT json_extract(seg.segment_json,'$.context.language'))=1
+                               THEN MIN(json_extract(seg.segment_json,'$.context.language')) END
+                           FROM presentation_segments seg
+                           WHERE seg.evc_session_id=r.evc_session_id AND seg.owner_user_id=s.user_id
+                       )) AS language,
+                       json_extract(s.feedback,'$.generation.stt_provider') AS stt_provider,
+                       json_extract(s.feedback,'$.version') AS report_version,
+                       json_extract(s.feedback,'$.score.overall_score') AS score,
+                       c.policy_version, c.provider_setup_id
+                FROM sessions s JOIN presentation_reports r ON r.odi_session_id=s.session_id
+                JOIN presentation_report_contexts c ON c.evc_session_id=r.evc_session_id AND c.owner_user_id=s.user_id
+                WHERE s.state='completed' AND json_extract(s.feedback,'$.evaluation.status')='complete'"""
+    subject = conn.execute(eligible + " AND s.session_id=?", (session_id,)).fetchone()
+    if subject is None:
+        return None
+    conditions = ("presentation_type", "language", "stt_provider", "report_version", "policy_version", "provider_setup_id")
+    if any(not subject[key] for key in conditions) or not isinstance(subject["score"], int) or not 0 <= subject["score"] <= 100:
+        return None
+    rows = conn.execute(f"""WITH eligible AS ({eligible})
+                SELECT user_id, score FROM eligible WHERE {' AND '.join(f'{key}=?' for key in conditions)}
+                ORDER BY julianday(COALESCE(ended_at,created_at)) DESC, session_id DESC""",
+                tuple(subject[key] for key in conditions)).fetchall()
+    latest = {subject["user_id"]: subject["score"]}
+    for row in rows:
+        if isinstance(row["score"], int) and 0 <= row["score"] <= 100:
+            latest.setdefault(row["user_id"], row["score"])
+    if len(latest) < 30:
+        return None
+    higher = sum(score > subject["score"] for score in latest.values())
+    tied = sum(score == subject["score"] for score in latest.values())
+    return ceil((higher + (tied + 1) / 2) * 100 / len(latest))
 
 
 def get_user_report_comparison(
@@ -1501,6 +1827,7 @@ def delete_session(session_id: str, user_id: str | None = None, db_path: Path = 
         for row in evc_rows:
             evc_session_id = row["evc_session_id"]
             conn.execute("DELETE FROM presentation_segments WHERE evc_session_id = ?", (evc_session_id,))
+            conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id = ?", (evc_session_id,))
             conn.execute("DELETE FROM presentation_qa WHERE evc_session_id = ?", (evc_session_id,))
             conn.execute("DELETE FROM presentation_reactions WHERE evc_session_id = ?", (evc_session_id,))
             conn.execute("DELETE FROM presentation_report_jobs WHERE evc_session_id = ?", (evc_session_id,))

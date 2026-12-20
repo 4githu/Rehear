@@ -45,6 +45,7 @@ def test_real_uvicorn_startup_on_isolated_candidate_copy(tmp_path):
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
     env = {'PATH': os.environ['PATH'], 'HOME': str(tmp_path), 'TMPDIR': str(tmp_path), 'PYTHONDONTWRITEBYTECODE': '1'}
+    env.update({name: os.environ[name] for name in ('SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP') if name in os.environ})
     proc = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', str(port)], cwd=candidate, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         deadline = time.monotonic() + 20

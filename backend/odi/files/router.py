@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile, Form
 from fastapi.responses import FileResponse
 
 from auth import JMT
+from . import service
 from .service import path_from_storage_path, save_temp_upload
 
 
@@ -48,11 +49,10 @@ def read_file(
     request: Request,
     path: str,
 ) -> FileResponse:
-    get_user_id_from_jwt(request)
-
+    user_id = get_user_id_from_jwt(request)
     file_path = path_from_storage_path(path)
-
-    if not file_path.exists() or not file_path.is_file():
+    owner_root = (service.STORAGE_ROOT / "users" / str(user_id)).resolve()
+    if owner_root not in file_path.parents or not file_path.is_file():
         raise HTTPException(status_code=404, detail="파일을 찾을 수 없습니다.")
 
     return FileResponse(file_path)

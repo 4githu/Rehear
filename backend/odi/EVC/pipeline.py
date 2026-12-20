@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import random
+from pathlib import Path
 import time
 from datetime import datetime, timedelta, timezone
 from collections import OrderedDict
@@ -17,7 +19,7 @@ from .behavior_engine import (
 from .clip_pool import load_clip_pool
 from .audience_config import bind_audience_catalog
 from .command_builder import build_unity_commands, commit_command_times
-from .config import EVC_INCLUDE_DIAGNOSTICS
+from .config import EVC_INCLUDE_DIAGNOSTICS, PRODUCT_STT_PROVIDER
 from .evaluation import (
     SegmentEvaluationProvider,
     default_segment_provider,
@@ -32,6 +34,7 @@ from .schema import (
     AudienceState,
     BehaviorCommand,
     EVCUpdateResponseV2,
+    PendingAudioRecovery,
     SessionResponseV2,
     SegmentContext,
     SlideInfo,
@@ -42,11 +45,11 @@ from .schema import (
     StateSensitivity,
     TranscriptSegment,
 )
-from .session_store import SessionStore, session_store
+from .session_store import PendingAudioRecoveryError, SessionStore, session_store
 from .report_schema import ReportSegmentRecord
 from .config import EVC_TRANSCRIPT_RETENTION_DAYS
 from odi.db import odidb
-from .speech2text import SpeechToTextProvider, provider_for_name, transcribe_audio
+from .speech2text import (SpeechToTextProvider, STTProviderError, STTTimeoutError, STTUnverifiedEmptyTranscriptError, provider_for_name, transcribe_audio)
 from .state_engine import aggregate_state, compute_state_delta, update_audience_state
 from .reaction_scheduler import AudienceReactionScheduler, Evidence
 
@@ -70,7 +73,7 @@ async def create_pipeline_session(
     owner_user_id: str | None = None,
     template_id: str | None = None,
     pre_session_pin: str | None = None,
-    stt_provider_name: str = "deepgram",
+    stt_provider_name: str = PRODUCT_STT_PROVIDER,
     evaluation_provider_name: str | None = None,
     store: SessionStore = session_store,
 ) -> SmartStartResponseV2:
@@ -110,6 +113,9 @@ async def create_pipeline_session(
             slide_count=len(record.slides),
             slides=record.slides,
             stt_provider=record.stt_provider_name,
+            planned_seconds=record.planned_seconds,
+            qa_requested_count=record.question_requested_count,
+            speech_language=record.speech_language,
         )
     except BaseException:
         await store.delete_session(record.session_id, raw_token)
@@ -150,7 +156,15 @@ async def read_pipeline_session(
         question_generation_status=record.question_generation_status,
         report_generation_status=record.report_generation_status,
         stt_provider=record.stt_provider_name,
+        pending_audio_recovery=record.pending_audio_recovery,
     )
+
+
+def _audio_digest(audio_path):
+    try:
+        return hashlib.sha256(Path(audio_path).read_bytes()).hexdigest()
+    except (OSError, TypeError):
+        return None
 
 
 async def update_pipeline(
@@ -190,12 +204,41 @@ async def update_pipeline(
         if record.reaction_scheduler is not None:
             record.reaction_scheduler.ensure_evidence_capacity()
 
+        pending = record.pending_audio_recovery
+        if pending is not None and (
+            context.client_time_s != pending.client_time_s
+            or expected_step != pending.expected_step
+            or _audio_digest(audio_path) != pending.audio_sha256
+        ):
+            raise PendingAudioRecoveryError("Retry the unresolved audio segment before proceeding")
+
         selected_stt_provider = stt_provider or provider_for_name(record.stt_provider_name)
-        stt_result = await transcribe_audio(
-            audio_path,
-            context.language,
-            provider=selected_stt_provider,
-        )
+        try:
+            stt_result = await transcribe_audio(
+                audio_path,
+                context.language,
+                provider=selected_stt_provider,
+                verify_empty_audio=True,
+            )
+        except STTProviderError as exc:
+            error_code = "stt_provider_error"
+            if isinstance(exc, STTUnverifiedEmptyTranscriptError):
+                error_code = "stt_unverified_empty_transcript"
+            elif isinstance(exc, STTTimeoutError):
+                error_code = "stt_timeout"
+            record.pending_audio_recovery = PendingAudioRecovery(
+                request_id=request_id, expected_step=expected_step,
+                client_time_s=context.client_time_s, audio_sha256=_audio_digest(audio_path),
+                error_code=error_code,
+            )
+            if record.pre_session_pin:
+                odidb.save_pending_audio_recovery(
+                    evc_session_id=str(record.session_id), owner_user_id=record.owner_user_id,
+                    pre_session_pin=record.pre_session_pin,
+                    recovery=record.pending_audio_recovery.model_dump(mode="json"),
+                    expires_at=(datetime.now(timezone.utc) + timedelta(days=EVC_TRANSCRIPT_RETENTION_DAYS)).isoformat().replace("+00:00", "Z"),
+                )
+            raise
         trace.stt_finished_monotonic = monotonic_clock()
         evaluation_provider = evaluation_provider or default_segment_provider(record.evaluation_provider_name)
         evaluation, speech_metrics, warnings = await evaluate_presentation_segment(
@@ -216,6 +259,9 @@ async def update_pipeline(
                 speech_metrics=speech_metrics,
                 evaluation=evaluation,
             )
+            if record.pending_audio_recovery is not None and record.pre_session_pin:
+                odidb.clear_pending_audio_recovery(str(record.session_id))
+            record.pending_audio_recovery = None
             record.accepted_client_time_s = accepted_time
             _cache_response(record.request_cache, request_id, response)
             _record_timing(record, request_id, trace, monotonic_clock)
@@ -388,6 +434,7 @@ async def update_pipeline(
             )
         )
         record.report_segments.append(report_segment)
+        record.pending_audio_recovery = None
         if record.reaction_scheduler is not None:
             record.reaction_scheduler.publish(Evidence(next_step, delta.common.model_copy(),
                 context.model_copy(deep=True), speech_metrics.model_copy(), current_slide_text))
@@ -458,7 +505,7 @@ def _empty_update_response(
         behavior=None,
         audiences=decisions,
         commands=[],
-        warnings=[],
+        warnings=["verified_quiet_audio"],
         no_op_reason="empty_transcript",
     )
 

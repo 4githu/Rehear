@@ -81,7 +81,7 @@
 			{#if percentile !== null}
 				<span class="percent-chip">{$siteLocale === "en" ? `Top ${percentile}% of presenters` : `발표자 중 상위 ${percentile}%예요`}</span>
 			{:else}
-				<span class="percent-chip neutral" data-api-gap={variant === 'v3' ? 'report-presenter-percentile' : undefined}>{tr($siteLocale, "비교 데이터 준비 중")}</span>
+				<span class="percent-chip neutral" data-api-gap={variant === 'v3' ? 'report-presenter-percentile' : undefined}>{tr($siteLocale, feedback.score?.presenter_percentile_reason === 'insufficient_comparison_data' ? "비교 표본 부족" : "비교 데이터 준비 중")}</span>
 			{/if}
 
 			<div class="score-number">

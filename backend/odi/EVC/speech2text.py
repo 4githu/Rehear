@@ -5,10 +5,13 @@ import importlib.util
 import os
 from odi.operator_secrets import provider_setting
 import tempfile
+import wave
+from array import array
+from sys import byteorder
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from .config import DEEPGRAM_PRIMARY_MODEL, EVC_PROVIDER_RETRIES, EVC_STT_TIMEOUT_S
+from .config import DEEPGRAM_PRIMARY_MODEL, EVC_PROVIDER_RETRIES, EVC_STT_TIMEOUT_S, PRODUCT_STT_PROVIDER
 from .schema import SpeechTextResult, SpeechWord
 from .provider_execution import ProviderCapacityError, provider_executor
 
@@ -18,6 +21,14 @@ class STTProviderError(RuntimeError):
 
 
 class STTProviderConfigurationError(STTProviderError):
+    pass
+
+
+class STTTimeoutError(STTProviderError):
+    pass
+
+
+class STTUnverifiedEmptyTranscriptError(STTProviderError):
     pass
 
 
@@ -43,14 +54,17 @@ class AzureSpeechToTextProvider:
             data = Path(file_path).read_bytes()
             validate_wav(data)
             result = recognize(data, setting("AZURE_SPEECH_KEY"), setting("AZURE_SPEECH_REGION"),
-                               detailed=True, language=language)
+                               detailed=True, language=language,
+                               timeout_s=max(0.5, EVC_STT_TIMEOUT_S - 1))
             return SpeechTextResult.model_validate(result)
         except Exception as exc:
+            if getattr(exc, "status_code", None) == 504:
+                raise STTTimeoutError("Azure STT timed out") from exc
             raise STTProviderError("Azure transcription failed") from exc
 
 
 def normalize_provider_name(value: object | None) -> STTProviderName:
-    name = str(value or os.getenv("EVC_STT_PROVIDER", "deepgram")).strip().lower()
+    name = str(value or PRODUCT_STT_PROVIDER).strip().lower()
     if name not in ("deepgram", "azure"):
         raise STTProviderConfigurationError(f"Unsupported STT provider: {name or 'empty'}")
     return name  # type: ignore[return-value]
@@ -87,7 +101,7 @@ def provider_for_name(name: object | None) -> SpeechToTextProvider:
 
 
 def configured_provider() -> SpeechToTextProvider:
-    return provider_for_name(os.getenv("EVC_STT_PROVIDER", "deepgram"))
+    return provider_for_name(PRODUCT_STT_PROVIDER)
 
 
 class DeepgramSpeechToTextProvider:
@@ -144,6 +158,30 @@ def normalize_deepgram_response(response: dict[str, Any]) -> SpeechTextResult:
     return SpeechTextResult(transcript=transcript, words=words)
 
 
+def is_verified_quiet_wav(file_path: str | Path) -> bool:
+    """Conservatively verify silence in PCM16 WAV; uncertain input is not silence."""
+    threshold_squared = (32768 * 10 ** (-50 / 20)) ** 2
+    try:
+        with wave.open(str(file_path), "rb") as wav:
+            if wav.getsampwidth() != 2 or wav.getnframes() <= 0:
+                return False
+            window_frames = max(1, wav.getframerate() // 20)
+            remaining = wav.getnframes()
+            while remaining:
+                frames = min(window_frames, remaining)
+                pcm = array("h", wav.readframes(frames))
+                if byteorder != "little":
+                    pcm.byteswap()
+                if len(pcm) != frames * wav.getnchannels():
+                    return False
+                if sum(sample * sample for sample in pcm) > threshold_squared * len(pcm):
+                    return False
+                remaining -= frames
+            return True
+    except (OSError, wave.Error, EOFError, ValueError):
+        return False
+
+
 async def transcribe_audio(
     file_path: str | Path,
     language: str = "ko-KR",
@@ -151,19 +189,23 @@ async def transcribe_audio(
     provider: SpeechToTextProvider | None = None,
     timeout_s: int = EVC_STT_TIMEOUT_S,
     retries: int = EVC_PROVIDER_RETRIES,
+    verify_empty_audio: bool = False,
 ) -> SpeechTextResult:
     selected = provider or configured_provider()
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            return await provider_executor.run(
+            result = await provider_executor.run(
                 lambda: selected.transcribe(file_path, language), timeout_s=timeout_s)
+            if verify_empty_audio and not result.transcript.strip() and not is_verified_quiet_wav(file_path):
+                raise STTUnverifiedEmptyTranscriptError("Empty transcript for audio that is not verified silent")
+            return result
         except ProviderCapacityError:
             if last_error is not None:
                 raise last_error
             raise
         except asyncio.TimeoutError as exc:
-            last_error = STTProviderError(f"STT timed out after {timeout_s} seconds")
+            last_error = STTTimeoutError(f"STT timed out after {timeout_s} seconds")
             last_error.__cause__ = exc
         except STTProviderError as exc:
             last_error = exc

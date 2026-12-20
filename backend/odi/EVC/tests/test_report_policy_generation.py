@@ -190,9 +190,11 @@ def test_wav_policy_finish_keeps_existing_contract_and_isolates_invalid_findings
 
 
 @pytest.mark.parametrize(("mode", "defect"), [
-    ("active", None), ("active", "foreign_quote"), ("active", "duplicate"),
-    ("active", "short_quote"), ("active", "short_answer"), ("active", "mixed"),
+    ("active", None), ("active", "negative_quote_index"), ("active", "duplicate"),
+    ("active", "missing_quote_index"), ("active", "short_answer"), ("active", "indexed_quote"), ("active", "invalid_quote_index"), ("active", "mixed"),
+    ("active", "fragmented_answer"), ("active", "no_candidate"),
     ("active", "oversized"), ("active", "unavailable"), ("shadow", None), ("legacy", None),
+    ("active", "omitted"), ("active", "retry_recovered_citation"), ("active", "unassessable"),
 ])
 def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, tmp_path, mode, defect):
     from odi.db import odidb
@@ -212,6 +214,12 @@ def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, 
         answers[1] *= 3000
     elif defect == "short_answer":
         answers[1] = "네"
+    elif defect == "indexed_quote":
+        answers[1] += " 추가 근거를 확인했습니다."
+    elif defect == "fragmented_answer":
+        answers[1] = "네. 네. 네."
+    elif defect == "no_candidate":
+        answers[1] = "!" + " " * 150 + "가" + " " * 150 + "!"
     monkeypatch.setenv("EVC_REPORT_POLICY_MODE", mode)
     monkeypatch.delenv("REHEAR_DATA_ROOT", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
@@ -229,31 +237,48 @@ def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, 
         def parse(self, **request):
             payload = json.loads(request["messages"][1]["content"])
             calls.append(payload)
+            schema = request["response_format"].model_json_schema()["$defs"]["DraftQaAssessment"]
+            assert "answer_quote_index" in schema["required"]
+            assert "answer_quote" not in schema["properties"]
+            for row in payload["question_answers"]:
+                for index, candidate in enumerate(row["quote_candidates"]):
+                    assert candidate["index"] == index and candidate["text"] in row["answer"]
             if defect == "unavailable":
                 raise RuntimeError("provider unavailable")
             first = {
                 "question_index": 0,
-                "answer_quote": answers[0],
+                "answer_quote_index": 0,
                 "scores": {"understanding": 100, "clarity": 75, "evidence": 50},
                 "strength": "비교 조건을 구체적으로 설명했습니다.",
                 "improvement": "그 조건을 선택한 이유를 덧붙여 보세요.",
                 "suggested_answer": "같은 매장의 같은 시간대를 비교했습니다. 이 조건을 선택한 이유도 이어서 설명하겠습니다.",
             }
-            second_quote = answers[1][:22].strip()
-            if defect == "foreign_quote":
-                second_quote = answers[0]
-            elif defect == "short_quote":
-                second_quote = answers[1][0]
+            second_index = 1 if defect == "indexed_quote" else 0
+            if defect == "negative_quote_index":
+                second_index = -1
+            elif defect == "missing_quote_index" or defect == "no_candidate":
+                second_index = None
+            elif defect == "invalid_quote_index" or (defect == "retry_recovered_citation" and "policy" in payload):
+                second_index = 999
             second = {
                 "question_index": 1,
-                "answer_quote": second_quote,
+                "answer_quote_index": second_index,
                 "scores": {"understanding": 25, "clarity": None, "evidence": None},
                 "strength": None, "improvement": None, "suggested_answer": None,
             }
             indices = {item["question_index"] for item in payload["question_answers"]}
-            assessments = [first] + ([second] if 1 in indices else [])
-            if defect == "duplicate":
+            if defect in {"unassessable", "no_candidate"}:
+                second["scores"] = {"understanding": None, "clarity": None, "evidence": None}
+                second["unassessable_reason"] = "insufficient_answer" if defect == "no_candidate" else "unclear_transcript"
+            assessments = [item for item in (first, second) if item["question_index"] in indices]
+            if defect == "omitted" and "policy" in payload:
+                assessments = [first]
+            if defect == "duplicate" and 1 in indices:
                 assessments.append({**second, "scores": {"understanding": 100, "clarity": 100, "evidence": 100}})
+            if "policy" not in payload:
+                result = request["response_format"].model_validate({"qa_assessments": assessments})
+                return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=result))],
+                                       model="qa-report-test", usage=None)
             summary = None
             if defect == "mixed":
                 refs = {row["ref_id"]: row for row in payload["observation"]["evidence"]}
@@ -312,7 +337,11 @@ def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, 
     if mode == "legacy":
         assert not calls
     else:
-        assert len(calls) == 1
+        needs_retry = mode == "active" and defect in {"negative_quote_index", "duplicate", "missing_quote_index", "omitted", "retry_recovered_citation", "invalid_quote_index"}
+        assert len(calls) == (2 if needs_retry else 1)
+        if needs_retry:
+            assert set(calls[1]) == {"question_answers"}
+            assert [row["question_index"] for row in calls[1]["question_answers"]] == [1]
         assert [(row["question_index"], row["question"], row["answer"]) for row in calls[0]["question_answers"]] == [
             (i, qa["questions"][i]["question"], answers[i])
             for i in range(1 if defect == "oversized" else 2)
@@ -323,13 +352,24 @@ def test_qa_policy_finish_validates_and_persists_question_feedback(monkeypatch, 
         assert first["strength"] is first["improvement"] is first["suggested_answer"] is None
         return
     assert first["scores"] == {"understanding": 100, "clarity": 75, "evidence": 50}
+    assert first["assessment_status"] == "evaluated"
+    assert first["evidence_id"] == "qa-0" and first["evidence_ids"] == ["qa-0"]
+    assert first["answer_quote"] in answers[0]
     assert first["strength"] == "비교 조건을 구체적으로 설명했습니다."
     assert first["improvement"] == "그 조건을 선택한 이유를 덧붙여 보세요."
     assert first["suggested_answer"].startswith(answers[0])
     if defect == "mixed":
         assert report["ai_insight"]["title"] == "주장과 근거 점검"
-    if defect in {"foreign_quote", "duplicate", "short_quote", "oversized"}:
+    if defect in {"negative_quote_index", "duplicate", "missing_quote_index", "oversized", "unassessable", "invalid_quote_index", "no_candidate"}:
         assert second["scores"] is None and qa["score"] == 75
+        assert second["assessment_status"] == ("unassessable" if defect in {"unassessable", "no_candidate"} else "failed")
+        assert second["assessment_reason"] and second["answer_quote"] is None
+        assert second["assessment_retryable"] is (defect not in {"oversized", "unassessable", "no_candidate"})
     else:
         assert second["scores"] == {"understanding": 25, "clarity": None, "evidence": None}
-        assert qa["score"] == 50
+        assert second["assessment_status"] == "evaluated" and second["answer_quote"] in answers[1]
+        assert second["evidence_id"] == "qa-1" and qa["score"] == 50
+        if defect == "indexed_quote":
+            assert second["answer_quote"] == "추가 근거를 확인했습니다."
+        if defect == "fragmented_answer":
+            assert second["answer_quote"] == answers[1]

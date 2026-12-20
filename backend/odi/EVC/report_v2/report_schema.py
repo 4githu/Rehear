@@ -76,12 +76,14 @@ class ReportGenerationMetadata(StrictModel):
     transcript_word_count: int = Field(ge=0)
     warnings: list[str] = Field(default_factory=list)
     stt_provider: Literal["deepgram", "azure"] | None = None
+    language: str | None = None
 
 
 class ReportScore(StrictModel):
     overall_score: int = Field(ge=0, le=100)
     percentile: int | None = Field(default=None, ge=0, le=100)
     presenter_percentile: int | None = Field(default=None, ge=0, le=100)
+    presenter_percentile_reason: Literal["insufficient_comparison_data"] | None = None
     grade: str
     # Accepted when loading an older V2 record, but no longer persisted. The
     # current comparison is returned beside the session at read time.
@@ -161,6 +163,7 @@ class TimelineItem(StrictModel):
     slide: int | None = Field(default=None, ge=1)
     source_step: int = Field(ge=1)
     end_sec: int | None = Field(default=None, ge=0)
+    audience_gaze_ratio: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_ids: list[str] = Field(default_factory=list)
     reaction_ids: list[str] = Field(default_factory=list)
     metric_impacts: dict[Literal["engagement", "clarity", "credibility"], float] = Field(
@@ -223,10 +226,18 @@ class ReportNarrativeOutput(StrictModel):
 
 class QuestionAnswerEvidence(StrictModel):
     question_index: int = Field(ge=0)
+    question_id: str | None = None
     question: str
     intent: str | None = None
+    source_steps: list[int] = Field(default_factory=list)
     answer: str
     answer_duration_sec: float | None = Field(default=None, ge=0.0)
+    answer_speech_rate_sps: float | None = Field(default=None, ge=0.0)
+    question_start_sec: float | None = Field(default=None, ge=0.0)
+    question_end_sec: float | None = Field(default=None, ge=0.0)
+    answer_start_sec: float | None = Field(default=None, ge=0.0)
+    answer_end_sec: float | None = Field(default=None, ge=0.0)
+    question_audio_duration_sec: float | None = Field(default=None, ge=0.0)
 
 
 class QuestionScoreValues(StrictModel):
@@ -237,11 +248,25 @@ class QuestionScoreValues(StrictModel):
 
 class QuestionFeedback(StrictModel):
     question_index: int = Field(ge=0)
+    question_id: str | None = None
+    source_steps: list[int] = Field(default_factory=list)
+    evidence_id: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+    answer_quote: str | None = None
+    assessment_status: Literal["evaluated", "unassessable", "failed"] | None = None
+    assessment_reason: str | None = None
+    assessment_retryable: bool | None = None
     question: str
     intent: str | None = None
     time_sec: float | None = Field(default=None, ge=0.0)
     answer: str
     answer_duration_sec: float | None = Field(default=None, ge=0.0)
+    answer_speech_rate_sps: float | None = Field(default=None, ge=0.0)
+    question_start_sec: float | None = Field(default=None, ge=0.0)
+    question_end_sec: float | None = Field(default=None, ge=0.0)
+    answer_start_sec: float | None = Field(default=None, ge=0.0)
+    answer_end_sec: float | None = Field(default=None, ge=0.0)
+    question_audio_duration_sec: float | None = Field(default=None, ge=0.0)
     scores: QuestionScoreValues | None = None
     strength: str | None = None
     improvement: str | None = None
@@ -253,6 +278,8 @@ class QASessionFeedback(StrictModel):
     summary: str | None = None
     average_answer_seconds: float | None = Field(default=None, ge=0.0)
     answer_speed_score: int | None = Field(default=None, ge=0, le=100)
+    answer_speed_reason: Literal["criteria_not_configured", "insufficient_timing_data"] | None = None
+    answer_speed_measured_count: int | None = Field(default=None, ge=0)
     questions: list[QuestionFeedback] = Field(default_factory=list)
 
 
@@ -264,6 +291,54 @@ class TrainingRecommendation(StrictModel):
     type: str = "VR 훈련"
     priority: bool = False
     evidence_ids: list[str] = Field(default_factory=list)
+
+
+class ReportEvaluation(StrictModel):
+    status: Literal["complete", "partial", "retrying", "unrecoverable"]
+    narrative_status: Literal["complete", "failed", "unrecoverable"]
+    evaluated_questions: int = Field(ge=0)
+    unassessable_questions: int = Field(ge=0)
+    pending_questions: int = Field(ge=0)
+    retryable: bool
+
+
+def report_evaluation(feedback: dict, *, narrative_status=None, retrying=False) -> ReportEvaluation:
+    previous = feedback.get("evaluation") or {}
+    generation = feedback.get("generation") or {}
+    if narrative_status is None:
+        narrative_status = previous.get("narrative_status") or (
+            "complete" if "+openai-insight" in generation.get("generator", "") else "failed"
+        )
+    evaluated = unassessable = pending = 0
+    retryable = narrative_status == "failed"
+    for question in (feedback.get("qa_feedback") or {}).get("questions", []):
+        status = question.get("assessment_status")
+        if status == "evaluated" or (status is None and any(
+            score is not None for score in (question.get("scores") or {}).values()
+        )):
+            evaluated += 1
+        elif status == "unassessable":
+            unassessable += 1
+        else:
+            pending += 1
+            retryable |= question.get("assessment_retryable") is not False
+    if retrying:
+        status = "retrying"
+    elif narrative_status == "complete" and not pending:
+        status = "complete"
+    else:
+        status = "partial" if retryable else "unrecoverable"
+    return ReportEvaluation(status=status, narrative_status=narrative_status,
+        evaluated_questions=evaluated, unassessable_questions=unassessable,
+        pending_questions=pending, retryable=retryable)
+
+
+class QACompletion(StrictModel):
+    status: Literal["not_requested", "unavailable", "partial", "ended_early", "completed"]
+    requested_count: int = Field(ge=0)
+    generated_count: int = Field(ge=0)
+    answered_count: int = Field(ge=0)
+    reason: str | None = None
 
 
 class ReportFeedback(StrictModel):
@@ -283,6 +358,8 @@ class ReportFeedback(StrictModel):
     # not persist it twice.
     qa_history: list[QuestionAnswerEvidence] = Field(default_factory=list, exclude=True)
     qa_feedback: QASessionFeedback | None = None
+    qa_completion: QACompletion | None = None
+    evaluation: ReportEvaluation | None = None
     recommended_trainings: list[TrainingRecommendation] = Field(default_factory=list)
     evidence: list[ReportEvidence] = Field(default_factory=list)
     reaction_trace: list[ReportReactionTrace] = Field(default_factory=list)
@@ -292,6 +369,8 @@ class ReportFinishRequest(StrictModel):
     request_id: UUID
     planned_seconds: int = Field(default=0, ge=0, le=86400)
     qa_seconds: int = Field(default=0, ge=0, le=86400)
+    qa_end_reason: Literal["not_requested", "question_generation_unavailable", "user_skipped", "question_audio_failed", "answer_unavailable", ""] | None = None
+    qa_requested_count: int | None = Field(default=None, ge=0, le=5)
 
 
 class ProvisionalScores(StrictModel):

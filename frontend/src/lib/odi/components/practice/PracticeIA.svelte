@@ -7,11 +7,13 @@
 	let {
 		data,
 		active,
+		initialRunId = '',
 		onselect,
 		onviewchange
 	}: {
 		data: PracticeData;
 		active: PracticeAttempt | null;
+		initialRunId?: string;
 		onselect: (
 			exercise: PracticeExercise,
 			runId: string,
@@ -178,8 +180,10 @@
 			const result = await response.json();
 			const exercise = data.catalog.find((item) => item.id === result.metric_id && item.available);
 			if (!exercise) throw new Error('이 연습은 현재 사용할 수 없습니다.');
+			if (result.source_question_key && !result.source_question) throw new Error('원본 질문을 더 이상 확인할 수 없습니다.');
 			if (!Array.isArray(result.stages)) throw new Error('연습 단계 정보가 올바르지 않습니다.');
-			training = exercise;
+			const selectedExercise = result.source_question ? { ...exercise, task: `질문: ${result.source_question.text}\n핵심 답변을 먼저 말하고 근거나 실제 사례를 덧붙여 주세요.` } : exercise;
+			training = selectedExercise;
 			skill = exercise.group;
 			runId = id;
 			runStages = result.stages;
@@ -195,7 +199,7 @@
 			restoredAttemptId = latest?.attempt_id ?? '';
 			restoredState = latest?.state ?? '';
 			if (!latest) {
-				onselect(exercise, id, stage);
+				onselect(selectedExercise, id, stage);
 				view = 'session';
 			} else if (latest.state === 'completed') {
 				view = 'result';
@@ -209,6 +213,7 @@
 	}
 	onMount(() => {
 		void loadRuns();
+		if (initialRunId) void restore(initialRunId);
 	});
 	$effect(() => {
 		if (active?.state !== 'completed' || !runId || restoredAttemptId) return;

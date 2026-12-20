@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localizeMetricText } from './reportViewModel';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import MetricBadge from './MetricBadge.svelte';
 	import ReportEvidenceDisclosure from './ReportEvidenceDisclosure.svelte';
@@ -74,7 +75,7 @@
 	}
 
 	function metricLabel(metric: ReportDetailMetric) {
-		return metric.label ?? labels[metric.id] ?? metric.id;
+		return metric.label && metric.label !== metric.id ? metric.label : labels[metric.id] ?? metric.id;
 	}
 
 	function evidenceSummary(metric: ReportDetailMetric) {
@@ -158,10 +159,10 @@
 										<div>
 											<img src={reportDetailInterpretation} alt="" /><strong>{tr($siteLocale, "종합 해석")}</strong>
 											<p>
-												{metric.reason ?? metric.summary ??
+												{localizeMetricText(metric.reason ?? metric.summary ??
 													(metric.score === null || metric.score === undefined
 														? tr($siteLocale, "현재 입력으로 평가할 수 없습니다.")
-														: `${scoreGrade(metric.score)} 수준으로 평가된 항목입니다.`)}
+														: `${scoreGrade(metric.score)} 수준으로 평가된 항목입니다.`), label => tr($siteLocale, label))}
 											</p>
 										</div>
 										<div>
@@ -181,7 +182,7 @@
 										<div>
 											<img src={reportDetailCoaching} alt="" /><strong>{tr($siteLocale, "코칭 제안")}</strong>
 											<p class="coaching">
-												{metric.coaching ?? tr($siteLocale, "평가 가능한 근거가 수집된 뒤 코칭 제안을 제공합니다.")}
+												{localizeMetricText(metric.coaching ?? tr($siteLocale, "평가 가능한 근거가 수집된 뒤 코칭 제안을 제공합니다."), label => tr($siteLocale, label))}
 											</p>
 										</div>
 									</div>

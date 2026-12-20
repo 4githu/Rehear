@@ -186,7 +186,7 @@
 				<img class="profile-icon" src={displayProfileImage} alt="" />
 				<span class="account-copy">
 					<strong class="text-body-medium">{isLoggedIn ? displayName : ($locale === 'ko' ? '마이페이지' : 'My Page')}</strong>
-					<small class="text-caption-nav">{isLoggedIn ? copy($locale, displayLevel) : t($locale, 'signInHint')}</small>
+					<small class="text-caption-nav">{isLoggedIn ? copy($locale, displayLevel) : t($locale, 'signInHint')}{#if $odiuser?.experience} Lv. {$odiuser.experience.level}{/if}</small>
 				</span>
 			</div>
 

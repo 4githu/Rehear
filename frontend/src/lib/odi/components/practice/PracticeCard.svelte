@@ -1,6 +1,6 @@
 <script lang="ts">
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
-	import type { PracticeExercise } from '$lib/odi/domain/practice';
+	import { practiceDifficultyLabels, type PracticeExercise } from '$lib/odi/domain/practice';
 	import { practiceIcon } from '$lib/odi/icons/practice';
 	import arrowLeft from '$lib/odi/icons/figma-ui/practice-arrow-left.svg';
 	import AnimatedProgress from '../common/AnimatedProgress.svelte';
@@ -17,16 +17,17 @@
 	} = $props();
 </script>
 
-<button class="practice-card" disabled={!exercise.available} data-api-gap={!exercise.available ? `practice-unavailable-${exercise.id}` : undefined} onclick={onselect}
+<button class="practice-card" disabled={!exercise.available && exercise.execution_mode !== 'xr'} data-api-gap={!exercise.available && exercise.execution_mode !== 'xr' ? `practice-unavailable-${exercise.id}` : undefined} onclick={onselect}
 	><div class="card-top">
 		<img class="practice-icon" src={practiceIcon(exercise.id)} alt="" />
 		<div>
 			<h3>{exercise.title}</h3>
 			<p title={exercise.task}>{exercise.task}</p>
+			{#if exercise.difficulty}<small>{tr($siteLocale, practiceDifficultyLabels[exercise.difficulty])}</small>{/if}
 		</div>
 		<span class="card-arrow" aria-hidden="true"><img src={arrowLeft} alt="" /></span>
 	</div>
-	{#if exercise.available}<footer>
+	{#if exercise.execution_mode === 'xr'}<p class="soon">VR 훈련 · 헤드셋 필요</p>{:else if exercise.available}<footer>
 			<span>Lv. {level}</span><AnimatedProgress
 				max={3}
 				value={progress}

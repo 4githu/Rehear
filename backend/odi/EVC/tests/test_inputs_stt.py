@@ -1,4 +1,6 @@
 import asyncio
+import wave
+import struct
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,8 @@ from odi.EVC.schema import SpeechTextResult, SpeechWord
 from odi.EVC.speech2text import (
     STTProviderConfigurationError,
     STTProviderError,
+    STTUnverifiedEmptyTranscriptError,
+    is_verified_quiet_wav,
     normalize_deepgram_response,
     normalize_provider_name,
     transcribe_audio,
@@ -80,10 +84,12 @@ def test_context_normalization_validates_slide_language_and_events() -> None:
         slide_reference=False,
         event_signals='{"information_dense": 0.6}',
         client_time_s=2.5,
+        audience_gaze_ratio=0.625,
     )
     assert context.slide_reference is True
     assert context.event_signals.slide_reference == 1.0
     assert context.event_signals.information_dense == 0.6
+    assert context.audience_gaze_ratio == 0.625
 
     with pytest.raises(InputValidationError):
         normalize_segment_context(
@@ -176,6 +182,44 @@ def test_async_stt_boundary_supports_test_provider_and_retries(tmp_path: Path) -
         )
         assert result.transcript == "ok"
         assert provider.calls == 2
+
+    asyncio.run(scenario())
+
+
+def _pcm16_wav(path: Path, sample: int) -> Path:
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        wav.writeframes(struct.pack("<hh", sample, -sample) * 8000)
+    return path
+
+
+def test_empty_recognition_distinguishes_quiet_and_recoverable_audio(tmp_path) -> None:
+    quiet = _pcm16_wav(tmp_path / "quiet.wav", 0)
+    audible = _pcm16_wav(tmp_path / "audible.wav", 1800)
+    assert is_verified_quiet_wav(quiet)
+    assert not is_verified_quiet_wav(audible)
+    assert not is_verified_quiet_wav(tmp_path / "unknown.mp3")
+
+    class Provider:
+        def __init__(self, recover=False):
+            self.calls = 0
+            self.recover = recover
+
+        def transcribe(self, *_):
+            self.calls += 1
+            return SpeechTextResult(transcript="recognized" if self.recover and self.calls > 1 else "")
+
+    async def scenario():
+        silence = Provider()
+        assert (await transcribe_audio(quiet, provider=silence, verify_empty_audio=True)).transcript == ""
+        assert silence.calls == 1
+        retry = Provider(recover=True)
+        assert (await transcribe_audio(audible, provider=retry, verify_empty_audio=True)).transcript == "recognized"
+        assert retry.calls == 2
+        failed = Provider()
+        with pytest.raises(STTUnverifiedEmptyTranscriptError):
+            await transcribe_audio(audible, provider=failed, verify_empty_audio=True, retries=1)
+        assert failed.calls == 2
 
     asyncio.run(scenario())
 

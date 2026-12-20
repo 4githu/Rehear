@@ -8,11 +8,13 @@
 	import { onMount } from 'svelte';
 	import presenimage from '$lib/odi/assets/session-presentation-preview.webp';
 
-	import { session, template, type PresentationTemplate } from '$lib/odi/stores';
+	import { odiuser, session, template, type PresentationTemplate } from '$lib/odi/stores';
 	import { auth } from '$lib/stores/mainauth';
 	import SessionConfirmCard from '$lib/odi/components/session/SessionConfirmCard.svelte';
 	import SessionModeModal from '$lib/odi/components/session/SessionModeModal.svelte';
 	import { formatDurationMinutes } from '$lib/odi/utils/duration';
+	import { audienceCountDefault, isAudienceCount } from '$lib/odi/domain/audienceCount';
+	import { isSupportedPresentationPlace } from '$lib/odi/domain/presentationEnvironment';
 
 	import { goggle } from '$lib/odi/icons';
 	import sessiontime from '$lib/odi/icons/figma-ui/session-summary-voice.svg';
@@ -38,16 +40,29 @@
 		return null;
 	}
 
-	onMount(() => {
+	onMount(() => { void initialize(); });
+	async function initialize() {
+		if (!template.get()) {
+			await odiuser.requireUser();
+			template.loadFromRecent();
+		}
 		const current = getPresentationDraft();
 		if (current === null) {
 			startError = '발표 자료 PDF를 업로드한 뒤 세션을 시작해주세요.';
 			void goto('/session/presentation/upload');
 			return;
 		}
+		if (!isAudienceCount(current.audience.audience_count === undefined ? audienceCountDefault : current.audience.audience_count)) {
+			void goto('/session/presentation/AIsetup');
+			return;
+		}
+		if (!isSupportedPresentationPlace(current.environment.place)) {
+			void goto('/session/presentation');
+			return;
+		}
 		draft = current;
 		clientReady = true;
-	});
+	}
 
 	async function getCurrentEmail() {
 		// 레이아웃에 남아 있을 수 있는 이전 인증 store 대신 서버 쿠키를 다시 확인합니다.

@@ -113,12 +113,10 @@ def ensure_user_temp_path(user_id: str, storage_path: str) -> Path:
 
 
 def get_pdf_page_count(pdf_path: Path) -> int | None:
+    fitz = load_pdf_backend()
     try:
-        fitz = load_pdf_backend()
-        doc = fitz.open(pdf_path)
-        page_count = doc.page_count
-        doc.close()
-        return page_count
+        with fitz.open(pdf_path) as doc:
+            return None if doc.needs_pass else doc.page_count
     except Exception:
         return None
 
@@ -149,7 +147,14 @@ async def save_temp_upload(user_id: str, role: str, upload: UploadFile) -> dict[
     finally:
         await upload.close()
 
-    page_count = get_pdf_page_count(target_path) if suffix == ".pdf" else None
+    try:
+        page_count = get_pdf_page_count(target_path) if suffix == ".pdf" else None
+        if suffix == ".pdf" and not page_count:
+            raise HTTPException(422, "PDF를 열 수 없거나 페이지가 없습니다. 올바른 PDF를 다시 업로드해 주세요.")
+    except HTTPException:
+        target_path.unlink(missing_ok=True)
+        upload_dir.rmdir()
+        raise
 
     return {
         "storage_path": as_storage_path(target_path),
@@ -364,6 +369,18 @@ def commit_template_files(user_id: str, template: dict[str, Any]) -> tuple[dict[
         }
 
         files["slide"] = committed_slide
+
+    elif slide_ref and slide_ref.get("storage_path") and not slide_ref.get("image_manifest_path"):
+        image_result = render_pdf_to_images(
+            pdf_path=path_from_storage_path(slide_ref["storage_path"]),
+            output_dir=slide_images_dir,
+            original_name=slide_ref.get("original_name") or "slide.pdf",
+        )
+        files["slide"] = {
+            **slide_ref,
+            "page_count": image_result["page_count"],
+            "image_manifest_path": image_result["image_manifest_path"],
+        }
 
     paper_ref = files.get("paper")
     if paper_ref and paper_ref.get("storage_path") and paper_ref.get("status") == "temp":

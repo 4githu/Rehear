@@ -48,6 +48,13 @@ export default defineConfig({
 		)
 	},
 	plugins: [
+		...(process.env.REHEAR_E2E_FIREBASE_FIXTURE === '1' ? [{
+			name: 'rehear-isolated-firebase-handoff', enforce: 'pre' as const,
+			transform(code: string, id: string) {
+				if (!id.replaceAll('\\', '/').endsWith('/src/lib/odi/stores/session.ts')) return;
+				return code.replace("'$lib/odi/firebase/session-materials'", JSON.stringify(path.join(dirname, 'tests/fixtures/session-materials.mjs').replaceAll('\\', '/')));
+			}
+		}] : []),
 		tailwindcss(),
 		sveltekit(),
 		paraglideVitePlugin({

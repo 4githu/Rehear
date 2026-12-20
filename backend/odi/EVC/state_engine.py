@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import math
 import random
-from .audience_config import build_audience_layout, validate_audience_count
+from .audience_config import build_audience_layout, validate_audience_count, validate_audience_placements
 from .schema import (
     AudienceProfile,
     AudienceRuntimeState,
@@ -51,6 +51,7 @@ def initialize_audiences(
 ) -> list[AudienceRuntimeState]:
     count = options.audience_count
     layout = build_audience_layout(count)
+    placements = {item.agent_id: item for item in validate_audience_placements(options.audience_layout, count)} if options.audience_layout is not None else {}
     agent_rngs = rngs if rngs is not None else create_agent_rngs(seed, count)
     expected_ids = {agent_id for agent_id, _, _ in layout}
     if set(agent_rngs) != expected_ids:
@@ -88,6 +89,13 @@ def initialize_audiences(
                 GazeHead=gaze_head,
             ),
         )
+        if placement := placements.get(agent_id):
+            profile = profile.model_copy(update={
+                "row": "middle" if placement.row.startswith("extra_") else placement.row,
+                "seat": placement.seat, "has_laptop": placement.has_laptop,
+                "seat_id": placement.seat_id, "actor_code": placement.actor_code,
+                "conversation_partner_id": placement.conversation_partner_id,
+            })
         audiences.append(
             AudienceRuntimeState(
                 agent_id=agent_id,

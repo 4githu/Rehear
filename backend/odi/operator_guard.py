@@ -8,6 +8,7 @@ import os
 import secrets
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from fastapi import HTTPException, Request, Response
 
@@ -56,7 +57,7 @@ def require_unlock(request: Request):
 def verify_unlock(request: Request, response: Response, password: str):
     salt, digest = password_record()
     path = directory() / 'unlock-attempts.db'
-    with sqlite3.connect(path, timeout=5) as db:
+    with closing(sqlite3.connect(path, timeout=5)) as db, db:
         os.chmod(path, 0o600)
         db.execute('CREATE TABLE IF NOT EXISTS guard (id INTEGER PRIMARY KEY, failures INTEGER NOT NULL, blocked_until REAL NOT NULL)')
         db.execute('BEGIN IMMEDIATE')

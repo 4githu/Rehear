@@ -19,6 +19,9 @@
 	let reportSession = $state(null as ReportSession | null);
 	let loading = $state(true);
 	let errorMessage = $state('');
+	let retryingEvaluation = $state(false);
+	let retryEvaluationError = $state('');
+	let retryRequestId: string | undefined;
 
 	const sessionId = $derived(page.params.session_id ?? '');
 	const reportViewVersion = $derived(
@@ -35,6 +38,9 @@
 		reportSession = null;
 		loading = true;
 		errorMessage = '';
+		retryingEvaluation = false;
+		retryEvaluationError = '';
+		retryRequestId = undefined;
 
 		try {
 			if (!targetSessionId) throw new Error('세션 ID가 없습니다.');
@@ -44,11 +50,66 @@
 			const result = await session.getReport(targetSessionId);
 			if (version !== requestVersion) return;
 			reportSession = result as unknown as ReportSession;
+			if (reportSession.feedback?.evaluation?.status === 'retrying') void waitForEvaluation(targetSessionId, version);
 		} catch (error) {
 			if (version !== requestVersion) return;
 			errorMessage = error instanceof Error ? error.message : '리포트를 불러오지 못했습니다.';
 		} finally {
 			if (version === requestVersion) loading = false;
+		}
+	}
+
+
+	async function refreshEvaluation(target: string, version: number) {
+		const updated = await session.getReport(target) as unknown as ReportSession;
+		if (version === requestVersion) reportSession = updated;
+		return updated.feedback?.evaluation;
+	}
+
+	async function waitForEvaluation(target: string, version: number) {
+		retryingEvaluation = true;
+		try {
+			for (let attempt = 0; attempt < 60 && version === requestVersion; attempt++) {
+				await new Promise(resolve => setTimeout(resolve, 2000));
+				if (version !== requestVersion) return;
+				const evaluation = await refreshEvaluation(target, version);
+				if (evaluation?.status !== 'retrying') { retryRequestId = undefined; return; }
+			}
+		} catch {
+			if (version === requestVersion) retryEvaluationError = copy($locale, '재평가 상태를 불러오지 못했습니다.');
+		} finally {
+			if (version === requestVersion) retryingEvaluation = false;
+		}
+	}
+
+	async function retryEvaluation() {
+		const target = reportSession;
+		if (!target?.report_retry_pin || retryingEvaluation) return;
+		const version = requestVersion;
+		retryingEvaluation = true;
+		retryEvaluationError = '';
+		retryRequestId ??= crypto.randomUUID();
+		try {
+			await session.retryReport(target.report_retry_pin, 0, 0, retryRequestId);
+			retryRequestId = undefined;
+		} catch {
+			if (version !== requestVersion) return;
+			retryEvaluationError = copy($locale, '재평가 요청을 완료하지 못했습니다. 다시 시도해 주세요.');
+		}
+		if (version !== requestVersion) return;
+		try {
+			const evaluation = await refreshEvaluation(target.session_id, version);
+			if (evaluation?.status === 'retrying') {
+				retryEvaluationError = '';
+				await waitForEvaluation(target.session_id, version);
+			} else if (evaluation?.status === 'complete') {
+				retryEvaluationError = '';
+				retryRequestId = undefined;
+			}
+		} catch {
+			if (version === requestVersion) retryEvaluationError = copy($locale, '재평가 상태를 불러오지 못했습니다.');
+		} finally {
+			if (version === requestVersion) retryingEvaluation = false;
 		}
 	}
 
@@ -121,6 +182,9 @@
 				onOpenPrevious={openPreviousReports}
 				onDownload={downloadReport}
 				onStartTraining={startTraining}
+				onRetryEvaluation={retryEvaluation}
+				{retryingEvaluation}
+				{retryEvaluationError}
 			/>
 		{/if}
 	{/if}

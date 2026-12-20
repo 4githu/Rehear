@@ -6,10 +6,8 @@
 	import {
 		DEFAULT_REPORT_VIEW_VERSION,
 		resolveReportViewVersion,
-		resolveSTTProviderPreference,
 		resolveTimelineVideoPreference,
-		type AvailableReportViewVersion,
-		type STTProviderPreference
+		type AvailableReportViewVersion
 	} from '$lib/odi/components/report/reportPreferences';
 
 	const titleId = 'report-settings-modal-title';
@@ -18,7 +16,6 @@
 
 	let selectedVersion = $state<AvailableReportViewVersion>(DEFAULT_REPORT_VIEW_VERSION);
 	let showTimelineVideo = $state(true);
-	let sttProvider = $state<STTProviderPreference>('deepgram');
 	let evaluationProvider = $state<'default' | 'gpt' | 'jev'>('default');
 	let initialized = $state(false);
 	let saving = $state(false);
@@ -31,7 +28,6 @@
 		showTimelineVideo = resolveTimelineVideoPreference(
 			$odiuser.config?.preferences?.show_timeline_video
 		);
-		sttProvider = resolveSTTProviderPreference($odiuser.config?.preferences?.stt_provider);
 		const choice = $odiuser.config?.preferences?.evaluation_provider;
 		evaluationProvider = choice === 'gpt' || choice === 'jev' ? choice : 'default';
 		initialized = true;
@@ -53,7 +49,7 @@
 					...(user.config.preferences ?? {}),
 					report_view_version: selectedVersion,
 					show_timeline_video: showTimelineVideo,
-					stt_provider: sttProvider,
+					stt_provider: 'azure',
 					evaluation_provider: evaluationProvider
 				}
 			});
@@ -71,7 +67,7 @@
 		<header>
 			<p>Settings</p>
 			<h2 id={titleId}>{tr($siteLocale, "Re:hear 계정 설정")}</h2>
-			<span>{tr($siteLocale, "리포트 표시 방식과 XR 세션 음성 인식 공급자를 선택하세요.")}</span>
+			<span>{tr($siteLocale, "리포트 표시 방식과 발화 구간 평가 방식을 설정하세요.")}</span>
 		</header>
 
 		<fieldset>
@@ -105,15 +101,8 @@
 
 		<fieldset>
 			<legend>{tr($siteLocale, "XR 음성 인식")}</legend>
-			<label class:selected={sttProvider === 'deepgram'}>
-				<input type="radio" name="stt-provider" value="deepgram" bind:group={sttProvider} />
-				<span><strong>Deepgram</strong><small>{tr($siteLocale, "발표와 Q&A 답변을 Deepgram으로 인식합니다.")}</small></span>
-			</label>
-			<label class:selected={sttProvider === 'azure'}>
-				<input type="radio" name="stt-provider" value="azure" bind:group={sttProvider} />
-				<span><strong>Azure Speech</strong><small>{tr($siteLocale, "발표와 Q&A 답변을 Azure Speech로 인식합니다.")}</small></span>
-			</label>
-			<p class="provider-note">{tr($siteLocale, "서버에 선택한 공급자의 API 키가 없으면 XR 세션 시작이 차단되며 자동 전환되지 않습니다.")}</p>
+			<p><strong>Azure Speech</strong></p>
+			<p class="provider-note">{tr($siteLocale, "발표와 Q&A 답변을 Azure Speech로 인식합니다.")}</p>
 		</fieldset>
 
         <fieldset>

@@ -74,6 +74,22 @@ def test_answer_drives_next_question_without_exceeding_web_total():
     asyncio.run(run())
 
 
+def test_five_answer_turns_are_saved_for_general_presentation():
+    async def run():
+        store, record, token = await setup(5)
+        provider = Provider()
+        async def transcribe(_):
+            return "발표와 관련된 실제 답변입니다."
+        for index in range(5):
+            result = await submit_answer(session_id=record.session_id, token=token, index=index,
+                request_id=uuid4(), audio=wav(), store=store, provider=provider,
+                transcriber=transcribe, next_audience_id="audience_02" if index < 4 else "")
+            assert result['saved'] and result['total'] == 5
+            assert bool(result['next_question']) == (index < 4)
+        assert len(record.qa_answers) == 5
+    asyncio.run(run())
+
+
 def test_answer_retains_a_selected_planned_question_until_the_budget_is_spent():
     async def run():
         store, record, token = await setup(2)
@@ -106,7 +122,7 @@ def test_answer_retains_a_selected_planned_question_until_the_budget_is_spent():
         assert [question.id for question in record.generated_questions] == ["q1", "q2"]
         assert record.qa_answers[1]["question"] == planned.question
         assert final["total"] == 2 and final["next_question"] is None
-        assert presented_to_provider == [planned.model_dump(mode="json")]
+        assert presented_to_provider == [planned.model_dump(mode="json", exclude={"source_evidence"})]
 
     asyncio.run(run())
 

@@ -120,9 +120,9 @@
 	}
 
 	const placeItems = $derived([
-		{ label: copy($locale, "강의실"), value: "강의실", icon: 강의실콘 },
+		{ label: `${copy($locale, "강의실")} · ${$locale === 'en' ? 'Coming soon' : '준비 중'}`, value: "강의실", icon: 강의실콘, disabled: true },
 		{ label: copy($locale, "세미나실"), value: "세미나실", icon: 세미나실콘 },
-		{ label: copy($locale, "학회 발표장"), value: "학회 발표장", icon: 학회장콘 }
+		{ label: `${copy($locale, "학회 발표장")} · ${$locale === 'en' ? 'Coming soon' : '준비 중'}`, value: "학회 발표장", icon: 학회장콘, disabled: true }
 	]);
 
 	const questionTicks = $derived([0, 1, 2, 3, 4, 5].map((value) => ({ value, label: value === 0 ? ($locale === 'ko' ? '0개' : '0') : copy($locale, `${value}개`) })));
@@ -249,6 +249,7 @@
 						itemWidth="calc((100% - 40px) / 3)"
 						bind:selected={place}
 					/>
+					<p class="text-caption-medium">{$locale === 'en' ? 'The seminar room is currently available. Other environments are coming soon.' : '현재 회의실 환경(세미나실)에서 발표를 연습할 수 있습니다.'}</p>
 				</div>
 			</div>
 			</div>

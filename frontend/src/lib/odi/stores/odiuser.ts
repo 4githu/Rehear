@@ -13,6 +13,7 @@ export type OdiUser = {
   auth_id: string | null;
   recent_template: JsonObject | null;
   config: JsonObject;
+  experience?: { total_xp: number; level: number; current_exp: number; next_level_exp: number };
   created_at: string;
   updated_at: string;
 };
@@ -246,6 +247,18 @@ export const odiuser = {
 
     const data = await fetchJson(res);
     store.set(data.user);
+    return data.user as OdiUser;
+  },
+
+  async updateWeeklyGoal(practice_frequency: 2 | 3 | 5) {
+    const owner = get(store)?.user_id;
+    if (!owner) throw new Error('ODI 유저가 없습니다.');
+    const response = await fetch(`${API}/odi/db/me/weekly-goal`, {
+      method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ practice_frequency })
+    });
+    const data = await fetchJson(response);
+    if (get(store)?.user_id === owner && data.user?.user_id === owner) store.set(data.user);
     return data.user as OdiUser;
   },
 

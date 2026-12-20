@@ -18,12 +18,14 @@ from uuid import UUID, uuid4
 from .schema import (
     AudienceRuntimeState,
     GeneratedQuestion,
+    GeneratedQuestionSet,
+    PendingAudioRecovery,
     QuestionGenerationResponse,
     SlideInfo,
     SmartStartOptions,
     TranscriptSegment,
 )
-from .config import EVC_MAX_SESSIONS, EVC_SESSION_TTL_S, EVC_MAX_PENDING_UPDATES
+from .config import EVC_MAX_SESSIONS, EVC_SESSION_TTL_S, EVC_MAX_PENDING_UPDATES, PRODUCT_STT_PROVIDER
 from .playback_policy import TimingTrace
 from .state_engine import create_agent_rngs, initialize_audiences
 from .report_schema import (
@@ -51,6 +53,10 @@ class SessionCapacityError(SessionStoreError):
     pass
 
 
+class PendingAudioRecoveryError(SessionStoreError):
+    pass
+
+
 @dataclass
 class SessionRecord:
     session_id: UUID
@@ -72,6 +78,8 @@ class SessionRecord:
     updated_at: datetime
     last_access_monotonic: float
     evaluation_provider_name: str | None = None
+    planned_seconds: int | None = None
+    speech_language: str | None = None
     step: int = 0
     pending_updates: int = 0
     timing_traces: OrderedDict[UUID, TimingTrace] = field(default_factory=OrderedDict)
@@ -80,6 +88,7 @@ class SessionRecord:
     # per listener without waiting for a slow STT/LLM request's session lock.
     reaction_scheduler: object | None = field(default=None, repr=False)
     accepted_client_time_s: float = 0.0
+    pending_audio_recovery: PendingAudioRecovery | None = None
     segment_notes: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     request_cache: OrderedDict[UUID, object] = field(default_factory=OrderedDict)
@@ -92,12 +101,19 @@ class SessionRecord:
     question_generated_at: datetime | None = None
     question_generation_request_id: UUID | None = None
     question_generation_error: str | None = None
+    question_generation_retryable: bool = False
+    question_requested_count: int | None = None
+    question_initial_count: int | None = None
+    question_generation_pending_result: GeneratedQuestionSet | None = None
     question_response_cache: OrderedDict[UUID, QuestionGenerationResponse] = field(
         default_factory=OrderedDict
     )
     qa_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
     qa_answers: dict[int, dict] = field(default_factory=dict)
     qa_audience_bindings: dict[int, str] = field(default_factory=dict)
+    qa_speech_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    qa_speech_cache: dict[int, tuple[tuple[str, ...], bytes, str]] = field(default_factory=dict, repr=False)
+    qa_typecast_voice_ids: dict[str, str] | None = field(default=None, repr=False)
     report_segments: list[ReportSegmentRecord] = field(default_factory=list)
     report_reactions: list[ReportReactionRecord] = field(default_factory=list)
     report_generation_status: Literal[
@@ -144,7 +160,7 @@ class SessionStore:
         owner_user_id: str | None = None,
         template_id: str | None = None,
         pre_session_pin: str | None = None,
-        stt_provider_name: Literal["deepgram", "azure"] = "deepgram",
+        stt_provider_name: Literal["deepgram", "azure"] = PRODUCT_STT_PROVIDER,
         evaluation_provider_name: str | None = None,
     ) -> tuple[SessionRecord, str]:
         async with self._store_lock:
@@ -174,6 +190,9 @@ class SessionStore:
                 pre_session_pin=pre_session_pin,
                 stt_provider_name=stt_provider_name,
                 evaluation_provider_name=evaluation_provider_name,
+                planned_seconds=options.planned_seconds,
+                speech_language=options.speech_language,
+                question_requested_count=options.qa_requested_count,
                 created_at=now,
                 updated_at=now,
                 last_access_monotonic=self._clock(),

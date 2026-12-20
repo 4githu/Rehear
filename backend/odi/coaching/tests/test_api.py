@@ -88,3 +88,19 @@ def test_manual_script_rejects_missing_source_before_ai(api):
         },
     )
     assert result.status_code == 422
+
+
+def test_qa_structure_is_available_with_actual_catalog_classification(api):
+    client, calls = api
+    catalog = {item["id"]: item for item in client.get("/coaching/practice").json()["catalog"]}
+    exercise = catalog["qa_answer_structure"]
+    assert (exercise["group"], exercise["axis"], exercise["difficulty"], exercise["available"]) == ("qa", "credibility", "normal", True)
+    assert "질문:" in exercise["task"]
+    assert catalog["filler_words"]["difficulty"] == "easy"
+    assert catalog["evidence_use"]["difficulty"] == "normal"
+    assert catalog["claim_evidence_link"]["difficulty"] == "hard"
+    assert catalog["gaze"]["execution_mode"] == "xr"
+    attempt_id = str(uuid4())
+    response = client.post("/coaching/practice/attempts", data={"attempt_id": attempt_id, "metric_id": exercise["id"]}, files={"audio": ("answer.wav", wav(), "audio/wav")})
+    assert response.status_code == 200
+    assert calls == [attempt_id]
