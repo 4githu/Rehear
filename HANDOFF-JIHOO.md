@@ -6,19 +6,19 @@
 
 | 저장소 | 브랜치 | 제품 코드 기준 커밋 |
 | --- | --- | --- |
-| Rehear-integration | `codex/rehear-integration` | `511abd2` |
+| Rehear-integration | `codex/rehear-integration` | `24dc121` |
 | Rehear-unity | `dev/bora` | `01f9451a` |
 
-실제 배포 대상이 확정되면 해당 SHA를 다시 기록한다. 반응형 브랜치까지 통합한 리비전으로 최종 웹 화면을 검증한다.
+반응형 변경을 통합한 제품 코드에서 웹 검증을 완료했다. 실제 배포 대상이 확정되면 해당 SHA를 다시 기록한다.
 
 ## 로컬에서 확인한 결과
 
-- 백엔드 회귀 612개, 웹 단위 147개, 웹 E2E 15개 통과. Mac 전용 배포 시험 및 Windows 심볼릭 링크 시험은 분리했다.
+- 기존 통합 제품의 백엔드 회귀 612개 통과. 최종 반응형 통합 제품 코드 `24dc121`에 해당하는 검증에서 백엔드 집중 회귀 176개, 웹 단위 189개, 기존 웹 E2E 15개 및 반응형 E2E 40개가 통과했다. Svelte 검사 오류·경고 0개, Node 빌드 성공. Mac 전용 배포 시험 및 Windows 심볼릭 링크 시험은 분리했다.
 - 제공된 발표 WAV 6개로 Azure 전사, OpenAI 질문·보고서, Typecast 질문 음성을 호출했다. 보고서 6/6 완료, 답변 17/17 평가·저장을 확인했다.
 - 실제 로컬 Firebase에서 4~10명, 3페이지 PDF, 웹 PIN 게시 및 부분 게시 실패·재발급·새로고침 복구를 검증했다. 실제 Unity 네이티브 Firebase 및 Quest 검증은 남아 있다.
 - 공급자 대역을 사용한 격리 서버에서 보고서 생성 중 프로세스를 종료했다. 재시작 및 중복 요청 시 보고서 1개, 답변 WAV 1개, 100 XP 보존을 확인했다.
 
-[통합 검증 결과](verification/web-unity-integration/WU8/result.md) · [운영 설정 검증](verification/secret-settings/s5-validation.md)
+[최종 검증 요약](VALIDATION.md)
 
 ## 1. Mac mini와 Cloudflare 배포
 
@@ -38,7 +38,7 @@
 
 비밀값은 운영 런타임에 보관한다. Git과 공개 검증 자료에는 키 값을 넣지 않는다.
 
-[운영 비밀 설정 계획](docs/rehear-secret-settings-plan.md)
+[운영 API 설정 절차](ops/README.md#운영-api-설정)
 
 ## 3. 장애 복구와 보고서 일관성
 
@@ -47,14 +47,14 @@
 - [ ] hyejung과 앱 종료·재연결 시 동일 PIN 및 EVC 세션 토큰이 유지되는지 확인한다. 복구 실패 시 정확한 안내와 다음 행동을 표시하는지 확인한다.
 - [ ] Q&A 원본 음성에 대한 소유자 권한과 보고서 삭제 시 음성 삭제를 테스트 계정으로 검증한다.
 
-관련 구현은 [세션 DB](backend/odi/db/odidb.py), [세션 API](backend/odi/db/router.py), [파일 처리](backend/odi/files/service.py), [코칭 API](backend/odi/coaching/router.py), [보고서 서비스](backend/odi/EVC/report_v2/report_service.py)다. [로컬 재현 스크립트](verification/web-unity-integration/WU8/firebase-local/verify_report_restart.py)도 참고한다.
+관련 구현은 [세션 DB](backend/odi/db/odidb.py), [세션 API](backend/odi/db/router.py), [파일 처리](backend/odi/files/service.py), [코칭 API](backend/odi/coaching/router.py), [보고서 서비스](backend/odi/EVC/report_v2/report_service.py)다. 기존 검증 PC에서 로컬 재현 스크립트 `verification/web-unity-integration/WU8/firebase-local/verify_report_restart.py`를 전달받을 수 있다.
 
 ## 4. 제공받을 자료가 필요한 기능
 
 - [ ] Apple Developer의 Services ID, Team ID, Key ID, 서명 키, HTTPS 콜백을 확보하면 실제 신규 로그인, 기존 계정 연결, 릴레이 메일 및 계정 삭제 시 토큰 철회를 검증한다.
 - [ ] 승인된 이용약관·개인정보 처리방침 원문, 버전 및 시행일을 받으면 전문 표시와 서버의 버전별 동의 기록을 연결한다. Q&A 원본 음성 보존 정책도 승인 문구에 반영한다.
 
-Re:hear AI 대화는 제품 기획 보류 상태다. 승인된 정책과 자료가 필요하며 세 기능의 상세 인수인계는 [출시 및 제품 기능 인수인계](docs/rehear-apple-and-policy-handoff.md)에 있다.
+Apple의 설정 변수는 `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_REDIRECT_URI`이며 콜백 경로는 `/auth/apple/callback`이다. 약관은 지원 언어별 승인 원문 및 버전, 시행일, 필수·선택 구분, 개정 재동의 및 기존 가입자 적용 정책을 확정한다. Re:hear AI 대화의 목적, 보고서 컨텍스트, 비용, 기록 저장·삭제 정책은 제품 기획 보류 상태다.
 
 ## 5. hyejung과 공동 검증
 
@@ -71,12 +71,12 @@ Re:hear AI 대화는 제품 기획 보류 상태다. 승인된 정책과 자료�
 
 - [ ] 여섯 사례에서 웹 로그인·PIN 발급부터 Quest 발표·Q&A, 보고서 생성까지 실행한다. 제공된 원본 WAV와 승인된 합성 답변을 사용한다.
 - [ ] 서버에서 질문 수·평가 상태, 사용자별 음성 조회, 보고서 중복 여부, XP 적립을 확인한다. 보고서 5개 탭과 공급자 호출 시간·사용량 및 오류를 기록한다. hyejung의 기기 영상과 같은 세션을 대조한다.
-- [ ] [웹·Unity 통합 계획](docs/rehear-web-unity-integration-plan.md)과 [남은 문제 체크리스트](docs/rehear-remaining-issues-checklist.md)에 완료 상태, 리비전, 증거를 기록한다.
+- [ ] 이 인수인계의 체크리스트에 완료 상태, 리비전, 증거를 기록한다. 기존 검증 PC에 보관된 `docs/rehear-web-unity-integration-plan.md` 및 `docs/rehear-remaining-issues-checklist.md`와도 대조한다.
 
 ## 참고 자료
 
 - [운영 절차](ops/README.md)
-- [전체 통합 인수인계 및 로컬 기록](docs/rehear-web-unity-handoff.md)
-- [최종 WU8 결과](verification/web-unity-integration/WU8/result.md)
+- [최종 검증 요약](VALIDATION.md)
+- Unity 저장소 루트 `HANDOFF-HYEJUNG.md`
 
-원시 검증 영상, 캡처, 로그, WAV 및 테스트 데이터는 기존 검증 PC에 보관되어 있다. 커밋에 포함된 검증 결과 Markdown과 재현 스크립트를 먼저 참고한다.
+상세 통합·운영 설정·반응형 검증 기록은 기존 검증 PC의 `verification/web-unity-integration/WU8/result.md`, `verification/secret-settings/s5-validation.md`, `verification/responsive/report.md`에 보관되어 있다. 개발 계획, 캡처, 로그, 재현 자료와 테스트 데이터는 해당 PC에서 공유받는다.

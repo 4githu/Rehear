@@ -22,6 +22,6 @@ Mac mini에서 `/secret-settings`는 프런트엔드로, `/odi/db/operator/*`는
 4. 환경 설정 값은 런타임 `backend.json`에서 읽고, 운영 화면에 저장한 허용 항목은 `data/operator-secrets/providers.json`에서 우선합니다. `access.json`과 `providers.json`은 persistent data에 있어 서비스 재시작이나 릴리스 전환 후에도 유지됩니다. 이 파일과 운영 키는 Git, 빌드 환경, 검증 로그에 넣지 않습니다. 신규 발표 및 Q&A의 STT 공급자는 Azure Speech로 고정됩니다.
 5. 저장 상태, 재로그인 후 매핑 복원, 실제 Typecast 음성·Azure 전사, 재시작 후 설정 유지, 다른 계정 및 추가 인증이 없는 접근의 차단을 확인합니다. `operator-secrets` 디렉터리 권한은 0700, `access.json` 및 `providers.json`은 0600인지 확인합니다. 실제 비밀값을 캡처하거나 출력하지 않습니다.
 
-실제 배포 검증은 [팀원 인수인계 문서](../docs/rehear-apple-and-policy-handoff.md)를 따릅니다.
+실제 배포 검증은 [jihoo 인수인계 문서](../HANDOFF-JIHOO.md)를 따릅니다.
 
 배포 성공 후 활성·이전 릴리스와 최신 후보를 남기고 오래된 생성 릴리스를 정리합니다. 일반 배포 백업은 최근 3개를 보존하며 최초 이관 백업과 표준 이름 밖의 파일은 자동 삭제하지 않습니다. 사용자 DB·현재 미디어는 이 정리 대상에 포함하지 않습니다.
