@@ -1,5 +1,6 @@
 <!-- src/lib/odi/components/login/OdiGuestModal.svelte -->
 <script lang="ts">
+	import QuestDownload from '$lib/odi/components/common/QuestDownload.svelte';
 	import { locale, copy } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
 	import { API_BASE } from '$lib/config/api';
@@ -9,7 +10,7 @@
 	import Google from '$lib/odi/icons/auth/google.svg';
 	import Mail from '$lib/odi/icons/auth/signup-mail.svg';
 
-    import Lock from "$lib/odi/icons/lock.png";
+
 	import {
 		Close,
 		star as KidStar,
@@ -72,19 +73,10 @@
 			<img src={Close} alt="" />
 		</button>
 
-		<div class="hero">
-			<div class="lock-frame">
-				<img src={Lock} alt="" />
-			</div>
-
-			<p class="welcome text-body-active">{copy($locale, "만나서 반가워요!")}</p>
-
-			<h2 id={titleId} class="modal-title">
-				{copy($locale, "계정을 만들고 맞춤 리포트와")}<br />
-				{copy($locale, "훈련 기능을 이용해보세요")}
-			</h2>
-		</div>
-
+		<QuestDownload expanded />
+		<h2 id={titleId} class="modal-title">
+			{$locale === 'en' ? 'Sign up for personalized reports and practice' : '가입하고 맞춤 리포트와 훈련을 이용하세요'}
+		</h2>
 		<div class="benefits">
 			<div class="benefit-item">
 				<div class="benefit-icon built-in">
@@ -233,42 +225,9 @@
 		object-fit: contain;
 	}
 
-	.hero {
-		width: 100%;
-		max-width: calc(420 * var(--auth-unit));
 
-		display: flex;
-		flex-direction: column;
-		align-items: center;
 
-		gap: calc(4 * var(--auth-unit));
 
-		text-align: center;
-	}
-
-	.lock-frame {
-		width: calc(143 * var(--auth-unit));
-		height: calc(143 * var(--auth-unit));
-
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.lock-frame img {
-		width: calc(143 * var(--auth-unit));
-		height: calc(143 * var(--auth-unit));
-		object-fit: contain;
-	}
-
-	.welcome {
-		width: min(calc(273 * var(--auth-unit)), 100%);
-		color: var(--primary);
-		font-size: var(--odi-font-18, 18px);
-		font-weight: 500;
-		line-height: 135%;
-		letter-spacing: -0.01em;
-	}
 
 	.modal-title {
 		margin-top: 0;

@@ -46,19 +46,19 @@
 
 			<div class="card-row">
 				<SessionTypeCard
-					title="체험 세션"
-					description={`AI 청중 반응부터 결과 리포트까지\nRe:hear의 주요 기능을 경험해요.`}
-					meta="설정한 발표 자료 · 청중 수 적용"
-					badge="추천"
+					title={copy($locale, "체험 세션")}
+					description={copy($locale, "AI 청중 반응부터 결과 리포트까지\nRe:hear의 주요 기능을 경험해요.")}
+					meta={copy($locale, "설정한 발표 자료 · 청중 수 적용")}
+					badge={copy($locale, "추천")}
 					image={ExperienceImage}
 					selected={selectedMode === "experience"}
 					onselect={() => selectedMode = "experience"}
 				/>
 
 				<SessionTypeCard
-					title="일반 세션"
-					description={`방금 설정한 발표 자료와 옵션으로\n실제 세션을 시작해요.`}
-					meta="현재 설정 그대로 진행"
+					title={copy($locale, "일반 세션")}
+					description={copy($locale, "방금 설정한 발표 자료와 옵션으로\n실제 세션을 시작해요.")}
+					meta={copy($locale, "현재 설정 그대로 진행")}
 					image={RegularImage}
 					selected={selectedMode === "regular"}
 					onselect={() => selectedMode = "regular"}
@@ -71,14 +71,14 @@
 				disabled={selectedMode === null || busy}
 				onclick={startSelectedSession}
 			>
-				{busy ? "세션 준비 중..." : "선택한 세션으로 시작하기"}
+				{busy ? copy($locale, "세션 준비 중...") : copy($locale, "선택한 세션으로 시작하기")}
 			</Button>
 			<Button variant="secondary" block disabled={busy} onclick={() => dialog.close()}>
 				{copy($locale, "닫기")}
 			</Button>
 
 			{#if errorMessage}
-				<p class="error-message" role="alert">{errorMessage}</p>
+				<p class="error-message" role="alert">{copy($locale, errorMessage)}</p>
 			{/if}
 		</div>
 </dialog>

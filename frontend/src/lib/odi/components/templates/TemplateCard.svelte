@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import type { StoredTemplate } from '$lib/odi/domain/templates';
 	import { templateTitle } from '$lib/odi/domain/templates';
@@ -20,6 +21,8 @@
 		onselect: () => void;
 		onedit: () => void;
 	} = $props();
+	const en = $derived($siteLocale === 'en');
+	const displayTitle = $derived(sessionTitle($siteLocale, templateTitle(row.template)));
 	const tags = $derived(templateTags(row.template).filter((tag) => tag !== '한국어' && tag !== '혼합'));
 	const icon = $derived(row.template.type === 'presentation'
 		? row.template.environment.place === '학회 발표장' ? figmaTemplatePresentation : figmaTemplateSeminar
@@ -35,7 +38,7 @@
 	<div class="identity">
 		<div class="title-row">
 			<span class="chip" class:interview={row.template.type === 'interview'}>{row.template.type === 'presentation' ? tr($siteLocale, "발표") : tr($siteLocale, "면접")}</span>
-			<h3>{templateTitle(row.template)}</h3>
+			<h3>{displayTitle}</h3>
 		</div>
 		{#if tags.length}
 			<ul class="tags" aria-label={$siteLocale === 'en' ? 'Template tags' : '템플릿 태그'}>
@@ -65,7 +68,7 @@
 				? `${$siteLocale === 'ko' ? '마지막 사용' : 'Last used'} ${recentDate}`
 				: tr($siteLocale, "아직 사용하지 않은 환경")}
 		</p>
-		<span>총 사용 {row.use_count ?? 0}회</span>
+		<span>{en ? `Uses: ${row.use_count ?? 0}` : `총 사용 ${row.use_count ?? 0}회`}</span>
 	</div>
 	<div class="actions">
 		<Button size="sm" width="96px" onclick={onselect}>{tr($siteLocale, "바로 시작")}</Button><Button
@@ -78,7 +81,7 @@
 			onclick={onfavorite}
 			disabled={busy}
 			aria-pressed={favorite}
-			aria-label={`${templateTitle(row.template)} 즐겨찾기 ${favorite ? tr($siteLocale, "해제") : tr($siteLocale, "추가")}`}
+			aria-label={en ? `${favorite ? "Remove from favorites" : "Add to favorites"}: ${displayTitle}` : `${displayTitle} 즐겨찾기 ${favorite ? "해제" : "추가"}`}
 			><img src={favorite ? figmaClose : kid_star} alt="" /></button
 		>
 	</div>

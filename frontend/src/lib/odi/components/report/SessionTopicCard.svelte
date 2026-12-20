@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale, copy } from "$lib/odi/i18n";
 	import type { SessionSummary } from '$lib/odi/domain/sessionSummary';
 	import { school, voice } from '$lib/odi/icons';
@@ -19,7 +20,7 @@
 
 <button type="button" class="topic" class:selected onclick={onselect} aria-pressed={selected}
 	><div><span class="chip" class:interview={latest.type === '면접'}><span class="type-symbol" aria-hidden="true" style:--type-icon={'url("' + (latest.type === '면접' ? voice : school) + '")'}></span>{copy($locale, latest.type)}</span><span class="rounds">{$locale === 'en' ? `${count} ${count === 1 ? 'session' : 'sessions'}` : `${count}회 연습 중`}</span></div>
-	<h3>{latest.title}</h3>
+	<h3>{sessionTitle($locale, latest.title)}</h3>
 	<footer>
 		<small>{$locale === 'en' ? 'Latest ' : '최근 '}{new Date(latest.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}</small><strong>{latest.score ?? '—'}{latest.score != null ? ($locale === 'en' ? ' pts' : '점') : ''}</strong
 		>{#if delta !== null}<span class="delta" class:negative={delta < 0}

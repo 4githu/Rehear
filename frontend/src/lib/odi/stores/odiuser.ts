@@ -3,6 +3,7 @@
 import { API_BASE as API } from '$lib/config/api';
 
 import { goto } from "$app/navigation";
+import { locale } from "$lib/odi/i18n";
 import { writable, get } from "svelte/store";
 import { auth } from "$lib/stores/mainauth";
 
@@ -43,7 +44,7 @@ async function fetchJson(res: Response) {
 
   if (!res.ok) {
     const message = data?.detail ?? data?.message ?? "요청 실패";
-    throw new Error(message);
+    throw new Error(get(locale) === "en" && /[가-힣]/.test(String(message)) ? "Could not complete the request. Please try again." : message);
   }
 
   return data;
@@ -138,10 +139,10 @@ export const odiuser = {
     if (result.status === "odi_authenticated" && result.user) return result.user;
 
     if (result.status === "main_authenticated_needs_odi_join") {
-      throw new Error("Re:hear 이용을 위한 계정 연결이 필요합니다.");
+      throw new Error(get(locale) === "en" ? "Finish setting up your Re:hear account to continue." : "Re:hear 이용을 위한 계정 연결이 필요합니다.");
     }
 
-    throw new Error("로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
+    throw new Error(get(locale) === "en" ? "Please sign in to continue." : "로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
   },
 
   async refreshExperience() {
@@ -222,13 +223,13 @@ export const odiuser = {
     const authPayload = auth.get();
 
     if (authPayload === null) {
-      throw new Error("mainauth가 없습니다.");
+      throw new Error(get(locale) === "en" ? "Please sign in to continue." : "mainauth가 없습니다.");
     }
 
     const authId = authPayload.data?.id;
 
     if (!authId) {
-      throw new Error("mainauth payload에 id가 없습니다.");
+      throw new Error(get(locale) === "en" ? "Your account could not be verified. Please sign in again." : "mainauth payload에 id가 없습니다.");
     }
 
     const res = await fetch(`${API}/odi/db/join`, {
@@ -254,7 +255,7 @@ export const odiuser = {
     const user = get(store);
 
     if (user === null) {
-      throw new Error("ODI 유저가 없습니다.");
+      throw new Error(get(locale) === "en" ? "Your Re:hear profile could not be loaded." : "ODI 유저가 없습니다.");
     }
 
     const res = await fetch(`${API}/odi/db/users/${user.user_id}/config`, {
@@ -289,7 +290,7 @@ export const odiuser = {
     const user = get(store);
 
     if (user === null) {
-      throw new Error("ODI 유저가 없습니다.");
+      throw new Error(get(locale) === "en" ? "Your Re:hear profile could not be loaded." : "ODI 유저가 없습니다.");
     }
 
     const res = await fetch(`${API}/odi/db/users/${user.user_id}/recent-template`, {

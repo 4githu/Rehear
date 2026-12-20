@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from odi.db import odidb
 from odi.operator_secrets import provider_setting
 
+from ..presentation_language import language_tag, localize_report
 from .report_aggregation import aggregate_report
 from .report_draft import QaAssessmentOutcome, ValidatedReportDraft, project_report_draft
 from .report_generation import (
@@ -83,6 +84,7 @@ class _ReportSnapshot(BaseModel):
     reactions: list[ReportReactionRecord]
     qa_history: list[QuestionAnswerEvidence]
     qa_completion: QACompletion | None = None
+    speech_language: str | None = None
     planned_seconds: int
     qa_seconds: int
     stt_provider: Literal["deepgram", "azure"] | None
@@ -250,13 +252,16 @@ async def _generate_final_report(
     planned_seconds: int, qa_seconds: int, provider: ReportInsightProvider | None,
     warnings: list[str], generator: str, policy_mode: ReportPolicyMode | None = None,
     policy: ReportPolicy | None = None, provider_setup_matches: bool = True,
+    speech_language: str | None = None,
 ) -> ReportFeedback:
+    speech_language = speech_language or next((item.context.language for item in segments if item.context), None)
     async def legacy_narrative() -> ReportNarrativeOutput | AIInsight | None:
         if not provider_setup_matches or (provider is None and not provider_setting("OPENAI_API_KEY")):
             return None
         try:
             return await generate_report_insight(
-                build_report_insight_payload(title, slides, segments, reactions),
+                {**build_report_insight_payload(title, slides, segments, reactions),
+                 "language": speech_language or "ko-KR", "qa_history": [item.model_dump() for item in qa_history]},
                 provider=provider, session_id=session_id,
             )
         except ReportInsightProviderError:
@@ -271,7 +276,7 @@ async def _generate_final_report(
         narrative, candidate = await asyncio.gather(
             legacy_narrative(),
             generate_policy_report(session_id=session_id, title=title, slides=slides, segments=segments,
-                                   mode=mode, policy=policy, qa_history=qa_history),
+                                   mode=mode, policy=policy, qa_history=qa_history, speech_language=speech_language),
         )
     report = aggregate_report(
         segments=segments, planned_seconds=planned_seconds, qa_seconds=qa_seconds,
@@ -284,9 +289,12 @@ async def _generate_final_report(
         projected = project_report_draft(report, candidate)
         logger.info(json.dumps({"event": "evc_report_policy_projection", "session_id": session_id,
                                 "projected": projected}, separators=(",", ":")))
+    report.generation.language = speech_language or report.generation.language
     report.qa_history = qa_history
     report.qa_feedback = _build_qa_feedback(qa_history, report.duration.actual_seconds,
                                             candidate if mode == "active" else None, report.generation.language)
+    if speech_language == "en-US":
+        localize_report(report)
     report.evaluation = report_evaluation(report.model_dump(), narrative_status="complete" if narrative else "failed")
     return report
 
@@ -385,6 +393,7 @@ async def _generate_from_snapshot(
         reactions=snapshot.reactions, qa_history=snapshot.qa_history, planned_seconds=snapshot.planned_seconds,
         qa_seconds=snapshot.qa_seconds, provider=provider, warnings=warnings, generator=snapshot.generator,
         policy_mode=snapshot.policy_mode, policy=snapshot.policy, provider_setup_matches=provider_matches,
+        speech_language=snapshot.speech_language,
     )
     report.generation.stt_provider = snapshot.stt_provider
     report.qa_completion = snapshot.qa_completion
@@ -475,7 +484,7 @@ async def finish_session_with_report(
                 title=record.presentation_title, slides=[item.model_copy(deep=True) for item in record.slides],
                 segments=[item.model_copy(deep=True) for item in record.report_segments],
                 reactions=[item.model_copy(deep=True) for item in record.report_reactions],
-                qa_history=qa_history, qa_completion=completion, planned_seconds=record.planned_seconds if record.planned_seconds is not None else payload.planned_seconds,
+                qa_history=qa_history, qa_completion=completion, speech_language=record.speech_language, planned_seconds=record.planned_seconds if record.planned_seconds is not None else payload.planned_seconds,
                 qa_seconds=payload.qa_seconds,
                 stt_provider=record.stt_provider_name, warnings=[], generator="deterministic-v2", provider=provider,
             )
@@ -660,7 +669,10 @@ async def _reassess_completed_report(identity: dict, pre_session: dict, request_
                 if status != "failed" or not source_valid:
                     return None
                 try:
-                    return await generate_report_insight(build_report_insight_payload(title, [], segments, reactions), provider=provider, session_id=evc_id)
+                    return await generate_report_insight(
+                        {**build_report_insight_payload(title, [], segments, reactions),
+                         "language": report.generation.language or "ko-KR", "qa_history": [item.model_dump() for item in history]},
+                        provider=provider, session_id=evc_id)
                 except ReportInsightProviderError:
                     return None
             async def qa_reassessment():
@@ -752,7 +764,8 @@ async def recover_pre_session_report(
             if not qa_state:
                 warnings.append("qa_history_unavailable")
             snapshot = _new_snapshot(
-                title=str(environment.get("title") or "발표"), slides=[], segments=segments, reactions=reactions,
+                title=str(environment.get("title") or ("Presentation" if language_tag(environment.get("speech_language") or environment.get("language")) == "en-US" else "발표")), slides=[], segments=segments, reactions=reactions,
+                speech_language=language_tag(environment.get("speech_language") or environment.get("language")),
                 qa_history=qa_history, qa_completion=completion, planned_seconds=environment.get("duration_seconds") or planned_seconds, qa_seconds=qa_seconds, stt_provider=None,
                 warnings=warnings, generator="deterministic-v2-recovery", provider=provider,
             )

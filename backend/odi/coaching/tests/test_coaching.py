@@ -188,3 +188,32 @@ def test_content_analysis_selects_original_evidence_and_completes(tmp_path, monk
         result = dict(conn.execute("SELECT * FROM practice_attempts WHERE attempt_id='content'").fetchone())
     assert result['state'] == 'completed'
     assert json.loads(result['feedback'])['evidence'] in transcript
+
+
+def test_script_edits_preserve_language_even_with_korean_slides():
+    from odi.coaching.service import check_script
+
+    source = "Imagine opening an app to find a place nearby."
+
+    def provider(model, instruction, payload):
+        assert "Never translate" in instruction
+        assert payload["script"] == source
+        return model(boundaries=[], suggestions=[
+            Suggestion(category="length", start=0, end=len(source), original=source,
+                       replacement=rewrite)
+            for rewrite in ("근처 장소를 찾아보세요.", "Open an app to find a place nearby.")
+        ])
+
+    result = check_script(source, ["발표 자료"], provider=provider)
+    assert [s["replacement"] for s in result["suggestions"]] == [
+        "Open an app to find a place nearby."
+    ]
+
+
+def test_korean_script_can_still_receive_korean_edits():
+    source = "발표를 시작하도록 하겠습니다."
+    output = ScriptOutput(boundaries=[], suggestions=[
+        Suggestion(category="length", start=0, end=len(source), original=source,
+                   replacement="발표를 시작하겠습니다.")
+    ])
+    assert len(validate_analysis(source, output, 0)["suggestions"]) == 1

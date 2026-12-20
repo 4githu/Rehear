@@ -19,7 +19,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(routes, "get_user_id_from_jwt", lambda request: "u")
     calls = []
 
-    async def analyze(*args):
+    async def analyze(*args, english=False):
         calls.append(args[0])
 
     monkeypatch.setattr(routes, "analyze_attempt", analyze)
@@ -36,6 +36,23 @@ def wav(value=1):
         f.setframerate(16000)
         f.writeframes(bytes([value, 0]) * 16000)
     return output.getvalue()
+
+
+def test_practice_uses_requested_english_language(api, monkeypatch):
+    client, _ = api
+    languages = []
+
+    async def analyze(*args, english=False):
+        languages.append(english)
+
+    monkeypatch.setattr(routes, "analyze_attempt", analyze)
+    response = client.post(
+        "/coaching/practice/attempts",
+        data={"attempt_id": str(uuid4()), "metric_id": "speech_rate", "language": "en"},
+        files={"audio": ("a.wav", wav(), "audio/wav")},
+    )
+    assert response.status_code == 200
+    assert languages == [True]
 
 
 def test_audio_retry_does_not_duplicate_attempt_or_progress(api):

@@ -44,6 +44,53 @@ async function openWeb(t, viewport) {
 	return { page, user };
 }
 
+const questApk = 'https://github.com/4githu/Rehear/releases/download/quest-v2/Rehear_Bora_Jev_V2.apk';
+
+for (const width of [1920, 1280, 390]) {
+	test(`Quest download, schedule and notifications remain accessible in English at ${width}px`, async t => {
+		const { page } = await openWeb(t, { width, height: 900 });
+		await page.addInitScript(() => localStorage.setItem('rehear.locale', 'en'));
+		await page.route('**/odi/db/users/*/sessions?**', route => route.fulfill({ json: { sessions: [] } }));
+		await page.route('**/odi/db/me/dashboard-activity', route => route.fulfill({ json: { schedule: [], notifications: [] } }));
+		await page.goto('/');
+		const download = page.getByRole('link', { name: /Meta Quest.*Download/i });
+		await expect(download).toHaveAttribute('href', questApk);
+		await expect(download).toBeVisible();
+		const schedule = page.getByRole('button', { name: 'My schedule' });
+		const notifications = page.getByRole('button', { name: 'Notifications', exact: true });
+		await expect(schedule).toBeEnabled();
+		await expect(notifications).toBeEnabled();
+		for (const control of [download, schedule, notifications]) {
+			const bounds = await control.boundingBox();
+			if (!bounds || bounds.x < 0 || bounds.x + bounds.width > width + 1) throw new Error('Home action overflows the viewport');
+		}
+		const scheduleBounds = await schedule.boundingBox();
+		const notificationBounds = await notifications.boundingBox();
+		const downloadBounds = await download.boundingBox();
+		if (!scheduleBounds || !notificationBounds || !downloadBounds) throw new Error('Home action bounds unavailable');
+		expect(Math.abs(scheduleBounds.y - notificationBounds.y)).toBeLessThan(8);
+		if (width >= 1280) expect(Math.abs(scheduleBounds.y - downloadBounds.y)).toBeLessThan(8);
+		await schedule.click();
+		await expect(page.getByText('No prepared VR sessions.')).toBeVisible();
+		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await notifications.click();
+		await expect(page.getByText('No report notifications.')).toBeVisible();
+	});
+}
+
+test('Quest download is available before sign-in on the login page and guest dialog', async t => {
+	const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } });
+	t.after(() => context.close());
+	const page = await context.newPage();
+	await page.route('**/auth/isjwt?key=mainauth', route => route.fulfill({ status: 401, json: { detail: 'unauthenticated' } }));
+	await page.route('**/odi/db/login', route => route.fulfill({ status: 401, json: { detail: 'unauthenticated' } }));
+	await page.route('**/auth/apple/status', route => route.fulfill({ json: { available: false } }));
+	await page.goto('/login');
+	await expect(page.getByRole('link', { name: /Meta Quest.*앱 다운로드/i })).toHaveAttribute('href', questApk);
+	await page.goto('/report');
+	await expect(page.getByRole('dialog').getByRole('link', { name: /Meta Quest.*앱 다운로드/i })).toHaveAttribute('href', questApk);
+});
+
 test('legacy account settings use Azure for XR and preserve the other preferences', async (t) => {
 	const { page, user } = await openWeb(t, { width: 1280, height: 900 });
 	user.config = { preferences: { stt_provider: 'deepgram', report_view_version: 'v2', show_timeline_video: false, evaluation_provider: 'jev', other: 'preserved' } };
@@ -448,6 +495,22 @@ const feedback = {
 		]
 	}
 };
+
+test('English Q&A report displays overall and per-question grades without changing the saved answer', async t => {
+	const { page } = await openWeb(t, { width: 1280, height: 900 });
+	await page.addInitScript(() => localStorage.setItem('rehear.locale', 'en'));
+	const qa = { score: 85, questions: [{ question_index: 0, question: 'Why three?', answer: 'For comparison.', scores: { understanding: 85, clarity: 85, evidence: 85 }, assessment_status: 'evaluated' }] };
+	const data = reportSession({ type: 'presentation', environment: { title: 'English presentation' } }, { ...feedback, qa_feedback: qa });
+	await page.route(`**/odi/db/sessions/${sessionId}`, route => route.fulfill({ json: { session: data } }));
+	await page.route(`**/odi/db/sessions/${sessionId}/qa-audio`, route => route.fulfill({ json: { question_indices: [] } }));
+	await page.goto(`/report/${sessionId}`);
+	await page.getByRole('tab', { name: /Q&A/ }).click();
+	await expect(page.locator('.qa-summary-copy')).toBeVisible();
+	await expect(page.locator('.qa-question-tabs')).toContainText('Why three?');
+	await expect(page.locator('.qa-question-tabs')).toContainText('Excellent');
+	await expect(page.locator('.score-ring.qa').last()).toContainText('Excellent');
+	await expect(page.getByText('For comparison.', { exact: true })).toBeVisible();
+});
 
 test('question intent follows its source segment, bookmarks persist, and the same question opens in practice', async (t) => {
 	const { page } = await openWeb(t, { width: 1440, height: 900 });

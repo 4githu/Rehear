@@ -131,6 +131,11 @@ class SessionRecord:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
 
+    @property
+    def presentation_language(self) -> str | None:
+        return self.speech_language
+
+
 class SessionStore:
     def __init__(
         self,

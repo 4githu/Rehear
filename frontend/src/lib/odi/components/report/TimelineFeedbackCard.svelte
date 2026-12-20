@@ -88,7 +88,7 @@
 			: []
 	);
 	const playbackLabel = $derived(
-		!videoUrl ? '영상 미연결' : isPlaying ? '재생 중' : selectedItem ? '일시정지' : '선택 전'
+		$locale === 'en' ? (!videoUrl ? 'No video linked' : isPlaying ? 'Playing' : selectedItem ? 'Paused' : 'No selection') : !videoUrl ? '영상 미연결' : isPlaying ? '재생 중' : selectedItem ? '일시정지' : '선택 전'
 	);
 
 	function itemType(type: string) {
@@ -136,7 +136,7 @@
 	async function uploadVideo(file: File | undefined) {
 		if (!file || uploading) return;
 		if (file.size > 300 * 1024 * 1024) {
-			uploadError = '영상은 300MB 이하만 업로드할 수 있습니다.';
+			uploadError = copy($locale, '영상은 300MB 이하만 업로드할 수 있습니다.');
 			return;
 		}
 
@@ -146,7 +146,7 @@
 			const updated = await sessionStore.uploadSessionVideo(sessionId, file);
 			uploadedMedia = (updated.feedback?.media ?? undefined) as ReportMedia | undefined;
 		} catch (error) {
-			uploadError = error instanceof Error ? error.message : '영상을 업로드하지 못했습니다.';
+			uploadError = error instanceof Error ? error.message : copy($locale, '영상을 업로드하지 못했습니다.');
 		} finally {
 			uploading = false;
 			if (fileInput) fileInput.value = '';
@@ -167,7 +167,7 @@
 							: tr($siteLocale, "발표 흐름에서 우선 확인할 개선 구간을 시간순으로 정리했어요.")}
 				</p>
 			</div>
-			<span class="count-chip">{selectableItems.length}개 구간</span>
+			<span class="count-chip">{$locale === 'en' ? 'Segments: ' : ''}{selectableItems.length}{$locale === 'en' ? '' : '개 구간'}</span>
 		</div>{/if}
 
 		<div class="timeline-layout" class:timeline-only={!hasMediaPane} class:media-empty={!videoUrl}>
@@ -232,7 +232,7 @@
 									<span>{copy($locale, '신뢰도')} <b>{impact(selectedItem.metric_impacts?.credibility)}</b></span>
 								</div>
 								{#if selectedReactions.length > 0}
-									<p class="reaction-link"><img src={reportAudience} alt="" /><span>이 평가로 청중 {selectedReactions.flatMap((item) => item.audiences ?? []).length}명의 반응과 Unity 명령 {selectedReactions.flatMap((item) => item.commands ?? []).length}개가 기록되었습니다.</span></p>
+									<p class="reaction-link"><img src={reportAudience} alt="" /><span>{$locale === 'en' ? 'Audience reactions: ' : '이 평가로 청중 '}{selectedReactions.flatMap((item) => item.audiences ?? []).length}{$locale === 'en' ? ' · Unity commands: ' : '명의 반응과 Unity 명령 '}{selectedReactions.flatMap((item) => item.commands ?? []).length}{$locale === 'en' ? '' : '개가 기록되었습니다.'}</span></p>
 								{/if}
 							</details>
 							{#if !hasMediaPane}<button type="button" class="scene-nav previous" aria-label={$locale === 'en' ? 'Previous scene' : '이전 구간'} disabled={selectedIndex === 0} onclick={() => selectAdjacent(-1)}><img src={figmaArrowForward} alt="" /></button>{/if}
@@ -259,10 +259,10 @@
 						{#if selectedReactions.length > 0}
 							<p class="reaction-link">
 								<img src={reportAudience} alt="" /><span
-									>이 평가로 청중 {selectedReactions.flatMap((item) => item.audiences ?? [])
-										.length}명의 반응과 Unity 명령 {selectedReactions.flatMap(
+									>{$locale === "en" ? "Audience reactions: " : "이 평가로 청중 "}{selectedReactions.flatMap((item) => item.audiences ?? [])
+										.length}{$locale === "en" ? " · Unity commands: " : "명의 반응과 Unity 명령 "}{selectedReactions.flatMap(
 										(item) => item.commands ?? []
-									).length}개가 기록되었습니다.</span
+									).length}{$locale === "en" ? "" : "개가 기록되었습니다."}</span
 								>
 							</p>
 						{/if}

@@ -103,6 +103,7 @@
 			const form = new FormData();
 			form.append('audio', blob, 'practice.wav');
 			form.append('attempt_id', attemptId);
+			form.append('language', $locale);
 			form.append('metric_id', exercise.id);
 			form.append('target_seconds', String(target));
 			if (runId && stage) {
@@ -140,13 +141,13 @@
 	<div class="section-head">
 		<div>
 			<p class="eyebrow">FOCUS PRACTICE</p>
-			<h2>{exercise.title}</h2>
+			<h2>{tr($siteLocale, (exercise.title) ?? '')}</h2>
 		</div>
 		<Button size="sm" variant="ghost" onclick={onclose} disabled={recording || preparing}
 			>{copy($locale, "닫기")}</Button
 		>
 	</div>
-	<p>{exercise.task}</p>
+	<p>{tr($siteLocale, (exercise.task) ?? '')}</p>
 	<label
 		>{tr($siteLocale, "목표 시간")} <select bind:value={target} disabled={recording || Boolean(blob) || exercise.id === 'pronunciation'}
 			><option value={30}>{tr($siteLocale, "30초")}</option><option value={60}>{tr($siteLocale, "60초")}</option><option value={120}
@@ -184,12 +185,12 @@
 			>{/if}
 	</div>
 	{#if url}<audio controls src={url}></audio>{/if}{#if error}<p class="error" role="alert">
-			{error}
+			{tr($siteLocale, error ?? '')}
 		</p>{/if}{#if ownAttempt?.state === 'failed'}<p class="error" role="alert">
-			{ownAttempt.error}
+			{tr($siteLocale, ownAttempt.error ?? '')}
 		</p>{:else if ownAttempt?.state === 'completed'}<div class="result">
 			<span class="chip">{tr($siteLocale, "훈련 완료")}</span>
-			<h2>{ownAttempt.score}점</h2>
+			<h2>{ownAttempt.score}{tr($siteLocale, '점')}</h2>
 			<p>{ownAttempt.feedback?.feedback}</p>
 			<blockquote>{ownAttempt.feedback?.evidence}</blockquote>
 			<details>

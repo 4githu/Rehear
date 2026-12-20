@@ -336,7 +336,7 @@ def test_exact_question_practice_passes_the_owned_question_to_assessment(dashboa
     assert client.get(f"/coaching/practice/runs/{run_id}").json()["source_question"]["key"] == "id:q0"
     heard = []
 
-    async def analyze(attempt_id, audio, metric, duration, target, question_text):
+    async def analyze(attempt_id, audio, metric, duration, target, question_text, english=False):
         heard.append(question_text)
         with db.get_conn() as conn:
             conn.execute("UPDATE practice_attempts SET state='completed',score=85,completed_at=? WHERE attempt_id=?", (db.utc_now(), attempt_id))

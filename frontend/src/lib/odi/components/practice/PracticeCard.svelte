@@ -21,8 +21,8 @@
 	><div class="card-top">
 		<img class="practice-icon" src={practiceIcon(exercise.id)} alt="" />
 		<div>
-			<h3>{exercise.title}</h3>
-			<p title={exercise.task}>{exercise.task}</p>
+			<h3>{tr($siteLocale, exercise.title)}</h3>
+			<p title={tr($siteLocale, exercise.task)}>{tr($siteLocale, exercise.task)}</p>
 			{#if exercise.difficulty}<small>{tr($siteLocale, practiceDifficultyLabels[exercise.difficulty])}</small>{/if}
 		</div>
 		<span class="card-arrow" aria-hidden="true"><img src={arrowLeft} alt="" /></span>
@@ -31,7 +31,7 @@
 			<span>Lv. {level}</span><AnimatedProgress
 				max={3}
 				value={progress}
-				label={`${exercise.title} 다음 레벨 진도`}
+				label={`${tr($siteLocale, exercise.title)}${$siteLocale === "en" ? " level progress" : " 다음 레벨 진도"}`}
 				title={`${progress}/3`}
 				height="3px"
 				radius="3px"

@@ -75,8 +75,12 @@ async def create_pipeline_session(
     pre_session_pin: str | None = None,
     stt_provider_name: str = PRODUCT_STT_PROVIDER,
     evaluation_provider_name: str | None = None,
+    presentation_language: str | None = None,
     store: SessionStore = session_store,
 ) -> SmartStartResponseV2:
+    from .presentation_language import language_tag
+    if options.speech_language is None and presentation_language is not None:
+        options = options.model_copy(update={"speech_language": language_tag(presentation_language)})
     record, raw_token = await store.create_session(
         options=options,
         slides=slides,
@@ -216,10 +220,12 @@ async def update_pipeline(
         try:
             stt_result = await transcribe_audio(
                 audio_path,
-                context.language,
+                record.speech_language or context.language,
                 provider=selected_stt_provider,
                 verify_empty_audio=True,
             )
+            if record.speech_language is None and context.language.lower().split("-")[0] == "en":
+                record.speech_language = "en-US"
         except STTProviderError as exc:
             error_code = "stt_provider_error"
             if isinstance(exc, STTUnverifiedEmptyTranscriptError):

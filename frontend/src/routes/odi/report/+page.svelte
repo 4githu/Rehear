@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy } from "$lib/odi/i18n";
 	import { onMount } from 'svelte';
@@ -16,6 +17,7 @@
 	let records = $state<OdiSession[]>([]),
 		loading = $state(true),
 		error = $state(''),
+        deletingFailed = $state(false),
 		tab = $state('topics'),
 		selected = $state(''),
 		query = $state(''),
@@ -56,23 +58,25 @@
 	const pages = $derived(Math.max(1, Math.ceil(filtered.length / pageSize)));
 	async function load() {
 		loading = true;
+        deletingFailed = false;
 		error = '';
 		try {
 			records = await session.listAllSessions();
 		} catch (e) {
-			error = e instanceof Error ? e.message : '기록을 불러오지 못했습니다.';
+			error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not load reports.' : '기록을 불러오지 못했습니다.';
 		} finally {
 			loading = false;
 		}
 	}
 	async function remove(row: SessionSummary) {
-		if (!confirm(`“${row.title}” 리포트를 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
+		if (!confirm($locale === "en" ? `Delete the report for “${sessionTitle($locale, row.title)}”? This cannot be undone.` : `“${row.title}” 리포트를 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
 		deletingId = row.id;
 		try {
 			await session.deleteSession(row.id);
 			records = records.filter((r) => r.session_id !== row.id);
 		} catch (e) {
-			error = e instanceof Error ? e.message : '삭제 실패';
+			deletingFailed = true;
+            error = e instanceof Error ? e.message : $locale === 'en' ? 'Could not delete the report.' : '삭제 실패';
 		} finally {
 			deletingId = '';
 		}
@@ -110,7 +114,7 @@
 		<button type="button" aria-pressed={tab === 'topics'} class:active={tab === 'topics'} onclick={() => (tab = 'topics')}>{copy($locale, "세션 주제")}</button
 		><button type="button" aria-pressed={tab === 'all'} class:active={tab === 'all'} onclick={() => (tab = 'all')}>{copy($locale, "전체 기록")}</button>
 	</div>
-	{#if error}<div class="state"><p class="error" role="alert">{error}</p>
+	{#if error}<div class="state"><p class="error" role="alert">{$locale === "en" && /[가-힣]/.test(error) ? deletingFailed ? "Could not delete the report." : "Could not load reports. Check your sign-in status and try again." : error}</p>
 		<Button onclick={load}>{copy($locale, "다시 시도")}</Button></div>
 	{:else if loading}<p class="state" role="status">{copy($locale, "리포트를 불러오는 중…")}</p>{:else if !rows.length}<div class="state">
 			<h2>{copy($locale, "아직 완료한 세션이 없어요")}</h2>
@@ -130,7 +134,7 @@
 			</button>{/if}</div>
 			{#if active}<div class="active-topic">
 				<img src={active.latest.type === '면접' ? figmaTemplateInterview : active.latest.session.template?.environment?.place === '학회 발표장' ? figmaTemplatePresentation : figmaTemplateSeminar} alt="" />
-				<div><h2><span class="topic-kind" class:interview={active.latest.type === '면접'}>{copy($locale, active.latest.type)}</span>{active.latest.title}</h2>
+				<div><h2><span class="topic-kind" class:interview={active.latest.type === '면접'}>{copy($locale, active.latest.type)}</span>{sessionTitle($locale, active.latest.title)}</h2>
 					<p class="muted"><span><img src={figmaSchedule} alt="" />{$locale === 'ko' && active.latest.type === '발표' ? '발표 ' : ''}{active.latest.details}</span><span><img src={figmaGroup} alt="" />{$locale === 'en' ? `${active.latest.audience} people` : `${active.latest.type === '면접' ? '면접관' : '청중'} ${active.latest.audience}인`}</span></p></div>
 			</div>{/if}{/if}
 		{#if tab === 'all'}<div class="toolbar">

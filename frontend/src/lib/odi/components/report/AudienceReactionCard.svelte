@@ -87,7 +87,7 @@
 			type: event.type === 'positive' ? 'positive' : index === 0 ? 'eye' : 'question',
 			icon: event.type === 'positive' ? sentiment_satisfied : index === 0 ? Exclude : sms,
 			title: event.label,
-			description: `${formatTime(event.time_sec)} 구간에서 청중 반응 변화가 감지되었어요.`
+			description: $locale === 'en' ? `Audience reactions changed at ${formatTime(event.time_sec)}.` : `${formatTime(event.time_sec)} 구간에서 청중 반응 변화가 감지되었어요.`
 		}))
 	);
 </script>

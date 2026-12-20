@@ -134,7 +134,7 @@
 									onclick={() => toggle(metric.id)}
 								>
 									<img class="row-flag" src={rowFlag(metric.id)} alt="" />
-									<strong class="metric-name">{metricLabel(metric)}</strong>
+									<strong class="metric-name">{tr($siteLocale, metricLabel(metric))}</strong>
 									<span class="metric-score"
 										>{metric.score ?? '—'}<small
 											>{metric.score !== null && metric.score !== undefined ? '/100' : ''}</small
@@ -143,7 +143,7 @@
 									<span class="progress" aria-hidden="true"><i style:width={`${Math.max(0, Math.min(100, metric.score ?? 0))}%`}></i></span>
 									{#if metric.score !== null && metric.score !== undefined}
 										<MetricBadge
-											label={scoreGrade(metric.score)}
+											label={tr($siteLocale, scoreGrade(metric.score))}
 											type={scoreGradeType(metric.score)}
 										/>
 									{:else}

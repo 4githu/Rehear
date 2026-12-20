@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { englishFeedback } from './englishFeedback';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
 	import { locale, copy, duration } from "$lib/odi/i18n";
 	import { goto } from '$app/navigation';
@@ -66,11 +67,18 @@
 	let tabPanel: HTMLElement;
 	const reportId = $props.id();
 
-	const feedback = $derived((session.feedback ?? {}) as ReportFeedback);
+	const source = $derived((session.feedback ?? {}) as ReportFeedback);
+	let originalFor = $state<string | null>(null);
+	const showOriginal = $derived(originalFor === session.session_id);
+	const feedback = $derived($locale === 'en' && !showOriginal ? englishFeedback(source) : source);
+	const hasKorean = $derived($locale === 'en' && /[가-힣]/.test(JSON.stringify([
+		source.ai_insight, source.score_card?.descriptions, source.detail_analysis, source.qa_feedback,
+		source.timeline, source.audience_analysis?.events, source.evidence?.map(e => e.evaluation_summary)
+	])));
 	const template = $derived(session.template ?? {});
 	const environment = $derived(template.environment ?? {});
 	const files = $derived(template.files ?? {});
-	const title = $derived(String(environment.title ?? environment.company_name ?? '세션 리포트'));
+	const title = $derived(String(environment.title ?? environment.company_name ?? tr($siteLocale, '세션 리포트')));
 	const audienceCount = $derived(
 		template.audience?.audience_count ?? environment.interviewer_count ?? '-'
 	);
@@ -203,7 +211,7 @@
 	const fileNames = $derived(
 		[
 			files.slide?.original_name,
-			files.script?.original_name ?? (files.script_content ? '발표 스크립트.txt' : null),
+			files.script?.original_name ?? (files.script_content ? ($locale === 'en' ? 'Presentation script.txt' : '발표 스크립트.txt') : null),
 			files.paper?.original_name
 		].filter(Boolean) as string[]
 	);
@@ -336,6 +344,12 @@
 		<div class="hero-copy">
 			<p>{copy($locale, "이번 세션 결과")}</p>
 			<h1>{title}</h1>
+			{#if hasKorean}
+				<button type="button" class="text-action" aria-pressed={showOriginal}
+					onclick={() => originalFor = showOriginal ? null : session.session_id}>
+					{showOriginal ? 'Show English summary' : 'View original feedback'}
+				</button>
+			{/if}
 
 			<div class="meta-row">
 				<span
@@ -607,7 +621,7 @@
 							><span>Q{index + 1}</span><strong>{question.question}</strong><small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}
 								>{score === null
 									? assessmentLabel(question)
-									: scoreGrade(score)}</small
+									: copy($locale, scoreGrade(score))}</small
 							></button
 						>
 					{/each}
@@ -686,7 +700,7 @@
 								<span class="question-number">Q{index + 1}</span>
 								<strong>{question.question}</strong>
 								{#if question.question_start_sec != null}<time>{formatSeconds(question.question_start_sec)}</time>{:else if question.time_sec != null}<time>{copy($locale, "추정")} {formatSeconds(question.time_sec)}</time>{/if}
-								<small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}>{score === null ? assessmentLabel(question) : scoreGrade(score)}</small>
+								<small class:medium={score !== null && score >= 65 && score < 80} class:low={score !== null && score < 65} class:unmeasured={score === null}>{score === null ? assessmentLabel(question) : copy($locale, scoreGrade(score))}</small>
 								<img src={figmaChevronDown} alt="" />
 							</button>
 						{/if}

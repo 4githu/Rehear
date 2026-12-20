@@ -18,7 +18,7 @@
 			<span>{copy($locale, '미측정')}</span>
 		{:else}
 			<div><strong>{value}</strong><span>/100</span></div>
-			{#if grade}<small class:long-grade={grade.length > 8}>{grade}</small>{/if}
+			{#if grade}<small class:long-grade={grade.length > 8}>{copy($locale, grade)}</small>{/if}
 		{/if}
 	</div>
 </div>

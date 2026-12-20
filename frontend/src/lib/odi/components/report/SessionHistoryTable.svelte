@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { sessionTitle } from '$lib/odi/i18n';
+	import { englishSummary } from './englishFeedback';
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy, duration } from "$lib/odi/i18n";
 	import { grade, numberOrNull, type SessionSummary } from '$lib/odi/domain/sessionSummary';
@@ -67,13 +69,13 @@
 			<tr>
 				{#if rounds}<td class="type-cell"><span class="round-chip">{$locale === 'en' ? `Session ${roundNumbers[row.id] ?? total - offset - i}` : `${roundNumbers[row.id] ?? total - offset - i}회차`}</span></td><td class="date-cell">{@render dateLabel(row.date)}</td>
 				{:else}<td class="type-cell"><img src={typeIcon(row)} alt="" /></td><td>
-					<div class="session-title"><span class="session-chip" class:interview={row.type === '면접'}>{copy($locale, row.type)}</span><strong>{row.title}</strong></div>
+					<div class="session-title"><span class="session-chip" class:interview={row.type === '면접'}>{copy($locale, row.type)}</span><strong>{sessionTitle($locale, row.title)}</strong></div>
 					<div class="session-meta"><span><img src={figmaSchedule} alt="" />{row.type === '발표' && $locale === 'ko' ? '발표 ' : ''}{row.details}</span><span><img src={figmaGroup} alt="" />{$locale === 'en' ? `${row.audience} people` : `${row.type === '면접' ? '면접관' : '청중'} ${row.audience}인`}</span></div>
 				</td>{/if}
 				<td class="metric duration-metric"><div><b>{formatElapsed(row.seconds)}</b>{#if timeScore(row) !== null}<MetricBadge label={copy($locale, grade(timeScore(row)))} type={gradeType(timeScore(row))} size={rounds ? 'lg' : 'sm'} />{/if}</div></td>
 				<td class="metric score-metric"><div><b>{row.score ?? '—'}</b>{#if row.score !== null}<MetricBadge label={copy($locale, grade(row.score))} type={gradeType(row.score)} size={rounds ? 'lg' : 'sm'} />{/if}</div></td>
-				<td class="feedback"><p>{row.summary}</p></td>{#if !rounds}<td class="date-cell">{@render dateLabel(row.date)}</td>{/if}
-				<td><div class="actions"><Button size="sm" width="96px" href={`/report/${row.id}`}>{copy($locale, '자세히 보기')}</Button><button class="delete" disabled={deletingId === row.id} onclick={() => ondelete(row)} aria-label={`${row.title} 리포트 삭제`}><img src={figmaClose} alt="" /></button></div></td>
+				<td class="feedback"><p>{$locale === 'en' ? englishSummary(row.summary, row.score) : row.summary}</p></td>{#if !rounds}<td class="date-cell">{@render dateLabel(row.date)}</td>{/if}
+				<td><div class="actions"><Button size="sm" width="96px" href={`/report/${row.id}`}>{copy($locale, '자세히 보기')}</Button><button class="delete" disabled={deletingId === row.id} onclick={() => ondelete(row)} aria-label={$locale === "en" ? `Delete report: ${sessionTitle($locale, row.title)}` : `${row.title} 리포트 삭제`}><img src={figmaClose} alt="" /></button></div></td>
 			</tr>
 		{/each}</tbody>
 	</table>

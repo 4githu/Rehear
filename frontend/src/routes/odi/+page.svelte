@@ -1,7 +1,9 @@
 <script lang="ts">
+	import QuestDownload from '$lib/odi/components/common/QuestDownload.svelte';
 	import { locale, copy, message as t } from '$lib/odi/i18n';
 	import { auth } from '$lib/stores/mainauth';
 	import { resolveDisplayName } from '$lib/odi/domain/accountDisplay';
+	import { englishSummary } from '$lib/odi/components/report/englishFeedback';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { odiuser, session, template, type OdiSession } from '$lib/odi/stores';
@@ -76,7 +78,8 @@
 	const goalRemaining = $derived(hasGoalSessions ? Math.max(0, goalSessions - weeklyProgress.count) : null);
 	const insight = $derived($odiuser?.config?.today_insight);
 	const insightLines = $derived.by(() => {
-		const title = String(insight?.title || rows[0]?.summary || '');
+		const savedTitle = String(insight?.title || rows[0]?.summary || '');
+		const title = $locale === 'en' ? englishSummary(savedTitle, rows[0]?.score) : savedTitle;
 		const author = title.match(/\n(—[^\n]+)$/)?.[1];
 		return { quote: author ? title.slice(0, -(author.length + 1)) : title, author };
 	});
@@ -193,6 +196,7 @@
 			<div class="actions">
 				<Button width="212px" variant="outline" leadingIcon={calendar_month} iconSize={20} disabled={!$odiuser?.user_id} onclick={() => (activityMode = 'schedule')}>{$locale === 'en' ? 'My schedule' : '나의 일정'}</Button>
 				<Button width="212px" variant="outline" leadingIcon={notifications} disabled={!$odiuser?.user_id} onclick={() => (activityMode = 'notifications')}>{$locale === 'en' ? 'Notifications' : '알림'}</Button>
+				<QuestDownload compact />
 			</div>
 		</div>
 	</header>
@@ -217,7 +221,7 @@
 				</div>
 				<div class="surface">
 					<span class="stat-icon streak-icon"><img src={mode_heat} alt="" /></span>
-					<div><dt>{$locale === 'en' ? 'Practice streak' : '연속 연습'}</dt><dd>{$locale === 'en' ? `${streak} days` : `${streak}일`}</dd><span>{streak > 0 ? copy($locale, '연속 기록 갱신 중!') : $locale === 'en' ? 'Completed VR sessions' : '완료한 VR 세션 기준'}</span></div>
+				<div><dt>{$locale === 'en' ? 'Practice streak' : '연속 연습'}</dt><dd>{$locale === 'en' ? `${streak} ${streak === 1 ? 'day' : 'days'}` : `${streak}일`}</dd><span>{streak > 0 ? copy($locale, '연속 기록 갱신 중!') : $locale === 'en' ? 'Completed VR sessions' : '완료한 VR 세션 기준'}</span></div>
 				</div>
 			{/if}
 		</dl>
@@ -236,7 +240,7 @@
 					<div class="insight-copy">
 						<p class="quote">{insightLines.quote}</p>
 						{#if insightLines.author}<p class="author">{insightLines.author}</p>{/if}
-						{#if insight?.description}<p class="insight-description">{insight.description}</p>{/if}
+						{#if insight?.description}<p class="insight-description">{$locale === 'en' ? englishSummary(insight.description, rows[0]?.score) : insight.description}</p>{/if}
 					</div>
 					<div class="weekly-goal">
 						<h3>{$locale === 'en' ? 'This week’s goal' : '이번 주 목표'}</h3>
@@ -317,6 +321,7 @@
 		margin-bottom: 15px;
 	}
 	.dashboard-header > div { min-width: 0; }
+	.dashboard-header > div:first-child { flex: 1 1 320px; }
 	.dashboard-header h1 {
 		overflow-wrap: anywhere;
 		word-break: keep-all;
@@ -330,7 +335,10 @@
 		font: 500 var(--odi-font-20, clamp(16px, 1.2vw, 20px)) / 1.45 'Noto Sans KR', var(--font-family);
 		letter-spacing: -0.01em;
 	}
-	.dashboard-tools .actions { gap: 12px; }
+	.dashboard-tools { flex: 0 0 auto; max-width: 100%; }
+	.dashboard-tools .actions { display: grid; grid-template-columns: repeat(2, max-content) 320px; gap: 12px; align-items: center; justify-content: flex-end; }
+	.dashboard-tools :global(.download-wrap) { width: 100%; }
+	.dashboard-tools :global(button) { width: auto !important; min-width: 120px; }
 	.dashboard-tools :global(button:disabled) {
 		justify-content: space-between;
 		padding-inline: 16px;
@@ -469,12 +477,22 @@
 		.dashboard-stats { grid-template-columns: minmax(0, 1fr); }
 		.dashboard-stats .surface { min-height: 108px; }
 	}
+	@container home (max-width: 960px) {
+		.dashboard-tools { width: 100%; }
+		.dashboard-tools .actions { justify-content: flex-start; }
+	}
+	@container home (max-width: 640px) {
+		.dashboard-tools .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.dashboard-tools :global(button) { width: 100% !important; min-width: 0; }
+		.dashboard-tools :global(.download-wrap) { grid-column: 1 / -1; width: 100%; }
+	}
 	@media (max-width: 430px) {
 		.dashboard-header h1 { font-size: var(--odi-font-42, 24px); word-break: keep-all; overflow-wrap: anywhere; }
 		.dashboard-header p { word-break: keep-all; overflow-wrap: anywhere; }
 		.dashboard-tools { width: 100%; }
-		.dashboard-tools .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+		.dashboard-tools .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 		.dashboard-tools :global(button) { width: 100% !important; }
+		.dashboard-tools :global(.download-wrap) { grid-column: 1 / -1; width: 100%; }
 		.dashboard-stats .surface {
 			padding: 14px;
 			gap: 18px;

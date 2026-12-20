@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale, copy } from "$lib/odi/i18n";
 	import { down, authLock } from "$lib/odi/icons";
 	type Option = {
 		label: string;
@@ -36,7 +37,7 @@
 		{/if}
 
 		<select class="text-body" aria-label={label} bind:value {disabled} {onchange}>
-			<option value="" disabled>{placeholder}</option>
+			<option value="" disabled>{copy($locale, placeholder)}</option>
 
 			{#each items as item}
 				<option value={item.value} disabled={item.disabled}>{item.label}</option>

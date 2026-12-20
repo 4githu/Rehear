@@ -46,7 +46,7 @@
 				? copy($locale, "이 템플릿의 기본 환경으로 저장")
 				: copy($locale, "새 환경 저장")}</Button
 	>
-	{#if message}<p class:error={failed} role="status">{message}</p>{/if}
+	{#if message}<p class:error={failed} role="status">{copy($locale, message)}</p>{/if}
 </aside>
 
 <style>

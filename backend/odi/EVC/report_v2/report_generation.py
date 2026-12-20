@@ -140,11 +140,14 @@ async def generate_targeted_qa(
         if not payload or not api_key or timeout_s < 2:
             raise ReportInsightProviderError("qa_provider_or_budget_unavailable")
         message = json.dumps({"question_answers": payload}, ensure_ascii=False, separators=(",", ":"))
+        system = "You assess the supplied Q&A." + _QA_SYSTEM
+        if any(segment.context and segment.context.language == "en-US" for segment in segments):
+            system += "\nWrite generated feedback and coaching in English. Keep original answer quotations verbatim."
         def complete():
             with OpenAI(api_key=api_key, timeout=timeout_s, max_retries=0) as client:
                 return client.chat.completions.parse(
                     model=OPENAI_EVC_MODEL, max_completion_tokens=_QA_TURN_COMPLETION_TOKENS * len(payload),
-                    messages=[{"role": "system", "content": "You assess the supplied Q&A." + _QA_SYSTEM},
+                    messages=[{"role": "system", "content": system},
                               {"role": "user", "content": message}], response_format=QaAssessmentDraft,
                     **({"reasoning_effort": OPENAI_EVC_REASONING_EFFORT} if OPENAI_EVC_REASONING_EFFORT else {}),
                 )
@@ -170,6 +173,7 @@ async def generate_policy_report(
     *, session_id: str, title: str, slides: list[SlideInfo], segments: list[ReportSegmentRecord],
     mode: ReportPolicyMode, policy: ReportPolicy | None = None,
     qa_history: Sequence[QuestionAnswerEvidence] = (),
+    speech_language: str | None = None,
 ) -> ValidatedReportDraft | None:
     if mode == "legacy":
         return None
@@ -198,6 +202,8 @@ async def generate_policy_report(
         qa_budget = min(_QA_INPUT_MAX_CHARS, available_chars // 4 - len(_QA_SYSTEM))
         question_answers, qa_payload, qa_chars = _budgeted_question_answers(qa_history, qa_budget, segments)
         system_prompt = _POLICY_SYSTEM + (_QA_SYSTEM if qa_payload else "")
+        if speech_language == "en-US":
+            system_prompt += "\nWrite all generated feedback and coaching in English, overriding earlier language instructions. Preserve source quotations verbatim."
         available_chars -= qa_chars + len(system_prompt) - len(_POLICY_SYSTEM)
         context = build_report_context(
             session_id=session_id, title=title, segments=segments, policy=active_policy, slides=slides,
@@ -210,7 +216,7 @@ async def generate_policy_report(
         selected = {ref for item in assessed for ref in item.allowed_refs}
         observation = {
             "title": context.title,
-            "speech_language": next((item.context.language for item in segments if item.context), None),
+            "speech_language": speech_language or next((item.context.language for item in segments if item.context), None),
             "coverage": context.coverage.model_dump(mode="json", exclude_defaults=True),
             "evidence": [item.model_dump(mode="json", exclude_none=True, exclude={"start_offset", "end_offset"})
                          for item in context.evidence if item.ref_id in selected],
@@ -359,8 +365,10 @@ class OpenAIReportInsightProvider:
                         "content": (
                             "You are a presentation coach. Analyze the complete supplied presentation, "
                             "ground every claim in the transcript/segment evidence, and return a concise "
-                            "Korean title, description, strengths, improvements, and metric_narratives. "
-                            "Return one metric narrative for every supplied metric id. Each narrative must include "
+                            "title, description, strengths, improvements, and metric_narratives. "
+                            + ("Write every user-facing field in English, including reasons and coaching. "
+                               if payload.get("language") == "en-US" else "Write all feedback in Korean. ")
+                            + "Return one metric narrative for every supplied metric id. Each narrative must include "
                             "a concise reason, a concrete coaching action, and only supplied evidence_ids. "
                             "Never return scores, rank labels, status labels, or display labels. "
                             "Every strength or improvement "

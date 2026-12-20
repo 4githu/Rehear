@@ -35,3 +35,14 @@ npm run test:e2e -- tests/rehear-web.test.mjs tests/rehear-responsive-states.tes
 ```
 
 실제 Mac mini·Cloudflare 운영 환경과 Firebase 네이티브 SDK·Quest 연결은 담당자별 검증이 필요하다. [jihoo 인수인계](HANDOFF-JIHOO.md) 및 Rehear-unity 저장소 루트의 `HANDOFF-HYEJUNG.md`를 따른다. 상세 일회성 검증 자료는 로컬 검증 PC에 보관한다.
+
+## 최신 main 통합 검증
+
+원격 main `5f262a5`의 영어 세션·리포트·훈련 번역과 Meta Quest 다운로드 기능을 기존 통합 브랜치에 머지했다. 백엔드 7개 및 프런트엔드 18개 파일의 충돌을 해결했다.
+
+- 백엔드 제품 회귀 618개 통과, 34개 건너뜀. Mac 전용 배포 및 Windows 심볼릭 링크 시험은 이전과 같이 분리했다.
+- Svelte 정적 검사 오류·경고 0개, 웹 단위 194개 및 Node 빌드 성공. 웹 E2E 60개에서 기존 기능·반응형 화면·신규 영어 Q&A 등급 및 Quest 다운로드를 검증했고, 최종 버튼 배치와 접근성을 수정한 후 관련 21개 E2E를 재검증했다.
+- 실제 APK 링크의 HTTP 응답은 200이었다. 홈·게스트·로그인 화면에서 같은 다운로드 링크를 제공한다. APK 설치 및 Quest 실기기 동작은 후속 기기 검증 대상이다.
+- 기존 격리 테스트 DB의 테스트 계정으로 실제 웹에 로그인해 한국어·영어 홈에서 일정·알림·다운로드를 확인했다. 기존 600 XP와 레벨 3을 유지했다. 저장된 A00~A05 보고서 6개가 `complete`이며 실제 답변 음성 17개 조회가 가능함을 재확인했다.
+
+홈의 일정·알림·다운로드는 상단 한 줄 배치를 기본으로 하고 작은 화면에서 줄을 나눈다. 배치안 및 실제 화면 캡처는 기존 검증 PC의 `verification/merge-review`에 보관한다.

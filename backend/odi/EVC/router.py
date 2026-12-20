@@ -149,6 +149,7 @@ async def smart_start(
         template_id = None
         selected_stt_provider = PRODUCT_STT_PROVIDER
         selected_evaluation_provider = provider_setting("EVC_EVALUATION_PROVIDER", "gpt").strip().lower()
+        environment = {}
         normalized_pin = pre_session_pin.strip() if pre_session_pin else None
         if normalized_pin:
             if len(normalized_pin) != 4 or not normalized_pin.isdigit():

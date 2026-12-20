@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { locale, copy } from '$lib/odi/i18n';
+	import { locale, copy, sessionTitle } from '$lib/odi/i18n';
 	import { grade, type SessionSummary } from '$lib/odi/domain/sessionSummary';
 	import { calendar_month, group, figmaSchedule, podium, voice, chair_alt, school } from '$lib/odi/icons';
 	import { formatSeconds } from '../report/reportUtils';
@@ -55,7 +55,7 @@
 				<a class="recent-row" class:first={i === 0} href={preview ? '/report' : `/report/${row.id}`}>
 					<span class="rank" aria-hidden="true">{i + 1}</span>
 					<div class="session-copy">
-						<strong>{row.title}</strong>
+						<strong>{sessionTitle($locale, row.title)}</strong>
 						<div class="session-meta">
 							<div class="meta-line">
 								<small><img src={calendar_month} alt="" />{displayDate(row.date)}</small>

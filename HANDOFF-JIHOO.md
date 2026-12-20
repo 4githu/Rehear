@@ -6,10 +6,12 @@
 
 | 저장소 | 브랜치 | 제품 코드 기준 커밋 |
 | --- | --- | --- |
-| Rehear-integration | `codex/rehear-integration` | `24dc121` |
+| Rehear-integration | `codex/rehear-integration` | 이 문서를 포함한 최신 main 통합 머지 커밋 |
 | Rehear-unity | `dev/bora` | `01f9451a` |
 
 반응형 변경을 통합한 제품 코드에서 웹 검증을 완료했다. 실제 배포 대상이 확정되면 해당 SHA를 다시 기록한다.
+
+원격 main `5f262a5`의 영어 번역 및 Meta Quest 다운로드까지 통합했다. 기존 검증과 신규 검증의 결과는 [VALIDATION.md](VALIDATION.md)에 기록했다.
 
 ## 로컬에서 확인한 결과
 

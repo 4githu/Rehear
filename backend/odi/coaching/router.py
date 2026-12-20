@@ -317,6 +317,7 @@ async def practice_attempt(
     run_id: UUID | None = Form(None),
     stage: str | None = Form(None),
     restart_failed: bool = Form(False),
+    language: str = Form("ko"),
 ):
     user = str(get_user_id_from_jwt(request))
     db.ensure_report_schema()
@@ -423,6 +424,6 @@ async def practice_attempt(
                 else:
                     conn.execute("INSERT INTO practice_run_stages(run_id,stage,attempt_id) VALUES(?,?,?)", (str(run_id), stage, key))
     background_tasks.add_task(
-        analyze_attempt, key, data, metric_id, duration, target_seconds, question_text
+        analyze_attempt, key, data, metric_id, duration, target_seconds, question_text, english=language == "en"
     )
     return {"attempt_id": key, "state": "queued"}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale as siteLocale, copy as tr } from '$lib/odi/i18n';
 	import type { PracticeData, PracticeExercise, PracticeAttempt } from '$lib/odi/domain/practice';
 	import { API_BASE } from '$lib/config/api';
 	import { onMount } from 'svelte';
@@ -279,12 +280,12 @@
 	}
 </script>
 
-<section class="practice-ia" aria-label="My Practice 학습 경로">
-	<nav class="path" aria-label="연습 화면 이동">
+<section class="practice-ia" aria-label={tr($siteLocale, 'My Practice 학습 경로')}>
+	<nav class="path" aria-label={tr($siteLocale, '연습 화면 이동')}>
 		<button
 			type="button"
 			aria-current={view === 'home' ? 'page' : undefined}
-			onclick={() => (view = 'home')}>홈</button
+			onclick={() => (view = 'home')}>{tr($siteLocale, '홈')}</button
 		>
 		{#if view !== 'home'}<span aria-hidden="true">/</span><button
 				type="button"
@@ -294,39 +295,38 @@
 		{#if training && view !== 'home' && view !== 'skill'}<span aria-hidden="true">/</span><button
 				type="button"
 				aria-current={view === 'training' ? 'page' : undefined}
-				onclick={() => (view = 'training')}>{training.title}</button
+				onclick={() => (view = 'training')}>{tr($siteLocale, training.title ?? '')}</button
 			>{/if}
 	</nav>
 	{#if view === 'home'}
-		<h2>내 역량 살펴보기</h2>
-		<p>역량을 선택해 훈련을 살펴보고, 연습 결과를 확인해 보세요.</p>
-		<section aria-label="최근 연습 흐름">
-			<h3>최근 연습 이어보기</h3>
+		<h2>{tr($siteLocale, '내 역량 살펴보기')}</h2>
+		<p>{tr($siteLocale, '역량을 선택해 훈련을 살펴보고, 연습 결과를 확인해 보세요.')}</p>
+		<section aria-label={tr($siteLocale, '최근 연습 흐름')}>
+			<h3>{tr($siteLocale, '최근 연습 이어보기')}</h3>
 			{#if runsError}<p role="status">
-					{runsError} <button type="button" onclick={loadRuns}>다시 시도</button>
+					{tr($siteLocale, runsError ?? '')} <button type="button" onclick={loadRuns}>{tr($siteLocale, '다시 시도')}</button>
 				</p>{/if}
 			{#each runs as run (run.run_id)}
 				<button type="button" disabled={restoring} onclick={() => restore(run.run_id)}
-					>{data.catalog.find((e) => e.id === run.metric_id)?.title ?? '알 수 없는 훈련'} 연습 이어보기
-					· {new Date(run.created_at).toLocaleDateString('ko-KR')}</button
+					>{tr($siteLocale, data.catalog.find((e) => e.id === run.metric_id)?.title ?? tr($siteLocale, '알 수 없는 훈련'))} {tr($siteLocale, '연습 이어보기 ·')} {new Date(run.created_at).toLocaleDateString($siteLocale === 'en' ? 'en-US' : 'ko-KR')}</button
 				>
 			{/each}
-			{#if error}<p role="alert">{error}</p>{/if}
+			{#if error}<p role="alert">{tr($siteLocale, error ?? '')}</p>{/if}
 		</section>
 		<div class="skill-grid">
 			{#each ['content', 'delivery', 'qa'] as group (group)}
 				<button
 					type="button"
 					class="skill-tile"
-					aria-label={`${names[group]} 역량 보기`}
+					aria-label={`${names[group]}${$siteLocale === 'en' ? ' skills' : ' 역량 보기'}`}
 					onclick={() => openSkill(group)}
-					><strong>{names[group]}</strong><span>{descriptions[group]}</span></button
+					><strong>{names[group]}</strong><span>{tr($siteLocale, descriptions[group] ?? '')}</span></button
 				>
 			{/each}
 		</div>
 	{:else if view === 'skill'}
-		<h2>{names[skill] ?? skill} 역량</h2>
-		<p>{descriptions[skill] ?? '훈련 가능한 역량을 살펴보세요.'}</p>
+		<h2>{names[skill] ?? skill} {tr($siteLocale, '역량')}</h2>
+		<p>{tr($siteLocale, descriptions[skill] ?? tr($siteLocale, '훈련 가능한 역량을 살펴보세요.'))}</p>
 		<div class="exercise-grid">
 			{#each data.catalog.filter((e) => e.group === skill) as exercise (exercise.id)}
 				<div class="exercise">
@@ -338,113 +338,111 @@
 					/><button
 						type="button"
 						disabled={!exercise.available}
-						onclick={() => openTraining(exercise)}>{exercise.title} 훈련 상세 보기</button
+						onclick={() => openTraining(exercise)}>{tr($siteLocale, exercise.title ?? '')} {tr($siteLocale, '훈련 상세 보기')}</button
 					>
 				</div>
 			{/each}
 		</div>
 		{#if !data.catalog.some((e) => e.group === skill)}<p role="status">
-				이 역량의 훈련은 준비 중입니다.
+				{tr($siteLocale, '이 역량의 훈련은 준비 중입니다.')}
 			</p>{/if}
 	{:else if view === 'training' && training}
-		<h2>{training.title} 훈련</h2>
-		<p>{training.task}</p>
+		<h2>{tr($siteLocale, training.title ?? '')} {tr($siteLocale, '훈련')}</h2>
+		<p>{tr($siteLocale, training.task ?? '')}</p>
 		<p>
-			현재 Lv. {data.progress.metrics[training.id]?.level ?? 0} · 다음 레벨 진도 {data.progress
+			{tr($siteLocale, '현재 Lv.')} {data.progress.metrics[training.id]?.level ?? 0} {tr($siteLocale, '· 다음 레벨 진도')} {data.progress
 				.metrics[training.id]?.next_progress ?? 0}/3
 		</p>
-		<p>이번 훈련에서 바꿀 행동을 생각한 뒤 녹음을 시작하세요.</p>
+		<p>{tr($siteLocale, '이번 훈련에서 바꿀 행동을 생각한 뒤 녹음을 시작하세요.')}</p>
 		<button type="button" disabled={!training.available || starting} onclick={start}
-			>{starting ? '연습 준비 중…' : '연습 시작하기'}</button
+			>{starting ? tr($siteLocale, '연습 준비 중…') : tr($siteLocale, '연습 시작하기')}</button
 		>
-		{#if error}<p role="alert">{error}</p>{/if}
+		{#if error}<p role="alert">{tr($siteLocale, error ?? '')}</p>{/if}
 	{:else if view === 'session'}
-		<h2>연습 수행</h2>
-		<p><strong>{stageNames[stage] ?? stage}</strong> · {training?.task}</p>
+		<h2>{tr($siteLocale, '연습 수행')}</h2>
+		<p><strong>{stageNames[stage] ?? stage}</strong> · {tr($siteLocale, training?.task ?? '')}</p>
 		<p>
 			{stage === 'baseline'
-				? '현재 수행을 녹음해 기준을 확인합니다.'
+				? tr($siteLocale, '현재 수행을 녹음해 기준을 확인합니다.')
 				: stage === 'guided_practice'
-					? '앞선 피드백을 참고해 다시 녹음합니다. 별도의 단계별 가이드 콘텐츠는 아직 제공되지 않습니다.'
+					? tr($siteLocale, '앞선 피드백을 참고해 다시 녹음합니다. 별도의 단계별 가이드 콘텐츠는 아직 제공되지 않습니다.')
 					: stage === 'independent_retry'
-						? '이전 결과를 참고하되 안내 없이 다시 수행합니다.'
-						: '기존 훈련 과제로 전이 수행을 기록합니다. 새로운 상황별 과제는 아직 제공되지 않습니다.'}
+						? tr($siteLocale, '이전 결과를 참고하되 안내 없이 다시 수행합니다.')
+						: tr($siteLocale, '기존 훈련 과제로 전이 수행을 기록합니다. 새로운 상황별 과제는 아직 제공되지 않습니다.')}
 		</p>
 		{#if restoredAttemptId}<p role="status">
 				{restoredState === 'failed'
-					? '이전 분석이 실패했습니다. 원본 녹음은 복원되지 않지만, 새 녹음으로 이 단계를 다시 시작할 수 있습니다.'
-					: '기존 녹음을 분석 중입니다. 완료되면 새로고침해 결과를 확인해 주세요.'}
+					? tr($siteLocale, '이전 분석이 실패했습니다. 원본 녹음은 복원되지 않지만, 새 녹음으로 이 단계를 다시 시작할 수 있습니다.')
+					: tr($siteLocale, '기존 녹음을 분석 중입니다. 완료되면 새로고침해 결과를 확인해 주세요.')}
 			</p>{/if}
 		{#if restoredState === 'failed'}<button type="button" onclick={restart}
-				>새 녹음으로 다시 시작</button
+				>{tr($siteLocale, '새 녹음으로 다시 시작')}</button
 			>{/if}
 		{#if displayedAttempt?.state === 'completed'}<button
 				type="button"
-				onclick={() => (view = 'result')}>연습 결과 보기</button
+				onclick={() => (view = 'result')}>{tr($siteLocale, '연습 결과 보기')}</button
 			>{/if}
 	{:else if view === 'result'}
-		<h2>연습 결과</h2>
+		<h2>{tr($siteLocale, '연습 결과')}</h2>
 		<p>
-			수행 비교 · 완료한 단계의 원점수만 나열합니다. 점수 차이가 실제 역량 개선을 뜻하지는 않습니다.
+			{tr($siteLocale, '수행 비교 · 완료한 단계의 원점수만 나열합니다. 점수 차이가 실제 역량 개선을 뜻하지는 않습니다.')}
 		</p>
-		<p>녹음마다 목표 시간이 달라질 수 있어 원점수를 동일 조건의 향상 수치로 비교할 수 없습니다.</p>
+		<p>{tr($siteLocale, '녹음마다 목표 시간이 달라질 수 있어 원점수를 동일 조건의 향상 수치로 비교할 수 없습니다.')}</p>
 		{#if stage === 'transfer_challenge'}<p role="status">
-				현재는 별도의 새 상황 과제가 없습니다. 전이 성공 여부는 아직 판단할 수 없습니다.
+				{tr($siteLocale, '현재는 별도의 새 상황 과제가 없습니다. 전이 성공 여부는 아직 판단할 수 없습니다.')}
 			</p>{/if}
 		<ul>
 			{#each runStages as row (row.stage)}<li>
 					{stageNames[row.stage] ?? row.stage}: {row.state === 'completed'
-						? `${row.score ?? '—'}점`
+						? `${row.score ?? '—'}${$siteLocale === 'en' ? ' pts' : '점'}`
 						: row.state === 'failed'
-							? '분석 실패'
-							: '분석 중'}
+							? tr($siteLocale, '분석 실패')
+							: tr($siteLocale, '분석 중')}
 					{#if row.state === 'completed' && typeof row.target_seconds === 'number' && typeof row.duration_seconds === 'number'}
-						· 목표 {row.target_seconds}초 · 실제 {row.duration_seconds}초
+						{tr($siteLocale, '· 목표')} {row.target_seconds}{tr($siteLocale, '초 · 실제')} {row.duration_seconds}{tr($siteLocale, '초')}
 					{/if}
 				</li>{/each}
 		</ul>
 		{#if displayedAttempt?.state === 'completed'}
-			<p>{stageNames[stage] ?? stage} 피드백</p>
-			<p>{training?.title}: {displayedAttempt.score ?? '—'}점</p>
+			<p>{stageNames[stage] ?? stage} {tr($siteLocale, '피드백')}</p>
+			<p>{tr($siteLocale, training?.title ?? '')}: {displayedAttempt.score ?? '—'}{tr($siteLocale, '점')}</p>
 			<p>{displayedAttempt.feedback?.feedback}</p>
 			<blockquote>{displayedAttempt.feedback?.evidence}</blockquote>
 			<details>
-				<summary>상세 분석 · 발화 내용</summary>
+				<summary>{tr($siteLocale, '상세 분석 · 발화 내용')}</summary>
 				<p>{displayedAttempt.transcript}</p>
 			</details>
-			<p>수행 전후 비교와 실제 세션 변화는 단계별 데이터가 연결된 뒤 제공됩니다.</p>
-			{#if nextStage}<button type="button" onclick={advance}>{stageNames[nextStage]} 시작</button
+			<p>{tr($siteLocale, '수행 전후 비교와 실제 세션 변화는 단계별 데이터가 연결된 뒤 제공됩니다.')}</p>
+			{#if nextStage}<button type="button" onclick={advance}>{stageNames[nextStage]} {tr($siteLocale, '시작')}</button
 				>{:else}<p role="status">
-					네 단계의 녹음 분석을 마쳤습니다. 실제 Session 변화는 별도 기록이 연결되어야 확인할 수
-					있습니다.
+					{tr($siteLocale, '네 단계의 녹음 분석을 마쳤습니다. 실제 Session 변화는 별도 기록이 연결되어야 확인할 수 있습니다.')}
 				</p>
-				<section aria-label="실제 세션 연결">
-					<h3>다음 발표에서 확인하기</h3>
+				<section aria-label={tr($siteLocale, '실제 세션 연결')}>
+					<h3>{tr($siteLocale, '다음 발표에서 확인하기')}</h3>
 					<p>
-						완료한 발표·면접 세션을 직접 연결할 수 있습니다. 연결만으로 개선 효과가 입증되지는
-						않습니다.
+						{tr($siteLocale, '완료한 발표·면접 세션을 직접 연결할 수 있습니다. 연결만으로 개선 효과가 입증되지는 않습니다.')}
 					</p>
 					{#each followups as id (id)}<p>
 							{sessionTitle(
 								followupCandidates.find((row) => row.session_id === id) ??
 									({ session_id: id, template: {} } as OdiSession)
-							)} 연결됨 · <a href={`/report/${encodeURIComponent(id)}`}>리포트 보기</a>
+							)} {tr($siteLocale, '연결됨 ·')} <a href={`/report/${encodeURIComponent(id)}`}>{tr($siteLocale, '리포트 보기')}</a>
 						</p>{/each}
 					<label
-						>후속 세션 선택 <select aria-label="후속 세션 선택" bind:value={selectedFollowup}>
-							<option value="">세션 선택</option>
+						>{tr($siteLocale, '후속 세션 선택')} <select aria-label={tr($siteLocale, '후속 세션 선택')} bind:value={selectedFollowup}>
+							<option value="">{tr($siteLocale, '세션 선택')}</option>
 							{#each followupCandidates.filter((row) => !followups.includes(row.session_id)) as row (row.session_id)}<option
 									value={row.session_id}>{sessionTitle(row)}</option
 								>{/each}
 						</select></label
 					>
 					<button type="button" disabled={!selectedFollowup || linking} onclick={linkFollowup}
-						>{linking ? '연결 확인 중…' : '세션 연결하기'}</button
+						>{linking ? tr($siteLocale, '연결 확인 중…') : tr($siteLocale, '세션 연결하기')}</button
 					>
-					{#if followupError}<p role="alert">{followupError}</p>{/if}
+					{#if followupError}<p role="alert">{tr($siteLocale, followupError ?? '')}</p>{/if}
 				</section>{/if}
-			<button type="button" onclick={start}>같은 훈련 다시 연습</button>
-		{:else}<p role="status">완료된 분석 결과가 없습니다.</p>{/if}
+			<button type="button" onclick={start}>{tr($siteLocale, '같은 훈련 다시 연습')}</button>
+		{:else}<p role="status">{tr($siteLocale, '완료된 분석 결과가 없습니다.')}</p>{/if}
 	{/if}
 </section>
 

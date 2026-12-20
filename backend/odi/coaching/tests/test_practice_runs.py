@@ -21,7 +21,7 @@ def api(tmp_path, monkeypatch):
     actor = {"id": "u"}
     monkeypatch.setattr(routes, "get_user_id_from_jwt", lambda request: actor["id"])
 
-    async def analyze(*args):
+    async def analyze(*args, english=False):
         pass
 
     monkeypatch.setattr(routes, "analyze_attempt", analyze)

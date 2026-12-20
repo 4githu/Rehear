@@ -57,7 +57,7 @@
 			if (!res.ok) throw new Error('템플릿을 불러오지 못했습니다.');
 			rows = (await res.json()).templates;
 		} catch (e) {
-			error = e instanceof Error ? e.message : '불러오기 실패';
+			error = e instanceof Error ? e.message : tr($siteLocale, '불러오기 실패');
 		} finally {
 			loading = false;
 		}
@@ -73,7 +73,7 @@
 					: [...favoriteIds, row.template_id]
 			});
 		} catch (e) {
-			error = e instanceof Error ? e.message : '즐겨찾기 저장 실패';
+			error = e instanceof Error ? e.message : tr($siteLocale, '즐겨찾기 저장 실패');
 		} finally {
 			busy = '';
 		}

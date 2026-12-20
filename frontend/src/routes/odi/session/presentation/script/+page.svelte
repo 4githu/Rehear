@@ -148,6 +148,7 @@
 			error = '클립보드에 복사하지 못했습니다.';
 		}
 	}
+	const estimatedMinutes = $derived(Math.max(1, Math.round(text.replace(/\s/g, '').length / 320)));
 </script>
 
 <svelte:head><title>{tr($siteLocale, "스크립트 검사 | Re:hear")}</title></svelte:head>
@@ -214,7 +215,7 @@
 								>
 							</div>
 							<textarea
-								aria-label={`슬라이드 ${i + 1} 스크립트`}
+								aria-label={$siteLocale === 'en' ? `Slide ${i + 1} script` : `슬라이드 ${i + 1} 스크립트`}
 								value={section.text}
 								oninput={(e) => sectionChanged(i, e.currentTarget.value)}
 								rows="6"
@@ -240,8 +241,8 @@
 				{/if}
 				<footer>
 					<div class="duration">
-						{#if analysis}<p>예상 발표 시간 {Math.floor(analysis.estimated_seconds / 60)}분 {analysis.estimated_seconds % 60}초</p>{/if}
-						<p>총 {text.length.toLocaleString()}자</p>
+						{#if analysis}<p>{$siteLocale === 'en' ? 'Estimated time ' : '예상 발표 시간 '}{Math.floor(analysis.estimated_seconds / 60)}{$siteLocale === 'en' ? ' min ' : '분 '}{analysis.estimated_seconds % 60}{$siteLocale === 'en' ? ' sec' : '초'}</p>{/if}
+						<p>{$siteLocale === 'en' ? `${text.length.toLocaleString('en-US')} characters` : `총 ${text.length.toLocaleString()}자`}</p>
 					</div>
 					<div class="footer-actions">
 						{#if analysis && !editing}<Button width="200px" variant="outline" size="sm" leadingIcon={ActionEdit} onclick={() => (editing = true)}>{tr($siteLocale, '수정하기')}</Button>{/if}
@@ -259,10 +260,10 @@
 					<p class="muted">
 						{tr($siteLocale, "문장 길이, 두괄식 구조, 용어와 구어체 리듬을 살펴봅니다. 제안을 적용하기 전 원문과 비교해 보세요.")}
 					</p>
-					{#if notice}<p role="status">{notice}</p>{/if}
+					{#if notice}<p role="status">{tr($siteLocale, notice)}</p>{/if}
 				</section>{/if}
 		</div>
-		{/if}{#if error}<p class="error" role="alert" data-api-gap={providerUnavailable ? 'script-check-provider' : undefined}>{error}</p>{/if}
+		{/if}{#if error}<p class="error" role="alert" data-api-gap={providerUnavailable ? 'script-check-provider' : undefined}>{tr($siteLocale, error)}</p>{/if}
 </main>
 
 <style>
