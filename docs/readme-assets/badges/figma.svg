@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="28" viewBox="0 0 72 28" role="img" aria-label="Figma">
+  <title>Figma</title>
+  <rect x="0.5" y="0.5" width="71" height="27" rx="5" fill="#f6f8fa" stroke="#c6cdd5"/>
+  <svg x="8" y="6" width="16" height="16" viewBox="0 0 256 384" preserveAspectRatio="xMidYMid meet"><path fill="#0acf83" d="M64 384c35.328 0 64-28.672 64-64v-64H64c-35.328 0-64 28.672-64 64s28.672 64 64 64"/><path fill="#a259ff" d="M0 192c0-35.328 28.672-64 64-64h64v128H64c-35.328 0-64-28.672-64-64"/><path fill="#f24e1e" d="M0 64C0 28.672 28.672 0 64 0h64v128H64C28.672 128 0 99.328 0 64"/><path fill="#ff7262" d="M128 0h64c35.328 0 64 28.672 64 64s-28.672 64-64 64h-64z"/><path fill="#1abcfe" d="M256 192c0 35.328-28.672 64-64 64s-64-28.672-64-64s28.672-64 64-64s64 28.672 64 64"/></svg>
+  <text x="30" y="18" fill="#24292f" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Figma</text>
+</svg>
