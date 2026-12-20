@@ -29,11 +29,13 @@ from odi.EVC.tests.test_reaction_scheduler import evidence
 
 
 def stable(value):
-    """Exclude random transport UUIDs, wall time and machine latency, never behavior."""
+    """Ignore transport noise and normalize platform-level probability rounding."""
     ignored = {"session_id", "request_id", "sync_group", "created_at", "updated_at", "diagnostics"}
     if isinstance(value, dict):
         # The pre-deadline golden omitted this optional field. Retain real deadlines in the hash.
-        return {k: stable(v) for k, v in value.items()
+        # Softmax uses the platform math library, whose last floating-point bits may differ.
+        return {k: round(v, 12) if k == "probability" and isinstance(v, float) else stable(v)
+                for k, v in value.items()
                 if k not in ignored and not (k == "playback_valid_until_s" and v is None)}
     if isinstance(value, list):
         return [stable(v) for v in value]

@@ -1,4 +1,6 @@
 import asyncio
+import importlib
+import threading
 import time
 from types import SimpleNamespace
 from uuid import uuid4
@@ -33,6 +35,8 @@ class Fault(RuntimeError):
     (503, None, "provider_unavailable", True, 2),
 ])
 def test_supply_error_retry_classification(status, code, reason, retryable, calls):
+    # The retry budget should measure the injected provider, not the cold SDK import.
+    importlib.import_module("openai")
     received = []
     def parse(**kwargs):
         received.append(kwargs)
@@ -63,10 +67,17 @@ def result():
 
 def test_response_loss_reuses_generation_and_explicit_retry_changes_id():
     class Provider:
-        calls=0
-        def generate(self,payload):
-            self.calls+=1
-            time.sleep(.1)
+        def __init__(self, loop):
+            self.calls = 0
+            self.loop = loop
+            self.started = asyncio.Event()
+            self.release = threading.Event()
+
+        def generate(self, payload):
+            self.calls += 1
+            self.loop.call_soon_threadsafe(self.started.set)
+            if not self.release.wait(timeout=5):
+                raise TimeoutError("Test did not release the question provider")
             return result()
     async def scenario():
         store=SessionStore()
@@ -74,18 +85,27 @@ def test_response_loss_reuses_generation_and_explicit_retry_changes_id():
         record=await store.get_authorized_session(started.session_id,started.session_token)
         record.transcript_segments=[TranscriptSegment(step=1,client_time_s=2,slide_index=0,text=PAYLOAD["transcript_segments"][0]["text"],word_count=5)]
         request_id=uuid4()
-        provider=Provider()
+        provider=Provider(asyncio.get_running_loop())
         args=dict(session_id=started.session_id,token=started.session_token,request_id=request_id,question_count=1,
                   store=store,provider=provider,min_transcript_chars=1)
         task=asyncio.create_task(generate_session_questions(**args))
-        await asyncio.sleep(.02)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-        with pytest.raises(QuestionGenerationInProgressError):
-            await generate_session_questions(**args)
-        await asyncio.sleep(.2)
-        response=await generate_session_questions(**args)
+        try:
+            await asyncio.wait_for(provider.started.wait(), timeout=5)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            with pytest.raises(QuestionGenerationInProgressError):
+                await generate_session_questions(**args)
+        finally:
+            provider.release.set()
+
+        async with asyncio.timeout(5):
+            while True:
+                try:
+                    response = await generate_session_questions(**args)
+                    break
+                except QuestionGenerationInProgressError:
+                    await asyncio.sleep(.01)
         assert response.status=="ready"
         assert provider.calls==1
         assert (await list_session_questions(session_id=started.session_id,token=started.session_token,store=store)).questions==response.questions
