@@ -73,7 +73,7 @@
 	.input-row :global(.text-input .label) {
 		font-family: '42dot Sans', var(--font-family);
 		font-weight: 500;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		line-height: 1.5;
 		letter-spacing: -0.01em;
 		color: #030812;
@@ -89,7 +89,7 @@
 
 	.input-row :global(.text-input input) {
 		border-color: #caced9;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;

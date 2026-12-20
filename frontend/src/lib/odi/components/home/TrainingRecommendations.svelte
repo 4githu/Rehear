@@ -87,11 +87,11 @@
 	section.surface { border: 0; border-radius: 16px; box-shadow: 0 0 12px rgb(0 0 0 / 13%); padding: 18px 20px 14px; }
 	.section-head { margin-bottom: 13px; }
 	.section-head > div { display: flex; align-items: baseline; gap: 26px; flex-wrap: wrap; }
-	.section-head h2 { font-size: 20px; line-height: 24px; letter-spacing: -0.01em; margin: 0; }
-	.section-head p { font-size: 18px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
+	.section-head h2 { font-size: var(--odi-font-20, 20px); line-height: var(--odi-font-24, 24px); letter-spacing: -0.01em; margin: 0; }
+	.section-head p { font-size: var(--odi-font-18, 18px); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
 	.training-grid {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 12px;
 	}
 	.training {
@@ -111,20 +111,20 @@
 	}
 	.training h3 {
 		color: #030812;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 700;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
 	}
 	.training p {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		color: #616678;
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
 	}
 	.training-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-	.training-tag { padding: 2px 8px; border-radius: 999px; font: 500 12px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+	.training-tag { padding: 2px 8px; border-radius: 999px; font: 500 var(--odi-font-12, 12px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
 	.training-tag.lime { color: #9fe300; background: #eff9d5; }
 	.training-tag.blue { color: #0033ff; background: #d9e0ff; }
 	.training-tag.violet { color: #4522c4; background: #ebe8ff; }
@@ -134,7 +134,7 @@
 	.training-action {
 		align-self: end;
 		padding: 7px 16px;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		border: 1px solid var(--primary);
 		border-radius: 8px;
 		white-space: nowrap;
@@ -143,8 +143,13 @@
 		letter-spacing: -0.01em;
 	}
 	.training-action:disabled { color: #81838f; background: #f4f5f7; border-color: #caced9; }
-	@media (min-width: 1451px) { section.surface { margin-inline: 1px -7px; } }
-	@media (max-width: 850px) {
+	@container home (width < 1000px) {
+		.training-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.training { grid-template-columns: 36px minmax(0, 1fr); gap: 10px 14px; }
+		.training-action { grid-column: 2; justify-self: start; white-space: normal; }
+		.training > div { min-width: 0; overflow-wrap: anywhere; }
+	}
+	@container home (max-width: 700px) {
 		.training-grid {
 			grid-template-columns: 1fr;
 		}
@@ -152,5 +157,20 @@
 	@media (max-width: 550px) {
 		.training { grid-template-columns: 36px minmax(0, 1fr); gap: 10px 14px; }
 		.training-action { grid-column: 2; justify-self: start; }
+	}
+
+	@container home (1000px <= width <= 1300px) {
+		section.surface { padding: 14px; }
+		.section-head { margin-bottom: 10px; gap: 10px; }
+		.section-head h2 { font-size: var(--odi-font-20, 17px); }
+		.section-head p { font-size: var(--odi-font-18, 14px); }
+		.training-grid { gap: 10px; }
+		.training { grid-template-columns: 28px minmax(0, 1fr); gap: 6px 10px; min-height: 108px; padding: 10px; }
+		.training > div { min-width: 0; overflow-wrap: anywhere; }
+		.training img { width: 28px; height: 28px; }
+		.training h3 { font-size: var(--odi-font-18, 15px); }
+		.training p { font-size: var(--odi-font-14, 12px); }
+		.training-tag { font-size: var(--odi-font-12, 11px); padding: 2px 5px; }
+		.training-action { font-size: var(--odi-font-18, 13px); padding: 5px 10px; grid-column: 2; justify-self: end; white-space: normal; }
 	}
 </style>

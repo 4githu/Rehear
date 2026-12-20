@@ -93,7 +93,7 @@
 		border-radius: var(--radius-full);
 		background: var(--primary);
 		color: var(--text-on-primary);
-		font-size: 11px;
+		font-size: var(--odi-font-11, 11px);
 		font-weight: var(--font-bold);
 	}
 
@@ -174,7 +174,7 @@
 		margin: 0;
 		max-width: 210px;
 		color: #616678;
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: 500;
 
 		line-height: 135%;
@@ -189,7 +189,7 @@
 	.meta {
 		margin: 0;
 		color: var(--primary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		font-weight: var(--font-medium);
 	}
 

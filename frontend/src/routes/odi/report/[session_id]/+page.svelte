@@ -198,15 +198,15 @@
 		padding: var(--odi-page-padding-top) var(--odi-page-padding-inline)
 			var(--odi-page-padding-bottom);
 		background: var(--surface);
+		overflow-wrap: anywhere;
 	}
 
 	.report-page:has(:global([data-report-version='v3'])) {
-		padding: 51px calc(clamp(18px, 2.865vw, 55px) + 1px) 48px clamp(18px, 2.865vw, 55px);
+		padding-block: 51px 48px;
 	}
 
 	.demo-report-note {
-		max-width: 1100px;
-		margin: 0 auto var(--space-5);
+		margin: 0 0 var(--space-5);
 		padding: var(--space-4) var(--space-5);
 		border: 1px solid var(--text-secondary);
 		border-radius: var(--radius-sm);
@@ -242,7 +242,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--primary);
 		color: var(--text-on-primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 	}
 
@@ -259,14 +259,14 @@
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		color: var(--primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 	}
 
 	@media (max-width: 640px) {
 		.report-page,
 		.report-page:has(:global([data-report-version='v3'])) {
-			padding: 20px 12px 32px;
+			padding-block: 20px 32px;
 		}
 	}
 </style>

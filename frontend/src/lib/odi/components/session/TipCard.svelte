@@ -90,7 +90,7 @@
 		margin-top: 22px;
 
 		color: #4522c4;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		letter-spacing: -0.01em;
 
@@ -157,7 +157,7 @@
 
 	.tip-title {
 		color: #030812;
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: 700;
 		line-height: 135%;
 		letter-spacing: -0.01em;
@@ -166,7 +166,7 @@
 	.tip-description {
 		color: #616678;
 		font-weight: 500;
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		line-height: 135%;
 		letter-spacing: -0.01em;
 	}

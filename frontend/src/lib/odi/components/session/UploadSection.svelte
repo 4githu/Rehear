@@ -33,6 +33,7 @@
 	} = $props();
 
 	let input: HTMLInputElement;
+	const fileNameId = $props.id();
 	const selectedFile = $derived(fileRef ?? file);
 
 	function openFileDialog() {
@@ -121,13 +122,15 @@
 				class="uploaded-main clickable"
 				onclick={openFileDialog}
 				aria-label={copy($locale, "다른 파일로 변경")}
+				title={isBrowserFile(selectedFile) ? selectedFile.name : selectedFile.original_name}
+				aria-describedby={fileNameId}
 			>
 				<div class="pdf-icon" aria-hidden="true">
 					<img src={PdfIcon} alt="" />
 				</div>
 
 				<span class="file-copy">
-					<strong
+					<strong id={fileNameId}
 						>{isBrowserFile(selectedFile) ? selectedFile.name : selectedFile.original_name}</strong
 					>
 					<small>
@@ -192,6 +195,7 @@
 
 <style>
 	.upload-section {
+		container-type: inline-size;
 		width: 100%;
 		display: flex;
 		flex-direction: column;
@@ -217,6 +221,10 @@
 
 	.required {
 		color: var(--purple);
+	}
+
+	.compact .required {
+		font-size: var(--odi-font-20, var(--title-middle-size));
 	}
 
 	.upload-box {
@@ -319,7 +327,7 @@
 	.file-copy strong {
 		overflow: hidden;
 		color: #030812;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		letter-spacing: -0.01em;
 		line-height: 1.35;
@@ -329,7 +337,7 @@
 
 	.file-copy small {
 		color: var(--text-disabled);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	.upload-status {
@@ -337,13 +345,13 @@
 		align-items: center;
 		gap: 5px;
 		color: #44c699;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-medium);
 		white-space: nowrap;
 	}
 
 	.status-check {
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 	}
 
@@ -352,7 +360,7 @@
 		height: 36px;
 		border-radius: 8px;
 		color: var(--text-secondary);
-		font-size: 25px;
+		font-size: var(--odi-font-25, 25px);
 		line-height: 1;
 	}
 
@@ -366,7 +374,7 @@
 	}
 
 	.upload-content {
-		width: 363px;
+		width: min(363px, 100%);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -406,7 +414,7 @@
 	.helper {
 		color: #969cac;
 		font-family: var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -414,7 +422,7 @@
 
 	.compact .helper {
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: 500;
 		line-height: 1.35;
 	}
@@ -428,10 +436,11 @@
 	}
 
 	.error {
+		overflow-wrap: anywhere;
 		color: var(--accent);
 	}
 
-	@media (max-width: 640px) {
+	@container (max-width: 520px) {
 		.uploaded-card {
 			grid-template-columns: minmax(0, 1fr) 36px;
 		}
@@ -461,7 +470,7 @@
 		}
 
 		.file-copy strong {
-			font-size: 15px;
+			font-size: var(--odi-font-18, 15px);
 			white-space: normal;
 			overflow-wrap: anywhere;
 			text-overflow: clip;

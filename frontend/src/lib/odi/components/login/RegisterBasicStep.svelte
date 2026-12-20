@@ -128,6 +128,11 @@
 	@media (max-width: 1100px) {
 		.field-grid {
 			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
 		}
+	}
+	@media (max-height: 850px), (max-width: 1100px) {
+		.field-grid { row-gap: 20px; }
+		.agreements { margin-top: 20px; padding-top: 22px; }
 	}
 </style>

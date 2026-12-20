@@ -219,7 +219,7 @@
 	}
 	h3 {
 		color: #030812;
-		font-size: 28px;
+		font-size: var(--odi-font-28, 28px);
 		font-weight: 700;
 		letter-spacing: -0.01em;
 	}
@@ -251,18 +251,18 @@
 	}
 	.metric-name {
 		min-width: 0;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 700;
 	}
 	.metric-score {
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 700;
 		white-space: nowrap;
 	}
 	.metric-score small {
 		margin-left: 4px;
 		color: #81838f;
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: 500;
 	}
 	.progress {
@@ -282,7 +282,7 @@
 		border-radius: 999px;
 		background: #f4f5f7;
 		color: #81838f;
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		white-space: nowrap;
 	}
 	.chevron {
@@ -327,12 +327,14 @@
 	}
 	.metric-detail strong {
 		color: #030812;
-		font-size: 16px;
-		line-height: 28px;
+		font-size: var(--odi-font-16, 16px);
+		line-height: var(--odi-font-28, 28px);
 	}
 	.metric-detail p {
+		min-width: 0;
+		overflow-wrap: anywhere;
 		color: #81838f;
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		line-height: 1.55;
 		white-space: pre-line;
 	}
@@ -348,13 +350,22 @@
 		border-radius: 10px;
 		color: #616678;
 	}
+	:global(.report-v3) h3 { font-size: var(--odi-font-32, 28px); }
+	:global(.report-v3) .metric-name { font-size: var(--odi-font-24, 18px); }
+	:global(.report-v3) .metric-score { font-size: var(--odi-font-28-48, 20px); }
+	:global(.report-v3) .metric-score small { font-size: var(--odi-font-19-94, 13px); }
+	:global(.report-v3) .metric-row :global(.badge) { font-size: var(--odi-font-19-94, 14px); }
+	:global(.report-v3) .metric-detail strong { font-size: var(--odi-font-20, 16px); }
+	:global(.report-v3) .metric-detail p { font-size: var(--odi-font-20, 15px); }
+	:global(.report-v3) .metric-detail .metric-evidence :global(.summary-text) { font-size: var(--odi-font-20, 15px); }
+
 	@container (min-width: 1450px) {
 		:global(.report-v3) .analysis-columns {
 			margin-inline-start: 3px;
 			gap: 28px;
 		}
 		:global(.report-v3) .analysis-columns section { gap: 16px; }
-		:global(.report-v3) h3 { margin-inline-start: 4px; font: 700 32px/1.35 Pretendard, sans-serif; }
+		:global(.report-v3) h3 { margin-inline-start: 4px; font: 700 var(--odi-font-32, 32px)/1.35 Pretendard, sans-serif; }
 		:global(.report-v3) .metric-list { gap: 11px; }
 		:global(.report-v3) .metric-item { border-color: #d4d6e2; border-radius: 11.4px; }
 		:global(.report-v3) .metric-row {
@@ -364,17 +375,17 @@
 			gap: 16px;
 		}
 		:global(.report-v3) .row-flag { width: 40px; height: 40px; }
-		:global(.report-v3) .metric-name { font: 700 24px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
-		:global(.report-v3) .metric-score { font: 600 28.48px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
-		:global(.report-v3) .metric-score small { font-size: 19.94px; line-height: 1.2; }
-		:global(.report-v3) .metric-row :global(.badge) { height: 34.18px; min-width: 59.81px; font: 500 19.94px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-left: 2px; }
+		:global(.report-v3) .metric-name { font: 700 var(--odi-font-24, 24px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-score { font: 600 var(--odi-font-28-48, 28.48px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-score small { font-size: var(--odi-font-19-94, 19.94px); line-height: 1.2; }
+		:global(.report-v3) .metric-row :global(.badge) { height: 34.18px; min-width: 59.81px; font: 500 var(--odi-font-19-94, 19.94px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-left: 2px; }
 		:global(.report-v3) .chevron { position: relative; transform: translateX(3px); }
 		:global(.report-v3) .chevron img { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: 24.207px; height: 14.24px; max-width: none; }
 		:global(.report-v3) .metric-detail { padding: 22px 21px 30px 40px; gap: 24px; }
 		:global(.report-v3) .metric-detail > div { grid-template-columns: 28px 97px minmax(0, 1fr); }
-		:global(.report-v3) .metric-detail strong { font: 700 20px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-top: 2px; }
-		:global(.report-v3) .metric-detail p { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
-		:global(.report-v3) .metric-detail .metric-evidence :global(.summary-text) { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-detail strong { font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin-top: 2px; }
+		:global(.report-v3) .metric-detail p { font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
+		:global(.report-v3) .metric-detail .metric-evidence :global(.summary-text) { font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; letter-spacing: -0.01em; }
 	}
 	@container (max-width: 980px) {
 		.analysis-columns {
@@ -386,7 +397,8 @@
 			grid-template-columns: 28px minmax(0, 1fr) auto 20px;
 		}
 		.progress,
-		.metric-row :global(.badge) {
+		.metric-row :global(.badge),
+		.metric-item.unavailable .metric-score {
 			display: none;
 		}
 		.metric-detail > div {

@@ -456,6 +456,7 @@
 		border-radius: 14px;
 		background: #fff;
 		color: #111a3c;
+		overflow-wrap: anywhere;
 	}
 	.path {
 		display: flex;
@@ -497,10 +498,10 @@
 	}
 	.skill-tile strong {
 		color: #111a3c;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 	.skill-tile span {
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		color: #56617b;
 	}
 	.exercise > button:last-child,
@@ -520,6 +521,13 @@
 	button:disabled {
 		cursor: not-allowed;
 		opacity: 0.55;
+	}
+	.practice-ia select { max-width: 100%; }
+	@media (min-width: 901px) {
+		@container practice (max-width: 750px) {
+			.skill-grid,
+			.exercise-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		}
 	}
 	@media (max-width: 750px) {
 		.skill-grid,

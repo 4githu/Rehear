@@ -141,7 +141,7 @@
 
 	header p {
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-bold);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -149,7 +149,7 @@
 
 	header h2 {
 		color: var(--brand-black);
-		font-size: 28px;
+		font-size: var(--odi-font-28, 28px);
 	}
 
 	header span,
@@ -205,7 +205,7 @@
 
 	.provider-note {
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		line-height: 1.5;
 	}
 

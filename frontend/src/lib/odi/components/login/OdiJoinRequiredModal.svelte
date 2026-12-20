@@ -105,7 +105,7 @@
 	.modal-title {
 		color: var(--brand-black);
 		font-family: var(--font-family);
-		font-size: 28px;
+		font-size: var(--odi-font-28, 28px);
 		font-weight: var(--font-bold);
 		line-height: 135%;
 	}
@@ -136,13 +136,13 @@
 
 	.account-text strong {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-bold);
 	}
 
 	.account-text p {
 		color: var(--text-secondary);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 		word-break: break-all;
 	}
@@ -153,7 +153,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--blue-light);
 		color: var(--text-secondary);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 		line-height: 145%;
 	}
@@ -176,7 +176,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		color: var(--text-secondary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 	}
 

@@ -48,7 +48,7 @@
 	justify-content:space-between;
 
 	width:100%;
-	height:40px;
+	min-height:var(--nav-dropdown-row-height,40px);
 
 	padding:4px 8px;
 
@@ -74,6 +74,9 @@
 	border: 1px solid rgb(from var(--surface) r g b / 35%);
 	border-radius: 999px;
 	font-size: 10px;
+	flex-shrink: 0;
+	max-width: 45%;
+	overflow-wrap: anywhere;
 }
 
 .left{
@@ -83,13 +86,15 @@
 	align-items:center;
 	min-width:0;
 
-	gap:10px;
+	gap:var(--nav-item-gap,10px);
 }
+
+.left > span { overflow-wrap: anywhere; }
 
 .icon{
 
-	width:24px;
-	height:24px;
+	width:var(--nav-icon-size,24px);
+	height:var(--nav-icon-size,24px);
 
 	flex-shrink:0;
 }

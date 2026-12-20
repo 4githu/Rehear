@@ -1,3 +1,7 @@
+.rehear-legacy {
+	container: rehear-legacy / inline-size;
+}
+
 .rehear-app {
 	min-height: 100vh;
 	background: #fafafa;
@@ -34,7 +38,7 @@
 	background: rgba(255, 255, 255, 0.05);
 	color: #fff;
 	text-decoration: none;
-	font-size: 32px;
+	font-size: var(--odi-font-32, 32px);
 	font-weight: 800;
 	line-height: 1;
 }
@@ -63,7 +67,7 @@
 .rehear-tagline {
 	margin: 16px 0 28px;
 	color: #fff;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	line-height: 1.35;
 }
 
@@ -87,7 +91,7 @@
 	height: 50px;
 	background: #0033ff;
 	color: #fff;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	margin-bottom: 34px;
 }
 
@@ -103,7 +107,7 @@
 	gap: 12px;
 	color: #fff;
 	text-decoration: none;
-	font-size: 17px;
+	font-size: var(--odi-font-17, 17px);
 	font-weight: 500;
 }
 
@@ -137,6 +141,7 @@
 }
 
 .rehear-main {
+	container: rehear-content / inline-size;
 	min-width: 0;
 	padding: 36px 48px 42px;
 }
@@ -152,14 +157,14 @@
 
 .rehear-page-header p {
 	color: #0033ff;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 600;
 	margin: 0 0 24px;
 }
 
 .rehear-page-header h1 {
 	margin: 0 0 8px;
-	font-size: clamp(34px, 3vw, 46px);
+	font-size: var(--odi-font-46, clamp(34px, 3vw, 46px));
 	line-height: 1.08;
 	font-weight: 800;
 	color: #030812;
@@ -168,7 +173,7 @@
 .rehear-page-header span {
 	display: block;
 	color: #81838f;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 500;
 	line-height: 1.45;
 }
@@ -203,7 +208,7 @@
 	background: #fff;
 	border: 1px solid #cfd3df;
 	color: #81838f;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 600;
 }
 
@@ -236,7 +241,7 @@
 
 .rehear-step-label {
 	color: #81838f;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 600;
 }
 
@@ -268,7 +273,7 @@
 	align-items: center;
 	gap: 10px;
 	margin: 0 0 26px;
-	font-size: 28px;
+	font-size: var(--odi-font-28, 28px);
 	font-weight: 800;
 	line-height: 1.2;
 }
@@ -279,7 +284,7 @@
 
 .rehear-section-title small {
 	color: #0033ff;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 }
 
 .rehear-title-icon,
@@ -297,7 +302,7 @@
 .rehear-section-help {
 	margin: -18px 0 22px 44px;
 	color: #8a8d98;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 500;
 	line-height: 1.5;
 }
@@ -330,7 +335,7 @@
 .rehear-field span.rehear-label,
 .rehear-scale-label {
 	color: #030812;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 800;
 	line-height: 1.2;
 }
@@ -347,7 +352,7 @@
 	border-radius: 8px;
 	background: #fff;
 	color: #06113b;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 500;
 	outline: none;
 	transition:
@@ -407,7 +412,7 @@
 	gap: 12px;
 	color: #c8ccd7;
 	background: #fff;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 600;
 	font-family: inherit;
 	cursor: pointer;
@@ -502,7 +507,7 @@
 	position: absolute;
 	transform: translateX(-50%);
 	color: #7b808d;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 500;
 	white-space: nowrap;
 }
@@ -525,7 +530,7 @@
 	height: 52px;
 	min-width: 214px;
 	padding: 0 24px;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 600;
 }
 
@@ -584,12 +589,12 @@
 .rehear-upload-zone strong {
 	display: block;
 	margin-top: 8px;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 500;
 }
 
 .rehear-upload-zone span {
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 }
 
 .rehear-textarea-wrap {
@@ -607,7 +612,7 @@
 	right: 16px;
 	bottom: 10px;
 	color: #8a8d98;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 }
 
 .rehear-script-action {
@@ -618,7 +623,7 @@
 
 .rehear-tip-card h2 {
 	margin: 0 0 28px;
-	font-size: 28px;
+	font-size: var(--odi-font-28, 28px);
 	font-weight: 800;
 }
 
@@ -652,13 +657,13 @@
 	display: block;
 	margin-bottom: 8px;
 	color: #030812;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 800;
 }
 
 .rehear-tip-row span {
 	color: #6f7481;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 600;
 	line-height: 1.65;
 }
@@ -749,7 +754,7 @@
 .rehear-audience-option strong {
 	display: block;
 	margin-top: 12px;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 800;
 }
 
@@ -757,7 +762,7 @@
 	display: block;
 	margin-top: 6px;
 	color: #8a8d98;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 	font-weight: 500;
 }
 
@@ -770,14 +775,14 @@
 
 .rehear-level-scale h3 {
 	margin: 0 0 8px;
-	font-size: 22px;
+	font-size: var(--odi-font-22, 22px);
 	font-weight: 800;
 }
 
 .rehear-level-scale p {
 	margin: 0 0 22px;
 	color: #8a8d98;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 }
 
 .rehear-level-line {
@@ -809,13 +814,13 @@
 	display: flex;
 	justify-content: space-between;
 	color: #7b808d;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 }
 
 .rehear-confirm-summary {
 	text-align: center;
 	margin: -14px 0 24px;
-	font-size: 17px;
+	font-size: var(--odi-font-17, 17px);
 	font-weight: 800;
 	line-height: 1.55;
 }
@@ -917,7 +922,7 @@
 	left: 48px;
 	top: 0;
 	color: #0345c6;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 800;
 }
 
@@ -1077,14 +1082,14 @@
 
 .rehear-stat span {
 	display: block;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 700;
 	margin-bottom: 18px;
 }
 
 .rehear-stat strong {
 	display: block;
-	font-size: 32px;
+	font-size: var(--odi-font-32, 32px);
 	line-height: 1;
 	font-weight: 900;
 }
@@ -1093,7 +1098,7 @@
 	text-align: center;
 	margin: 78px 0 24px;
 	color: #030812;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 600;
 }
 
@@ -1121,7 +1126,7 @@
 
 .rehear-home-header h1 {
 	margin: 0 0 8px;
-	font-size: 36px;
+	font-size: var(--odi-font-36, 36px);
 	line-height: 1.15;
 	font-weight: 800;
 	color: #030812;
@@ -1130,7 +1135,7 @@
 .rehear-home-header p {
 	margin: 0;
 	color: #81838f;
-	font-size: 20px;
+	font-size: var(--odi-font-20, 20px);
 	font-weight: 500;
 	line-height: 1.45;
 }
@@ -1150,7 +1155,7 @@
 	gap: 14px;
 	color: #81838f;
 	text-decoration: none;
-	font-size: 17px;
+	font-size: var(--odi-font-17, 17px);
 	font-weight: 700;
 }
 
@@ -1230,7 +1235,7 @@
 .rehear-summary-card p {
 	margin: 0;
 	color: #121a3d;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 700;
 }
 
@@ -1238,7 +1243,7 @@
 	display: block;
 	margin: 8px 0 4px;
 	color: #030812;
-	font-size: 26px;
+	font-size: var(--odi-font-26, 26px);
 	line-height: 1;
 	font-weight: 900;
 }
@@ -1246,7 +1251,7 @@
 .rehear-summary-card span {
 	display: block;
 	color: #8a8d98;
-	font-size: 17px;
+	font-size: var(--odi-font-17, 17px);
 	font-weight: 600;
 }
 
@@ -1279,7 +1284,7 @@
 .rehear-goal-card h3 {
 	margin: 0;
 	color: #030812;
-	font-size: 24px;
+	font-size: var(--odi-font-24, 24px);
 	line-height: 1.2;
 	font-weight: 800;
 }
@@ -1287,7 +1292,7 @@
 .rehear-card-head p {
 	margin: 8px 0 0;
 	color: #81838f;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 	font-weight: 600;
 	line-height: 1.45;
 }
@@ -1325,14 +1330,14 @@
 .rehear-session-item h3 {
 	margin: 0 0 8px;
 	color: #030812;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 800;
 }
 
 .rehear-training-item p {
 	margin: 0;
 	color: #6f7481;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 600;
 	line-height: 1.55;
 }
@@ -1349,7 +1354,7 @@
 	align-items: center;
 	justify-content: center;
 	text-decoration: none;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 	font-weight: 700;
 }
 
@@ -1365,7 +1370,7 @@
 	background: #e7f8d8;
 	color: #6ebd00;
 	padding: 4px 9px;
-	font-size: 12px;
+	font-size: var(--odi-font-12, 12px);
 	font-weight: 700;
 }
 
@@ -1404,7 +1409,7 @@
 	flex-direction: column;
 	justify-content: space-between;
 	color: #81838f;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 700;
 	padding-bottom: 22px;
 }
@@ -1461,7 +1466,7 @@
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
 	color: #81838f;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 700;
 	margin-top: 4px;
 }
@@ -1478,7 +1483,7 @@
 	align-items: center;
 	gap: 8px;
 	color: #5f6675;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 700;
 }
 
@@ -1512,7 +1517,7 @@
 	gap: 6px;
 	padding: 0 12px;
 	font: inherit;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 	font-weight: 700;
 	cursor: pointer;
 }
@@ -1537,13 +1542,13 @@
 	display: block;
 	margin-bottom: 8px;
 	color: #0033ff;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 800;
 }
 
 .rehear-insight-note span {
 	color: #5f6675;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 600;
 	line-height: 1.6;
 }
@@ -1573,7 +1578,7 @@
 	color: #fff;
 	display: grid;
 	place-items: center;
-	font-size: 15px;
+	font-size: var(--odi-font-15, 15px);
 	font-weight: 800;
 }
 
@@ -1587,7 +1592,7 @@
 	grid-template-columns: repeat(2, minmax(90px, auto));
 	gap: 8px 18px;
 	color: #81838f;
-	font-size: 14px;
+	font-size: var(--odi-font-14, 14px);
 	font-weight: 600;
 }
 
@@ -1608,7 +1613,7 @@
 	justify-content: center;
 	text-align: center;
 	color: #0033ff;
-	font-size: 26px;
+	font-size: var(--odi-font-26, 26px);
 	font-weight: 900;
 	background: #fff;
 }
@@ -1617,7 +1622,7 @@
 	display: block;
 	margin-top: 2px;
 	color: #ffca26;
-	font-size: 12px;
+	font-size: var(--odi-font-12, 12px);
 	font-weight: 800;
 }
 
@@ -1628,7 +1633,7 @@
 .rehear-insight-card blockquote p {
 	margin: 0 0 12px;
 	color: #0033ff;
-	font-size: 24px;
+	font-size: var(--odi-font-24, 24px);
 	font-weight: 800;
 	line-height: 1.35;
 }
@@ -1636,14 +1641,14 @@
 .rehear-insight-card cite {
 	color: #0033ff;
 	font-style: normal;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 700;
 }
 
 .rehear-insight-card > span,
 .rehear-goal-card p {
 	color: #6f7481;
-	font-size: 16px;
+	font-size: var(--odi-font-16, 16px);
 	font-weight: 600;
 	line-height: 1.6;
 }
@@ -1701,24 +1706,40 @@
 	max-width: 860px;
 }
 
+.rehear-interview-card > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .rehear-interview-card h2 {
 	margin: 0 0 10px;
-	font-size: 26px;
+	font-size: var(--odi-font-26, 26px);
 	font-weight: 800;
 }
 
 .rehear-interview-card p {
 	margin: 0;
 	color: #6f7481;
-	font-size: 17px;
+	font-size: var(--odi-font-17, 17px);
 	font-weight: 600;
 	line-height: 1.6;
 }
 
-@media (max-width: 1280px) {
+@container rehear-content (max-width: 1340px) {
+	.rehear-dashboard-main {
+		grid-template-columns: minmax(0, 1fr) minmax(320px, 0.55fr);
+	}
+
+	.rehear-chart-card {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+}
+
+@container rehear-content (max-width: 1100px) {
 	.rehear-grid,
 	.rehear-upload-layout {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.rehear-tip-card {
@@ -1730,29 +1751,72 @@
 		column-gap: 32px;
 	}
 
-	.rehear-audience-types {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
+	.rehear-audience-types,
 	.rehear-summary-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.rehear-dashboard-main {
-		grid-template-columns: minmax(0, 1fr) minmax(320px, 0.55fr);
-	}
-
-	.rehear-chart-card {
-		grid-column: 1 / -1;
-		grid-row: 2;
+	.rehear-summary-card > div {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.rehear-training-list {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
-@media (max-width: 900px) {
+@container rehear-content (max-width: 760px) {
+	.rehear-stepper {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 24px 18px;
+		gap: 20px;
+	}
+
+	.rehear-step {
+		grid-template-columns: 40px minmax(0, 1fr);
+		place-items: center start;
+	}
+
+	.rehear-step-line {
+		display: none;
+	}
+
+	.rehear-home-header,
+	.rehear-card-head {
+		flex-direction: column;
+	}
+
+	.rehear-home-tabs {
+		flex-wrap: wrap;
+	}
+
+	.rehear-home-tabs a {
+		width: min(226px, 100%);
+	}
+
+	.rehear-dashboard-main {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rehear-chart-card {
+		grid-column: auto;
+		grid-row: auto;
+	}
+}
+
+@container rehear-content (max-width: 500px) {
+	.rehear-summary-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rehear-summary-card {
+		padding: 22px 18px;
+		gap: 16px;
+	}
+}
+
+@container rehear-legacy (max-width: 1100px) {
 	.rehear-app {
 		grid-template-columns: 1fr;
 	}
@@ -1770,7 +1834,7 @@
 	}
 
 	.rehear-main {
-		padding: 28px 18px 36px;
+		padding: 28px var(--odi-page-padding-inline) 36px;
 	}
 
 	.rehear-stepper {
@@ -1837,7 +1901,7 @@
 	.rehear-summary-grid,
 	.rehear-dashboard-main,
 	.rehear-training-list {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.rehear-chart-card {
@@ -1864,13 +1928,13 @@
 	}
 }
 
-@media (max-width: 620px) {
+@container rehear-legacy (max-width: 620px) {
 	.rehear-sidebar {
 		padding: 20px 16px;
 	}
 
 	.rehear-brand {
-		font-size: 28px;
+		font-size: var(--odi-font-32, 28px);
 	}
 
 	.rehear-nav {
@@ -1878,11 +1942,11 @@
 	}
 
 	.rehear-page-header h1 {
-		font-size: 32px;
+		font-size: var(--odi-font-46, 32px);
 	}
 
 	.rehear-page-header span {
-		font-size: 17px;
+		font-size: var(--odi-font-20, 17px);
 	}
 
 	.rehear-audience-types,
@@ -1895,11 +1959,11 @@
 	}
 
 	.rehear-home-header h1 {
-		font-size: 30px;
+		font-size: var(--odi-font-36, 30px);
 	}
 
 	.rehear-home-header p {
-		font-size: 17px;
+		font-size: var(--odi-font-20, 17px);
 	}
 
 	.rehear-home-tabs {

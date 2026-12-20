@@ -103,18 +103,18 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 700;
 		margin: 0;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 	}
 
-	h3 {
+	.suggestions h3 {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 18px);
 		font-weight: 700;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -129,7 +129,7 @@
 		border-radius: 999px;
 		background: rgb(0 51 255 / 15%);
 		color: var(--primary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -178,7 +178,7 @@
 		border-radius: 8px;
 		background: rgb(0 51 255 / 5%);
 		color: var(--primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -200,7 +200,7 @@
 		border-radius: 8px;
 		padding: 8px;
 		color: #343846;
-		font-size: clamp(14px, 1.07vw, 20px);
+		font-size: var(--odi-font-20, clamp(14px, 1.07vw, 20px));
 	}
 	.categories button.active {
 		border-color: #03f;
@@ -237,7 +237,7 @@
 		border-radius: 999px;
 		background: rgb(129 131 143 / 15%);
 		color: #81838f;
-		font-size: 17px;
+		font-size: var(--odi-font-17, 17px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -308,7 +308,7 @@
 		place-items: center;
 		background: rgb(129 131 143 / 15%);
 		border-radius: 8px;
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -320,7 +320,7 @@
 		border-radius: 8px;
 		background: rgb(129 131 143 / 5%);
 		padding: 12px 16px;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.45;
 		letter-spacing: -0.01em;
@@ -367,7 +367,7 @@
 
 		p {
 			min-width: 0;
-			font-size: 16px;
+			font-size: var(--odi-font-18, 16px);
 			padding: 12px;
 			overflow-wrap: anywhere;
 		}
@@ -382,4 +382,9 @@
 			grid-template-columns: 1fr;
 		}
 	}
+	@media (max-height: 850px) and (min-width: 1381px) {
+		section.suggestions { height: max(500px, calc(100dvh - 110px)); gap: 14px; }
+		.suggestions .toolbar { margin-top: 10px; }
+	}
+	p { min-width: 0; overflow-wrap: anywhere; }
 </style>

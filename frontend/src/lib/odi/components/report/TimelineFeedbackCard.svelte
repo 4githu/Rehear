@@ -192,7 +192,7 @@
 										{#if variant !== 'figma'}<span>{item.type === 'positive' ? tr($siteLocale, "강점 구간") : tr($siteLocale, "개선 구간")}</span>{/if}
 									</span>
 									<strong>{item.title}</strong>
-									<span class="description">{item.description}</span>
+									<span class="description" title={item.description}>{item.description}</span>
 								</span>
 							</button>
 						{/each}
@@ -221,7 +221,7 @@
 							<p class="scene-insight"><img src={reportDetailInterpretation} alt="" /><span>{selectedItem.description}</span></p>
 							<div class="scene-audience-metrics" data-api-gap="report-timeline-audience-deltas">
 								<div><img src={Exclude} alt="" /><span>{$locale === 'en' ? 'Head direction toward audience' : '청중 방향 비율 (헤드셋)'}</span><strong>{selectedItem?.audience_gaze_ratio == null ? copy($locale, '미측정') : `${Math.round(selectedItem.audience_gaze_ratio * 100)}%`}</strong></div>
-								<div><img src={sms} alt="" /><span>{copy($locale, '질문 생성 의도')}</span><strong>{selectedQuestionIntents.length ? selectedQuestionIntents.join(' · ') : copy($locale, '미측정')}</strong></div>
+								<div class:has-intent={selectedQuestionIntents.length > 0}><img src={sms} alt="" /><span>{copy($locale, '질문 생성 의도')}</span><strong>{selectedQuestionIntents.length ? selectedQuestionIntents.join(' · ') : copy($locale, '미측정')}</strong></div>
 							</div>
 							{#if selectedEvidence}<div class="scene-transcript"><strong>{copy($locale, '세션 중 발화')}</strong><p><span>“{selectedEvidence.transcript_excerpt}”</span></p></div>{/if}
 							<details class="scene-impact-details" data-api-gap={Object.values(selectedItem.metric_impacts ?? {}).some(Number.isFinite) ? undefined : 'report-timeline-metric-impacts'}>
@@ -400,7 +400,7 @@
 	}
 
 	.timeline-card.figma .timeline-heading h2 {
-		font: 600 clamp(27px, 3cqi, 40px)/1.35 Pretendard, sans-serif;
+		font: 600 var(--odi-font-40, clamp(27px, 3cqi, 40px))/1.35 Pretendard, sans-serif;
 	}
 	.timeline-card.figma .timeline-heading { grid-column: 1 / -1; grid-row: 2; margin-top: 74px; }
 
@@ -447,11 +447,11 @@
 	}
 	.timeline-card.figma .timeline-icon { width: 22px; height: 22px; margin-top: 1px; border-radius: 0; clip-path: polygon(50% 0%, 64% 28%, 100% 38%, 77% 63%, 80% 100%, 50% 83%, 20% 100%, 23% 63%, 0 38%, 36% 28%); }
 	.timeline-card.figma .timeline-icon.warning { background: #ff4343; }
-	.timeline-card.figma .timeline-meta { font: 500 20px/1.2 Pretendard, sans-serif; letter-spacing: -.2px; }
+	.timeline-card.figma .timeline-meta { font: 500 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.timeline-card.figma .timeline-text { display: contents; }
 	.timeline-card.figma .timeline-text strong, .timeline-card.figma .description { grid-column: 1 / -1; }
-	.timeline-card.figma .timeline-text strong { font: 700 24px/1.2 Pretendard, sans-serif; letter-spacing: -.24px; margin-top: 6px; }
-	.timeline-card.figma .description { font: 500 20px/1.35 Pretendard, sans-serif; letter-spacing: -.2px; word-break: keep-all; max-width: 221px; }
+	.timeline-card.figma .timeline-text strong { font: 700 var(--odi-font-24, 24px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; margin-top: 6px; }
+	.timeline-card.figma .description { font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; letter-spacing: -.01em; word-break: keep-all; max-width: 221px; }
 
 	.timeline-card.figma .timeline-item.selected {
 		border: 2px solid var(--primary);
@@ -471,7 +471,7 @@
 	.timeline-card.figma .video-empty {
 		background: #f4f5f7;
 		color: var(--text-primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 	.timeline-card.figma .video-empty p { color: #616678; }
 
@@ -490,19 +490,21 @@
 		gap: 12px;
 	}
 	.scene-header { justify-content: flex-start !important; flex-wrap: wrap; gap: 8px 14px !important; }
-	.scene-header h3 { color: #030812; font: 700 28px/1.2 Pretendard, sans-serif; letter-spacing: -.28px; }
-	.timeline-card.figma .scene-header time { border-radius: 28px; padding: 4px 12px; background: rgb(212 214 226 / 15%); color: #81838f; font: 500 20px/1.2 Pretendard, sans-serif; letter-spacing: -.2px; }
-	.scene-insight { min-height: 88px; background: rgb(0 63 250 / 5%); color: #0033ff; padding: 14px 16px; border-radius: 8px; display: flex; align-items: center; gap: 16px; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.scene-header h3 { color: #030812; font: 700 var(--odi-font-28, 28px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.timeline-card.figma .scene-header time { border-radius: 28px; padding: 4px 12px; background: rgb(212 214 226 / 15%); color: #81838f; font: 500 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.scene-insight { min-height: 88px; background: rgb(0 63 250 / 5%); color: #0033ff; padding: 14px 16px; border-radius: 8px; display: flex; align-items: center; gap: 16px; font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; }
 	.scene-insight span { max-width: 370px; }
 	.timeline-card.figma .scene-insight img { width: 36px; height: 36px; flex-shrink: 0; }
 	.scene-audience-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-	.scene-audience-metrics > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; min-height: 88px; gap: 8px; padding: 12px clamp(12px, 1.5cqi, 23px); background: #fff; border: 1px solid #caced9; border-radius: 8px; color: #030812; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.scene-audience-metrics > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; min-height: 88px; gap: 8px; padding: 12px clamp(12px, 1.5cqi, 23px); background: #fff; border: 1px solid #caced9; border-radius: 8px; color: #030812; font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; }
 	.timeline-card.figma .scene-audience-metrics img { width: 28px; height: 28px; padding: 5px; background: #e6eaff; border-radius: 50%; }
-	.scene-audience-metrics strong { color: #616678; font: 500 20px/1.35 Pretendard, sans-serif; white-space: nowrap; }
-	.scene-transcript { color: #81838f; font: 500 20px/1.35 Pretendard, sans-serif; }
+	.scene-audience-metrics strong { color: #616678; font: 500 var(--odi-font-22, 20px)/1.35 Pretendard, sans-serif; white-space: nowrap; }
+	.scene-audience-metrics > .has-intent { grid-template-columns: 28px minmax(0, 1fr); }
+	.scene-audience-metrics .has-intent strong { grid-column: 2; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+	.scene-transcript { color: #81838f; font: 500 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; }
 	.scene-transcript p { min-height: 88px; background: rgb(129 131 143 / 15%); border-radius: 8px; margin-top: 11px; padding: 16px; }
-	.scene-transcript p span { display: block; max-width: 575px; letter-spacing: -.2px; }
-	.scene-impact-details { color: #616678; font: 500 14px/1.35 Pretendard, sans-serif; }
+	.scene-transcript p span { display: block; max-width: 575px; letter-spacing: -.01em; }
+	.scene-impact-details { color: #616678; font: 500 var(--odi-font-14, 14px)/1.35 Pretendard, sans-serif; }
 	.scene-impact-details summary { cursor: pointer; }
 	.scene-nav { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #f2f4ff; justify-self: end; color: #0033ff; }
 	.scene-nav img { width: 25px; height: 25px; }
@@ -511,6 +513,8 @@
 	.scene-nav.next { right: -65px; }
 	.scene-nav:disabled { opacity: .45; }
 	@container (min-width: 1450px) {
+		.timeline-card.figma :is(.video-pane, .evidence-panel):has(> .scene-nav.previous) { margin-inline-start: 62px; }
+		.timeline-card.figma .evidence-panel:has(> .scene-nav.next) { margin-inline-end: max(0px, calc(69px - var(--scene-right-padding, 32px))); }
 		.timeline-card.figma .evidence-panel { margin-top: 2px; }
 		.timeline-card.figma .evidence-panel:has(.scene-impact-details:not([open])) .scene-header { padding-right: 176px; }
 		.scene-impact-details:not([open]) { position: absolute; right: 32px; top: 32px; }
@@ -540,14 +544,14 @@
 
 	h2 {
 		color: var(--brand-black);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 	}
 
 	.timeline-heading p {
 		margin-top: 6px;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.45;
 	}
 
@@ -556,7 +560,7 @@
 		border-radius: var(--radius-full);
 		background: var(--blue-light);
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-bold);
 		white-space: nowrap;
 	}
@@ -609,7 +613,7 @@
 	.video-empty p {
 		max-width: 440px;
 		color: #caced9;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.45;
 	}
 
@@ -620,7 +624,7 @@
 		border-radius: 8px;
 		background: var(--primary);
 		color: #fff;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-bold);
 	}
 
@@ -636,7 +640,7 @@
 		justify-content: space-between;
 		gap: 12px;
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 	}
 
 	.media-action-row > span {
@@ -652,7 +656,7 @@
 		border: 1px solid var(--cool-grey-light-active);
 		border-radius: 7px;
 		color: var(--primary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		font-weight: var(--font-bold);
 	}
 
@@ -661,7 +665,7 @@
 		border-radius: 8px;
 		background: #fff0f2;
 		color: #c9364d;
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		line-height: 1.45;
 	}
 
@@ -698,7 +702,7 @@
 
 	.evidence-panel time {
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-bold);
 	}
 
@@ -713,20 +717,20 @@
 		border-radius: 8px;
 		background: #fff;
 		color: var(--text-secondary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 	}
 
 	.impact-grid b {
 		display: block;
 		margin-top: 3px;
 		color: var(--brand-black);
-		font-size: 17px;
+		font-size: var(--odi-font-17, 17px);
 	}
 
 	.transcript,
 	.reaction-link {
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		line-height: 1.55;
 	}
 
@@ -765,13 +769,13 @@
 	.current-segment div > span,
 	.current-segment small {
 		color: var(--text-secondary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 	}
 
 	.current-segment strong {
 		overflow: hidden;
 		color: var(--brand-black);
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -781,7 +785,7 @@
 		border-radius: var(--radius-full);
 		background: var(--cool-grey-light);
 		color: var(--text-secondary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		font-weight: var(--font-bold);
 		white-space: nowrap;
 	}
@@ -850,7 +854,7 @@
 		justify-content: space-between;
 		gap: var(--space-3);
 		color: var(--text-secondary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 	}
 
 	.timeline-meta > span {
@@ -860,7 +864,7 @@
 
 	.timeline-text strong {
 		color: var(--brand-black);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-bold);
 	}
 
@@ -868,7 +872,7 @@
 		display: -webkit-box;
 		overflow: hidden;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.4;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -894,7 +898,7 @@
 		border-radius: var(--radius-sm);
 		background: rgba(0, 51, 255, 0.05);
 		color: var(--primary);
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		font-weight: var(--font-medium);
 	}
 	.toggle-icon {
@@ -964,11 +968,11 @@
 		}
 		.timeline-card.figma .video-empty { min-width: 0; min-height: 210px; aspect-ratio: auto; }
 		.timeline-card.figma .evidence-panel { padding: 16px; }
-		.scene-insight { padding: 12px; gap: 10px; font-size: 16px; }
+		.scene-insight { padding: 12px; gap: 10px; font-size: var(--odi-font-20, 16px); }
 		.timeline-card.figma .scene-insight img { width: 28px; height: 28px; }
 		.scene-insight span { min-width: 0; overflow-wrap: anywhere; }
-		.scene-audience-metrics > div { grid-template-columns: 28px minmax(0, 1fr); font-size: 16px; }
-		.scene-audience-metrics strong { grid-column: 2; font-size: 16px; }
-		.scene-transcript { font-size: 16px; overflow-wrap: anywhere; }
+		.scene-audience-metrics > div { grid-template-columns: 28px minmax(0, 1fr); font-size: var(--odi-font-20, 16px); }
+		.scene-audience-metrics strong { grid-column: 2; font-size: var(--odi-font-22, 16px); }
+		.scene-transcript { font-size: var(--odi-font-20, 16px); overflow-wrap: anywhere; }
 	}
 </style>

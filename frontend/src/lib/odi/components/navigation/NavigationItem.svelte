@@ -38,14 +38,14 @@
 		justify-content: flex-start;
 
 		width: 100%;
-		max-width: 212px;
-		height: 50px;
+		max-width: var(--nav-item-width, 212px);
+		height: var(--nav-row-height, 50px);
 
-		padding: 0 12px;
+		padding: 0 var(--nav-item-padding, 12px);
 
-		gap: 10px;
+		gap: var(--nav-item-gap, 10px);
 
-		border-radius: var(--radius-sm);
+		border-radius: var(--nav-radius, var(--radius-sm));
 
 		background: transparent;
 
@@ -65,14 +65,14 @@
 	}
 
 	.icon {
-		width: 24px;
-		height: 24px;
+		width: var(--nav-icon-size, 24px);
+		height: var(--nav-icon-size, 24px);
 
 		flex-shrink: 0;
 	}
 
 	.text-body-medium {
-		font-size: 18px;
+		font-size: var(--nav-label-size, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;

@@ -105,8 +105,8 @@
 	</section>
 
 	<div class="rehear-actions">
-		<a class="rehear-secondary-button" href="/rehear">이전 단계</a>
-		<a class="rehear-primary-button" href="/rehear/presentation/setup/upload">
+		<a class="rehear-secondary-button" href="/GITA/rehear">이전 단계</a>
+		<a class="rehear-primary-button" href="/GITA/rehear/presentation/setup/upload">
 			<span>다음 단계</span>
 			<Icon name="arrow-right" size={22} />
 		</a>

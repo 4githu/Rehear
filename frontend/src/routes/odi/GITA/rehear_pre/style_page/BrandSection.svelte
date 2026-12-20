@@ -204,7 +204,7 @@
 
 .hero .logo{
 
-	font-size:32px;
+	font-size:var(--odi-font-32, 32px);
 
 }
 
@@ -342,10 +342,17 @@
 
 .logo{
 
-	font-size:32px;
+	font-size:var(--odi-font-32, 32px);
 
 	font-weight:600;
 
 }
 
+	.grid { max-width: 100%; }
+	@media (max-width: 760px) {
+		.grid { grid-template-columns: minmax(0, 1fr); }
+		.hero, .purple, .bar { grid-column: 1 / -1; }
+		.card { height: auto; min-height: 180px; }
+		.row, .bar { height: auto; min-height: 74px; flex-wrap: wrap; gap: 8px; }
+	}
 </style>

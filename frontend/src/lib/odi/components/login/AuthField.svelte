@@ -187,6 +187,7 @@
 		object-fit: contain;
 	}
 
+	.feedback > span { min-width: 0; overflow-wrap: anywhere; }
 	.feedback.error {
 		color: var(--accent);
 	}
@@ -201,7 +202,7 @@
 	}
 
 	.setup .field-label {
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		min-height: 22px;
 		line-height: 1.2;
 		font-weight: 700;
@@ -216,11 +217,18 @@
 
 	.setup .input-shell.error { border-color: var(--accent); }
 	.setup .input-shell:focus-within { border-color: var(--primary); }
-	.setup .field-input { font-size: 18px; line-height: 1.2; letter-spacing: -0.01em; }
+	.setup .field-input { font-size: var(--odi-font-18, 18px); line-height: 1.2; letter-spacing: -0.01em; }
 	.setup .field-input::placeholder { color: #616678; }
-	.setup .feedback { margin-top: -11px; font-size: 14px; line-height: 1.2; letter-spacing: -0.01em; }
+	.setup .feedback { margin-top: -11px; font-size: var(--odi-font-14, 14px); line-height: 1.2; letter-spacing: -0.01em; }
 	.setup .feedback.success { color: #44c699; }
-	@media (max-width: 1100px) {
+	@media (max-width: 1100px), (max-height: 850px) {
 		.field { min-width: 0; }
+		.setup { min-height: 98px; gap: 10px; }
+		.setup .feedback { margin-top: 0; }
+	}
+	@media (max-width: 760px) {
+		.input-shell, .setup .input-shell { padding-inline: 12px; gap: 8px; }
+		.setup .field-input { font-size: var(--odi-font-18, 16px); }
+		.visibility-button { width: 40px; height: 44px; }
 	}
 </style>

@@ -217,7 +217,7 @@
 </div>
 
 <style>
-	.graph-data { margin-top: 12px; color: var(--text-secondary); font-size: 13px; }
+	.graph-data { margin-top: 12px; color: var(--text-secondary); font-size: var(--odi-font-13, 13px); }
 	.graph-data summary { cursor: pointer; }
 	.graph-data table { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
 	.graph-data th, .graph-data td { padding: 4px; border-bottom: 1px solid #e3e5ee; text-align: left; overflow-wrap: anywhere; }
@@ -271,15 +271,16 @@
 	.audience-shell.timeline .x-labels span:first-child { transform: none; }
 	.audience-shell.timeline .x-labels span:last-child { transform: translateX(-100%); }
 	.compact-header .chart-area { gap: 12px; }
-	.compact-header .chart-wrap { grid-template-columns: 38px minmax(0, 1fr); column-gap: 13px; row-gap: 8px; }
+	.compact-header .chart-wrap { grid-template-columns: minmax(38px, max-content) minmax(0, 1fr); column-gap: 13px; row-gap: 8px; }
 	.compact-header .x-labels,
-	.compact-header .y-labels { font: 500 20px/1.2 Pretendard, sans-serif; color: #81838f; }
+	.compact-header .y-labels { font: 500 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; color: #81838f; }
+	.compact-header .y-labels span { white-space: nowrap; }
 	.compact-header .y-labels span:first-child { transform: translateY(-50%); }
 	.compact-header .y-labels span:last-child { transform: translateY(50%); white-space: nowrap; }
 	.compact-header .graph-data { align-self: flex-end; margin-top: 0; }
 	@container (max-width: 650px) {
 		.audience-shell.timeline .x-labels span:nth-child(even):not(:last-child) { visibility: hidden; }
-		.compact-header .x-labels, .compact-header .y-labels { font-size: 13px; }
+		.compact-header .x-labels, .compact-header .y-labels { font-size: var(--odi-font-20, 13px); }
 	}
 	@container (max-width: 380px) {
 		.audience-shell.timeline .x-labels span:not(:first-child):not(:nth-child(4)):not(:last-child) { visibility: hidden; }
@@ -301,7 +302,7 @@
 
 	.audience-empty strong {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 
 	.chart-area {
@@ -318,7 +319,7 @@
 
 	h2 {
 		color: var(--brand-black);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 	}
 
@@ -327,7 +328,7 @@
 		align-items: center;
 		gap: var(--space-4);
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-medium);
 	}
 
@@ -369,7 +370,7 @@
 		justify-content: space-between;
 		align-items: flex-end;
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-medium);
 	}
 
@@ -409,7 +410,7 @@
 		display: flex;
 		justify-content: space-between;
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-medium);
 	}
 
@@ -464,7 +465,7 @@
 
 	.summary-card strong {
 		color: var(--brand-black);
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		font-weight: var(--font-bold);
 		line-height: 135%;
 	}
@@ -472,7 +473,7 @@
 	.summary-card p {
 		margin-top: 4px;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-medium);
 		line-height: 135%;
 	}
@@ -491,7 +492,7 @@
 		}
 
 		.summary-card strong {
-			font-size: 14px;
+			font-size: var(--odi-font-15, 14px);
 		}
 	}
 </style>

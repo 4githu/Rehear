@@ -14,12 +14,12 @@
 		<div>
 			<h2>면접 플로우 준비 중</h2>
 			<p>
-				발표 연습은 <strong>/rehear/presentation/setup</strong> 아래로 분리했고, 면접 연습은 이 주소를
+				발표 연습은 <strong>/GITA/rehear/presentation/setup</strong> 아래로 분리했고, 면접 연습은 이 주소를
 				기준으로 별도 설정 단계를 붙이면 됩니다.
 			</p>
 			<div class="rehear-actions inline">
-				<a class="rehear-secondary-button" href="/rehear">홈으로</a>
-				<a class="rehear-primary-button" href="/rehear/presentation/setup">
+				<a class="rehear-secondary-button" href="/GITA/rehear">홈으로</a>
+				<a class="rehear-primary-button" href="/GITA/rehear/presentation/setup">
 					<span>발표 연습으로 이동</span>
 					<Icon name="arrow-right" size={22} />
 				</a>

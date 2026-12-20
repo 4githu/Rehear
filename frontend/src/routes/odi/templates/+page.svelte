@@ -161,6 +161,7 @@
 </main>
 
 <style>
+	.template-workspace { container: templates / inline-size; }
 	.template-workspace .section-head {
 		align-items: end;
 		flex-wrap: wrap;
@@ -168,13 +169,13 @@
 	}
 	.section-head h1 {
 		margin: 0;
-		font: 700 clamp(30px, 2.4vw, 42px)/1.3 'Noto Sans KR', Pretendard, sans-serif;
+		font: 700 var(--odi-font-42, clamp(30px, 2.4vw, 42px))/1.3 'Noto Sans KR', Pretendard, sans-serif;
 		letter-spacing: -0.01em;
 		color: #030812;
 	}
 	.section-head p {
 		margin-top: 8px;
-		font: 500 clamp(16px, 1.4vw, 20px)/1.45 'Noto Sans KR', Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, clamp(16px, 1.4vw, 20px))/1.45 'Noto Sans KR', Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #616678;
 	}
@@ -183,7 +184,7 @@
 		color: #616678;
 		border-color: #caced9;
 	}
-	.section-head :global(.text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.section-head :global(.text-button) { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.template-workspace .toolbar {
 		align-items: end;
 		min-height: 66px;
@@ -195,7 +196,7 @@
 	.sort-control select, .search-control input {
 		min-height: 50px;
 		padding: 0 44px 0 18px;
-		font: 500 18px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		border-color: #caced9;
 	}
@@ -215,24 +216,46 @@
 	.template-workspace .kind-filters {
 		gap: 4px;
 	}
-	.template-workspace .kind-filters button { min-width: 80px; height: 34px; padding: 0 12px 10px; font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.template-workspace .kind-filters button { min-width: 80px; height: 34px; padding: 0 12px 10px; font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.template-workspace .kind-filters button.active { font-weight: 700; }
-	.template-count { margin-top: 16px; font: 700 18px/1.2 Pretendard, sans-serif; color: #81838f; }
+	.template-count { margin-top: 16px; font: 700 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; color: #81838f; }
 	.template-workspace .pagination { margin-top: 24px; gap: 16px; align-items: center; }
-	.template-workspace .pagination button { width: 40px; height: 40px; font: 700 20px/1.2 Pretendard, sans-serif; color: #616678; background: transparent; }
+	.template-workspace .pagination button { width: 40px; height: 40px; font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; color: #616678; background: transparent; }
 	.template-workspace .pagination button.active { background: #d9e0ff; color: #0033ff; font-weight: 500; }
 	.template-workspace .pagination .page-arrow { display: grid; place-items: center; width: 12px; }
 	.page-arrow img { width: 22px; height: 22px; max-width: none; filter: grayscale(1); }
 	.page-arrow.previous img { transform: rotate(180deg); }
 	@media (min-width: 1500px) {
-		.template-workspace { padding-right: 45px; padding-bottom: 30px; }
-		.section-head :global(.button) { translate: 0 6px; margin-right: 3px; }
-		.template-workspace .toolbar .actions { margin-right: 2px; }
+		.template-workspace { padding-bottom: 30px; }
+		.section-head :global(.button) { translate: 0 6px; }
 	}
-	@media (max-width: 900px) {
+	@media (min-width: 901px) {
+		.template-workspace { padding-top: clamp(24px, 3.33vh, 36px); }
+	}
+	@container templates (1000px <= width <= 1300px) {
+		.section-head > div { min-width: 0; }
+		.section-head h1 { font-size: var(--odi-font-42, clamp(28px, 3.1cqw, 37px)); }
+		.section-head p { margin: 6px 0 0; font-size: var(--odi-font-20, 16px); }
+		.section-head :global(.button) { width: 152px !important; min-height: 44px; padding: 6px 10px; }
+		.section-head :global(.text-button) { font-size: var(--odi-font-18, 15px); }
+		.section-head :global(.icon) { width: 18px !important; height: 18px !important; }
+		.template-workspace .toolbar { min-height: 46px; margin: 32px 0 10px; }
+		.template-workspace .actions { gap: 8px; }
+		.sort-control select, .search-control input { min-height: 40px; padding: 0 32px 0 12px; font-size: var(--odi-font-18, 14px); }
+		.sort-control select { width: 102px; }
+		.search-control input { width: 210px; }
+		.sort-control img, .search-control img { inset: 11px 10px auto auto; width: 18px; height: 18px; }
+		.template-workspace .kind-filters button { min-width: 58px; height: 30px; padding: 0 8px 7px; font-size: var(--odi-font-18, 14px); }
+		.template-workspace .list { gap: 8px; }
+		.template-count { margin-top: 12px; font-size: var(--odi-font-18, 14px); }
+		.template-workspace .pagination { margin-top: 17px; gap: 12px; }
+		.template-workspace .pagination button { width: 32px; height: 32px; font-size: var(--odi-font-20, 16px); }
+		.page-arrow img { width: 18px; height: 18px; }
+	}
+	@container templates (max-width: 900px) {
 		.template-workspace .pagination .page-arrow { width: 40px; height: 40px; }
 	}
-	@media (max-width: 480px) {
+	@container templates (max-width: 480px) {
 		.kind-filters {
 			width: 100%;
 		}

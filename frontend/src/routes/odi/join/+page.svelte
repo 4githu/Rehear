@@ -362,7 +362,7 @@
 <style>
 	.join-page {
 		min-height: 100vh;
-		padding: 36px clamp(16px, 3vw, 48px) 40px;
+		padding: 36px var(--odi-page-padding-inline) 40px;
 		display: flex;
 		flex-direction: column;
 		background: var(--surface);
@@ -371,7 +371,7 @@
 	.page-header {
 		display: flex;
 		flex-direction: column;
-		margin: 0 3px 16px;
+		margin: 0 0 16px;
 	}
 
 	.title-group {
@@ -451,13 +451,13 @@
 
 	.summary-text strong {
 		color: var(--brand-black);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 	}
 
 	.summary-text span {
 		color: var(--text-secondary);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 		overflow-wrap: anywhere;
 	}
@@ -505,8 +505,6 @@
 
 	@media (min-width: 1550px) {
 		.title-group h1 { min-height: 55px; }
-		.join-content { translate: -1.5px 0; }
-		.page-actions { translate: -2.5px 0; }
 	}
 
 	@media (max-width: 1200px) {
@@ -525,5 +523,12 @@
 		.page-actions :global(.button) {
 			width: 100%;
 		}
+	}
+	@media (max-height: 850px), (max-width: 760px) {
+		.join-content { margin-top: 24px; }
+		.account-step { gap: 24px; }
+		.nickname-grid { gap: 20px; }
+		.page-actions { margin-top: 24px; }
+		.error-message { overflow-wrap: anywhere; }
 	}
 </style>

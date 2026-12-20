@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
 	import "$lib/odi/styles/globals.css";
+	import { observeTypography } from '$lib/odi/styles/observeTypography';
 	import Button from "$lib/odi/components/common/Button.svelte";
 	import AuthField from "$lib/odi/components/login/AuthField.svelte";
 	import { API_BASE as API } from "$lib/config/api";
@@ -67,7 +68,7 @@
 	}
 </script>
 
-<main class="reset-page">
+<main class="reset-page odi-independent-typography" use:observeTypography>
 	<section class="reset-card">
 		<div class="title-group">
 			<p class="page-label text-caption-main">Password Reset</p>
@@ -101,8 +102,8 @@
 </main>
 
 <style>
-	.reset-page { min-height: 100vh; padding: 36px 48px; display: flex; align-items: center; justify-content: center; background: var(--background); }
-	.reset-card { width: 536px; padding: 48px; display: flex; flex-direction: column; gap: var(--space-8); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-md); }
+	.reset-page { min-height: 100vh; padding: 36px clamp(20px, 3vw, 51px); display: flex; align-items: center; justify-content: center; background: var(--background); }
+	.reset-card { width: min(536px, 100%); min-width: 0; padding: clamp(20px, 4vw, 48px); display: flex; flex-direction: column; gap: var(--space-8); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-md); }
 	.title-group, .form, .actions { display: flex; flex-direction: column; }
 	.title-group { gap: var(--space-2); text-align: center; }
 	.form { gap: var(--space-5); }
@@ -113,5 +114,16 @@
 	.error-message, .success-message { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); }
 	.error-message { background: var(--accent-light); color: var(--accent); }
 	.success-message { background: var(--accent-light); color: var(--primary); }
+	@media (min-width: 901px) {
+		.reset-page {
+			padding-inline: 5%;
+			background: linear-gradient(to right, var(--surface) 5%, var(--background) 5% 95%, var(--surface) 95%);
+		}
+	}
 	@media (max-width: 640px) { .reset-page { padding: 20px; align-items: flex-start; } .reset-card { width: 100%; padding: 28px 20px; } }
+	@media (max-height: 700px) {
+		.reset-page { padding-block: 24px; align-items: flex-start; }
+		.reset-card { gap: 20px; }
+	}
+	.error-message, .success-message { overflow-wrap: anywhere; }
 </style>

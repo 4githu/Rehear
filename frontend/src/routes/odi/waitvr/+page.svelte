@@ -370,13 +370,11 @@
 
 	.glow {
 		position: absolute;
-		width: 157.76vw;
+		inset-inline: 0;
+		width: 100%;
 		height: 139.81vh;
-		left: 50%;
 		top: -74.5vh;
-		transform: translateX(-50%);
-		border-radius: var(--radius-full);
-		background: url('/rehear/vr-session-glow.svg') center / 100% 100% no-repeat;
+		background: url('/rehear/vr-session-glow.svg') center / 157.76% 100% no-repeat;
 		pointer-events: none;
 	}
 
@@ -385,7 +383,7 @@
 		position: absolute;
 		inset-block-start: clamp(360px, 57.96vh, 626px);
 		inset-inline-start: 50%;
-		width: 1848px;
+		width: min(1848px, 100%);
 		height: 105px;
 		transform: translateX(-50%);
 		border-radius: 50%;
@@ -397,7 +395,7 @@
 		position: relative;
 		z-index: 1;
 		width: 100%;
-		padding: clamp(56px, 12.315vh, 133px) clamp(16px, 3vw, 40px) 64px;
+		padding: clamp(56px, 12.315vh, 133px) var(--odi-page-padding-inline) 64px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -420,7 +418,7 @@
 	.ready-title-group h1 {
 		margin: 0;
 		font-family: inherit;
-		font-size: clamp(24px, 3vw, 42px);
+		font-size: var(--odi-font-42, clamp(24px, 3vw, 42px));
 		line-height: 1.3;
 		letter-spacing: -0.01em;
 		color: #030812;
@@ -430,7 +428,7 @@
 	.pin-help {
 		margin: 0;
 		font-family: inherit;
-		font-size: clamp(14px, 1.8vw, 26px);
+		font-size: var(--odi-font-26, clamp(14px, 1.8vw, 26px));
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 		color: var(--primary);
@@ -441,10 +439,10 @@
 		margin-top: clamp(38px, 14.93vh, 161px);
 		color: var(--brand-dark);
 		font-family: var(--font-family);
-		font-size: clamp(64px, 14vw, 190px);
+		font-size: var(--odi-font-190, clamp(64px, 14vw, 190px));
 		font-weight: var(--font-medium);
 		line-height: 1.2;
-		letter-spacing: clamp(2px, 0.55vw, 7.6px);
+		letter-spacing: var(--odi-font-7-6, clamp(2px, 0.55vw, 7.6px));
 	}
 
 	.pin-code.demo-pin {
@@ -457,7 +455,7 @@
 		border-radius: var(--radius-full);
 		background: rgba(0, 51, 255, 0.08);
 		color: var(--primary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-bold);
 	}
 
@@ -523,13 +521,13 @@
 
 	@media (min-width: 1510px) {
 		.pin-waiting .pin-code {
-			width: min(458px, 100%);
+			width: min(calc(458 * var(--odi-font-unit, 1px)), 100%);
 			text-align: start;
 		}
 
 		.pin-waiting .ready-title-group,
 		.vr-running .ready-title-group {
-			width: min(689px, 100%);
+			width: min(calc(689 * var(--odi-font-unit, 1px)), 100%);
 		}
 
 		.pin-waiting .pin-help,
@@ -537,33 +535,21 @@
 			width: 100%;
 		}
 
-		.vr-running .ready-actions {
-			position: relative;
-			inset-inline-start: 1px;
-		}
-
 		.ready-title-group h1 {
 			width: 100%;
 		}
 
-		.session-result {
-			inset-inline-start: 1px;
-			position: relative;
-		}
-
 		.report-analysis .ready-title-group {
-			inset-inline-start: 2.5px;
-			position: relative;
-			width: min(689px, 100%);
+			width: min(calc(689 * var(--odi-font-unit, 1px)), 100%);
 		}
 
 		:global(html[lang='ko']) .report-analysis .pin-help {
-			width: min(585px, 100%);
+			width: min(calc(585 * var(--odi-font-unit, 1px)), 100%);
 			white-space: nowrap;
 		}
 
 		:global(html[lang='ko']) .result-ready .ready-title-group {
-			width: min(617px, 100%);
+			width: min(calc(617 * var(--odi-font-unit, 1px)), 100%);
 		}
 
 		:global(html[lang='ko']) .result-ready .pin-help {
@@ -647,7 +633,7 @@
 	}
 
 	.session-info h2 {
-		font-size: clamp(20px, 2vw, 32px);
+		font-size: var(--odi-font-32, clamp(20px, 2vw, 32px));
 		font-weight: var(--font-bold);
 		line-height: 1.35;
 		letter-spacing: -0.01em;
@@ -672,7 +658,7 @@
 		align-items: center;
 		gap: 8px;
 		color: #81838f;
-		font-size: clamp(14px, 1.4vw, 21.857px);
+		font-size: var(--odi-font-21-86, clamp(14px, 1.4vw, 21.857px));
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -693,7 +679,7 @@
 		padding: 8px clamp(10px, 1.5vw, 24px);
 		border-radius: 8px;
 		background: rgb(129 131 143 / 15%);
-		font-size: clamp(12px, 1.28vw, 20px);
+		font-size: var(--odi-font-20, clamp(12px, 1.28vw, 20px));
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
@@ -721,7 +707,7 @@
 	.help-link {
 		margin: 0;
 		color: #81838f;
-		font-size: clamp(14px, 1.4vw, 18px);
+		font-size: var(--odi-font-18, clamp(14px, 1.4vw, 18px));
 		font-weight: 500;
 		line-height: 1.45;
 		letter-spacing: -0.01em;
@@ -791,15 +777,19 @@
 	}
 
 	@media (min-width: 901px) {
+		.glow { background-size: 182.47% 100%; }
 		dialog {
-			inset-inline-start: 266px;
+			--overlay-gutter: calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.05);
+			inset-inline-start: calc(var(--odi-overlay-sidebar, 0px) + var(--overlay-gutter));
+			inset-inline-end: var(--overlay-gutter);
 			inset-block-start: 25px;
+			width: min(536px, calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.9));
 		}
 	}
 
 	dialog h2 {
 		margin: 6px 0 16px;
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 	}
 
 	dialog p {
@@ -838,7 +828,7 @@
 		width: min(484px, 100%);
 		margin-inline: auto;
 		color: #0033ff;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: 0;
@@ -848,7 +838,7 @@
 		width: min(484px, 100%);
 		margin: 4px auto 0;
 		color: #0a0b24;
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: 700;
 		line-height: 1.35;
 		letter-spacing: 0;
@@ -859,7 +849,7 @@
 		min-height: 50px;
 		margin: 32px auto 0;
 		color: #696e8a;
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: 500;
 		line-height: 1.45;
 		letter-spacing: 0;
@@ -897,7 +887,7 @@
 
 	@media (max-width: 760px) {
 		.ready-content {
-			padding: 32px 16px 48px;
+			padding-block: 32px 48px;
 		}
 
 		.ready-title-group {
@@ -905,13 +895,13 @@
 		}
 
 		.ready-title-group h1 {
-			font-size: 24px;
+			font-size: var(--odi-font-42, 24px);
 			line-height: 1.35;
 			word-break: keep-all;
 		}
 
 		.pin-help {
-			font-size: 14px;
+			font-size: var(--odi-font-26, 14px);
 		}
 
 		.pin-code,
@@ -954,18 +944,26 @@
 		}
 	}
 
-	@media (max-height: 760px) and (min-width: 641px) {
-		.ready-content {
-			padding-top: 48px;
+	@media (max-height: 850px) and (min-width: 641px) {
+		.ready-content { padding-block: clamp(24px, 5vh, 48px) 32px; }
+		.ready-title-group { gap: 10px; }
+		.ready-title-group h1 { font-size: var(--odi-font-42, clamp(24px, 4.5vh, 36px)); }
+		.pin-code, .initial-pin .pin-code {
+			margin-top: clamp(20px, 5vh, 40px);
+			font-size: var(--odi-font-190, clamp(76px, 14vh, 130px));
 		}
-
-		.pin-code {
-			margin-top: 30px;
-			font-size: 118px;
+		.ready-actions, .pin-waiting .ready-actions, .initial-pin .ready-actions, .result-ready .result-actions {
+			margin-top: clamp(18px, 5vh, 36px);
 		}
-
-		.ready-actions {
-			margin-top: 34px;
-		}
+		.session-result, .result-ready .session-result { margin-top: clamp(18px, 4vh, 36px); }
+		.experience-chip { margin: 16px 0 0; }
+	}
+	@media (max-height: 620px) {
+		.report-assistance { padding-top: 40px; }
+		.report-assistance #vr-help-message { margin-top: 18px; min-height: 0; }
+		.report-assistance .dialog-actions { margin-top: 20px; }
+	}
+	@media (max-width: 430px) {
+		.dialog-actions { grid-template-columns: minmax(0, 1fr); }
 	}
 </style>

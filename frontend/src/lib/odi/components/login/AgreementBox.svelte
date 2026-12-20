@@ -123,7 +123,7 @@
 
 	.agreement-label {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 700;
 		min-height: 22px;
 		line-height: 1.2;
@@ -163,7 +163,7 @@
 		object-fit: contain;
 		flex-shrink: 0;
 	}
-	.check-area span { font-size: 18px; line-height: 1.2; letter-spacing: -0.01em; }
+	.check-area span { font-size: var(--odi-font-18, 18px); line-height: 1.2; letter-spacing: -0.01em; }
 
 	.term-button {
 		display: flex;

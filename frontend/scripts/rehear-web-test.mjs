@@ -25,7 +25,8 @@ const server = spawn(process.execPath, [join(output, 'index.js')], {
 });
 try {
 	await waitForApp();
-	const test = spawn(process.execPath, ['--test', 'tests/rehear-web.test.mjs'], {
+	const testFiles = process.argv.slice(2);
+	const test = spawn(process.execPath, ['--test', ...(testFiles.length ? testFiles : ['tests/rehear-web.test.mjs'])], {
 		stdio: 'inherit',
 		env: { ...process.env, REHEAR_TEST_URL: origin }
 	});

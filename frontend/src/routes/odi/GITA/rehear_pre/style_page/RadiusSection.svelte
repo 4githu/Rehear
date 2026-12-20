@@ -112,4 +112,7 @@
 
 }
 
+	@media (max-width: 760px) {
+		.radius-grid { grid-template-columns: minmax(0, 1fr); }
+	}
 </style>

@@ -20,11 +20,13 @@
 	let {
 		onClose,
 		onRegister,
-		onLogin
+		onLogin,
+		authPlacement = "viewport"
 	}: {
 		onClose?: () => void;
 		onRegister?: () => void;
 		onLogin?: () => void;
+		authPlacement?: "viewport" | "content";
 	} = $props();
 
 	const titleId = "odi-guest-modal-title";
@@ -38,8 +40,7 @@
 </script>
 
 <Modal
-	width="536px"
-	minHeight={choosingSignup ? "540px" : "600px"}
+	{authPlacement}
 	labelledby={titleId}
 	{onClose}
 	panelClass={choosingSignup ? "account-choices-panel" : "guest-modal-panel"}
@@ -149,79 +150,77 @@
 		background: linear-gradient(#00000080, #00000080), linear-gradient(rgb(255 255 255 / 30%), white) right bottom / 100% calc(100% - 131px) no-repeat;
 		backdrop-filter: none;
 	}
-	@media (min-width: 1100px) {
-		:global(.modal-root:has(.guest-modal-panel) .modal-backdrop) {
-			inset-inline-start: 260px;
-			width: calc(100% - 260px);
-		}
-		:global(.modal-root:has(.account-choices-panel) .modal-backdrop) {
-			background-size: 100% 100%, calc(100% - 260px) calc(100% - 131px);
-		}
-		:global(.modal-root .guest-modal-panel) { transform: translate(106px, 8px); }
+	:global(.modal-root:has(.guest-modal-panel) .modal-backdrop) {
+		inset-inline-start: var(--auth-inset);
+		width: calc(100% - var(--auth-inset));
+	}
+	:global(.modal-root:has(.account-choices-panel) .modal-backdrop) {
+		background-size: 100% 100%, calc(100% - var(--auth-inset)) calc(100% - 131px);
 	}
 	.account-choices {
-		min-height: 540px;
-		padding: 44px min(18%, 96px) 43px;
+		min-height: 100%;
+		justify-content: center;
+		padding: calc(44 * var(--auth-unit)) min(18%, calc(96.5 * var(--auth-unit))) calc(43 * var(--auth-unit));
 		text-align: center;
 		position: relative;
 		display: flex;
 		flex-direction: column;
 	}
-	.account-choices h2 { font-size: 32px; color: #030812; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-	.account-choices p { color: #353841; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin-top: 8px; }
-	.account-choices h2, .account-choices > p:first-of-type { width: min(407px, calc(100% + 64px)); align-self: center; }
-	.provider-options { display: grid; gap: 8px; margin-top: 29px; }
+	.account-choices h2 { font-size: var(--odi-font-32, 32px); color: #030812; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+	.account-choices p { color: #353841; font-size: var(--odi-font-18, 18px); font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin-top: calc(8 * var(--auth-unit)); }
+	.account-choices h2, .account-choices > p:first-of-type { width: min(calc(407 * var(--auth-unit)), calc(100% + 64 * var(--auth-unit))); align-self: center; }
+	.provider-options { display: grid; gap: calc(8 * var(--auth-unit)); margin-top: calc(29 * var(--auth-unit)); }
 	.provider,
 	.provider-options :global(.google-auth),
 	.existing-account {
 		display: flex;
-		min-height: 50px;
+		min-height: max(calc(50 * var(--auth-unit)), var(--auth-target-floor));
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: calc(8 * var(--auth-unit));
 		color: #616678;
 		font: inherit;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;
-		border: 1px solid #caced9;
-		border-radius: 8px;
+		border: calc(1 * var(--auth-unit)) solid #caced9;
+		border-radius: calc(8 * var(--auth-unit));
 		margin: 0;
-		padding: 0 8px;
+		padding: 0 calc(8 * var(--auth-unit));
 	}
-	.provider img { width: 24px; }
+	.provider img { width: calc(24 * var(--auth-unit)); height: calc(24 * var(--auth-unit)); object-fit: contain; flex-shrink: 0; }
 	.provider:disabled { cursor: not-allowed; }
-	.provider-options :global(.google-auth::before) { content: ''; width: 24px; height: 24px; background: var(--google-icon) center / contain no-repeat; }
-	.divider { display: flex; align-items: center; gap: 16px; color: #353841; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin: 30px 0 12px; }
-	.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #caced9; }
-	button.existing-account { color: var(--primary); border-color: var(--primary); margin-top: 15px; font-weight: 500; line-height: 1.35; }
+	.provider-options > :global(p[role='alert']) { font-size: var(--odi-font-13, 13px); }
+	.provider-options :global(.google-auth::before) { content: ''; width: calc(24 * var(--auth-unit)); height: calc(24 * var(--auth-unit)); flex-shrink: 0; background: var(--google-icon) center / contain no-repeat; }
+	.divider { display: flex; align-items: center; gap: calc(16 * var(--auth-unit)); color: #353841; font-size: var(--odi-font-18, 18px); font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin: calc(30 * var(--auth-unit)) 0 calc(12 * var(--auth-unit)); }
+	.divider::before, .divider::after { content: ''; flex: 1; height: calc(1 * var(--auth-unit)); background: #caced9; }
+	button.existing-account { color: var(--primary); border-color: var(--primary); margin-top: calc(15 * var(--auth-unit)); font-weight: 500; line-height: 1.35; }
 	.guest-modal {
 		box-sizing: border-box;
 		position: relative;
 
 		width: 100%;
-		min-height: 600px;
+		min-height: 100%;
 
-		padding: 38px 18px 18px;
+		padding: calc(38 * var(--auth-unit)) calc(18 * var(--auth-unit)) calc(18 * var(--auth-unit));
 
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 
 		background: var(--surface);
-		border-radius: var(--radius-md);
-		overflow-y: auto;
+		border-radius: inherit;
 	}
 
 	.close-button {
 		position: absolute;
 
-		top: 20px;
-		right: 20px;
+		top: calc(20 * var(--auth-unit));
+		right: calc(20 * var(--auth-unit));
 
-		width: 24px;
-		height: 24px;
+		width: max(calc(24 * var(--auth-unit)), var(--auth-target-floor));
+		height: max(calc(24 * var(--auth-unit)), var(--auth-target-floor));
 
 		display: flex;
 		align-items: center;
@@ -229,27 +228,27 @@
 	}
 
 	.close-button img {
-		width: 20px;
-		height: 20px;
+		width: calc(20 * var(--auth-unit));
+		height: calc(20 * var(--auth-unit));
 		object-fit: contain;
 	}
 
 	.hero {
 		width: 100%;
-		max-width: 420px;
+		max-width: calc(420 * var(--auth-unit));
 
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 
-		gap: var(--space-1);
+		gap: calc(4 * var(--auth-unit));
 
 		text-align: center;
 	}
 
 	.lock-frame {
-		width: 143px;
-		height: 143px;
+		width: calc(143 * var(--auth-unit));
+		height: calc(143 * var(--auth-unit));
 
 		display: flex;
 		align-items: center;
@@ -257,15 +256,15 @@
 	}
 
 	.lock-frame img {
-		width: 143px;
-		height: 143px;
+		width: calc(143 * var(--auth-unit));
+		height: calc(143 * var(--auth-unit));
 		object-fit: contain;
 	}
 
 	.welcome {
-		width: min(273px, 100%);
+		width: min(calc(273 * var(--auth-unit)), 100%);
 		color: var(--primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 135%;
 		letter-spacing: -0.01em;
@@ -277,7 +276,7 @@
 		color: var(--brand-black);
 
 		font-family: var(--font-family);
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: var(--font-bold);
 		line-height: 135%;
 		letter-spacing: -0.01em;
@@ -287,15 +286,15 @@
 	}
 
 	.benefits {
-		width: min(100%, 349px);
+		width: min(100%, calc(349 * var(--auth-unit)));
 
-		margin-top: 31px;
+		margin-top: calc(32 * var(--auth-unit));
 
-		margin-bottom: 16px;
+		margin-bottom: calc(16 * var(--auth-unit));
 
 		display: flex;
 		flex-direction: column;
-		gap: 16.8px;
+		gap: calc(16 * var(--auth-unit));
 	}
 
 	.benefit-item {
@@ -304,12 +303,12 @@
 		display: flex;
 		align-items: center;
 
-		gap: var(--space-5);
+		gap: calc(20 * var(--auth-unit));
 	}
 
 	.benefit-icon {
-		width: 36px;
-		height: 36px;
+		width: calc(36 * var(--auth-unit));
+		height: calc(36 * var(--auth-unit));
 
 		display: flex;
 		align-items: center;
@@ -322,12 +321,12 @@
 	}
 
 	.benefit-icon img {
-		width: 20px;
-		height: 20px;
+		width: calc(20 * var(--auth-unit));
+		height: calc(20 * var(--auth-unit));
 		object-fit: contain;
 	}
 	.benefit-icon.built-in { background: transparent; }
-	.benefit-icon.built-in img { width: 36px; height: 36px; }
+	.benefit-icon.built-in img { width: calc(36 * var(--auth-unit)); height: calc(36 * var(--auth-unit)); }
 
 	.benefit-text {
 		flex: 1;
@@ -336,15 +335,15 @@
 		display: flex;
 		flex-direction: column;
 
-		gap: var(--space-1);
+		gap: calc(4 * var(--auth-unit));
 	}
 
 	.benefit-text strong {
-		width: min(279px, 100%);
+		width: min(calc(279 * var(--auth-unit)), 100%);
 		color: var(--brand-black);
 
 		font-family: var(--font-family);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-bold);
 		line-height: 135%;
 		letter-spacing: -0.01em;
@@ -354,7 +353,7 @@
 		color: #616678;
 
 		font-family: var(--font-family);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 		line-height: 135%;
 		letter-spacing: -0.01em;
@@ -362,28 +361,28 @@
 
 	.actions {
 		width: 100%;
-		max-width: 500px;
+		max-width: calc(500 * var(--auth-unit));
 
 		margin-top: auto;
-		padding-top: var(--space-4);
-		padding-bottom: 2px;
+		padding-top: calc(16 * var(--auth-unit));
+		padding-bottom: calc(2 * var(--auth-unit));
 
 		display: flex;
-		gap: var(--space-3);
+		gap: calc(12 * var(--auth-unit));
 		background: var(--surface);
 	}
 
 	.actions button {
 		flex: 1;
 
-		height: 50px;
+		height: max(calc(50 * var(--auth-unit)), var(--auth-target-floor));
 
 		display: flex;
 		align-items: center;
 		justify-content: center;
 
-		border-radius: var(--radius-sm);
-		font-size: 18px;
+		border-radius: calc(8 * var(--auth-unit));
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -392,7 +391,7 @@
 	.register-button {
 		background: var(--primary);
 		color: var(--text-on-primary);
-		border: 1px solid transparent;
+		border: calc(1 * var(--auth-unit)) solid transparent;
 	}
 
 	.register-button:hover {
@@ -400,7 +399,7 @@
 	}
 
 	.login-button {
-		border: 1px solid #d4d6e2;
+		border: calc(1 * var(--auth-unit)) solid #d4d6e2;
 
 		background: var(--surface);
 		color: #616678;
@@ -415,7 +414,6 @@
 
 	@media (max-width: 640px) {
 		.guest-modal {
-			min-height: auto;
 			padding: var(--space-8) var(--space-5) var(--space-5);
 		}
 
@@ -429,6 +427,6 @@
 		}
 	}
 	@media (max-width: 430px) {
-		.modal-title { font-size: 20px; word-break: keep-all; text-wrap: balance; max-width: 100%; }
+		.modal-title { font-size: var(--odi-font-24, 20px); word-break: keep-all; text-wrap: balance; max-width: 100%; }
 	}
 </style>

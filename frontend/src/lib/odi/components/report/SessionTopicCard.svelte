@@ -70,7 +70,7 @@
 		border-radius: 8px;
 		background: rgb(128 125 254 / 15%);
 		color: #4522c4;
-		font: 500 20px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.topic .chip.interview { background: rgb(159 227 0 / 15%); color: #9fe300; }
@@ -80,14 +80,14 @@
 		padding: 4px 16px;
 		border-radius: 999px;
 		background: #d9e0ff;
-		font: 500 clamp(14px, 1.05vw, 20px)/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, clamp(14px, 1.05vw, 20px))/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #03f;
 	}
 	.topic h3 {
 		flex: 1;
 		margin: 16px 0 !important;
-		font: 700 clamp(19px, 1.5vw, 28px)/1.25 Pretendard, sans-serif;
+		font: 700 var(--odi-font-28, clamp(19px, 1.5vw, 28px))/1.25 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #000;
 		overflow-wrap: anywhere;
@@ -101,13 +101,13 @@
 	}
 	small {
 		color: #81838f;
-		font: 500 clamp(15px, 1.2vw, 22px)/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-22, clamp(15px, 1.2vw, 22px))/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		flex: 1;
 	}
 	strong {
 		color: #03f;
-		font: 700 clamp(19px, 1.5vw, 28px)/1.2 Pretendard, sans-serif;
+		font: 700 var(--odi-font-28, clamp(19px, 1.5vw, 28px))/1.2 Pretendard, sans-serif;
 		letter-spacing: -.03em;
 	}
 	.delta {
@@ -115,11 +115,39 @@
 		color: #44c699;
 		border-radius: 20px;
 		padding: 4px 12px;
-		font: 500 clamp(14px, 1.05vw, 20px)/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, clamp(14px, 1.05vw, 20px))/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.delta.negative {
 		color: #c44555;
 		background: #ffedf0;
+	}
+	@container report-index (min-width: 1000px) and (max-width: 1450px) {
+		.topic {
+			min-height: clamp(204px, 18.7cqw, 274px);
+			margin: 12px 12px 0 0;
+			padding: clamp(18px, 1.9cqw, 28px) clamp(14px, 1.6cqw, 23px) clamp(20px, 2.2cqw, 32px);
+			border-radius: 12px;
+			box-shadow:
+				inset 0 0 0 2px var(--topic-stroke),
+				0 0 12px rgb(0 0 0 / 15%),
+				6px -6px 0 #fff,
+				6px -6px 12px rgb(0 0 0 / 15%),
+				12px -12px 0 #fff,
+				12px -12px 12px rgb(0 0 0 / 15%);
+		}
+		.topic > div, footer { gap: 6px; }
+		.topic .chip {
+			gap: 6px;
+			min-height: 30px;
+			padding: 3px 8px;
+			font-size: var(--odi-font-20, clamp(14px, 1.35cqw, 19px));
+		}
+		.type-symbol { width: 19px; height: 19px; }
+		.rounds { padding: 3px 8px; font-size: var(--odi-font-20, clamp(13px, 1.25cqw, 18px)); }
+		.topic h3 { margin: 12px 0 !important; font-size: var(--odi-font-28, clamp(18px, 1.86cqw, 27px)); }
+		small { font-size: var(--odi-font-22, clamp(14px, 1.35cqw, 20px)); }
+		strong { font-size: var(--odi-font-28, clamp(20px, 1.9cqw, 27px)); }
+		.delta { padding: 3px 6px; font-size: var(--odi-font-20, clamp(13px, 1.25cqw, 18px)); }
 	}
 </style>

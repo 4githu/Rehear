@@ -144,9 +144,9 @@
 
 	.goal-section h2 {
 		color: #030812;
-		font-size: 26px;
+		font-size: var(--odi-font-26, 26px);
 		font-weight: var(--font-bold);
-		line-height: 31px;
+		line-height: var(--odi-font-31, 31px);
 		letter-spacing: -0.01em;
 	}
 
@@ -173,7 +173,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		color: #616678;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 		line-height: 1.2;
 		letter-spacing: -0.01em;

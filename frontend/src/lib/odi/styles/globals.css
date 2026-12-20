@@ -32,7 +32,6 @@ html {
 
 body {
 	min-width: 0;
-	overflow-x: clip;
 
 	font-family: var(--font-family);
 

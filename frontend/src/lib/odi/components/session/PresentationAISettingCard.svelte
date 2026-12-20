@@ -118,7 +118,7 @@
 
 			<div class="audience-slider">
 				{#if !isAudienceCount(audienceSize)}
-					<label for="audience-reselection">{copy($locale, '청중 규모')}</label>
+					<label for="audience-reselection" class="text-title-small">{copy($locale, '청중 규모')}</label>
 					<select id="audience-reselection" bind:value={audienceSize}>
 						<option value={0} disabled>{copy($locale, '인원 다시 선택')}</option>
 						{#each audienceCounts as count}<option value={count}>{count}{copy($locale, '명')}</option>{/each}
@@ -226,7 +226,7 @@
 
 	.helper {
 		color: #909090;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;

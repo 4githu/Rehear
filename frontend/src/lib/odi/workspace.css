@@ -1,24 +1,29 @@
 .odi-workspace {
 	max-width: 1920px;
 	margin: 0 auto;
-	padding: 36px clamp(20px, 3vw, 51px) 48px;
+	padding: 36px var(--odi-page-padding-inline) 48px;
 	color: var(--text-primary, #030812);
 	font-family: Pretendard, sans-serif;
 	background: var(--surface, #fff);
 	min-height: 100vh;
 }
+@media (min-width: 901px) {
+	.odi-workspace {
+		max-width: none;
+	}
+}
 .odi-workspace h1 {
-	font-size: clamp(28px, 2.4vw, 42px);
+	font-size: var(--odi-font-42, clamp(28px, 2.4vw, 42px));
 	letter-spacing: -0.04em;
 	margin: 10px 0;
 }
 .odi-workspace h2 {
-	font-size: 22px;
+	font-size: var(--odi-font-22, 22px);
 	margin: 0 0 16px;
 }
 .odi-workspace h3 {
 	margin: 0;
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 }
 .odi-workspace p {
 	line-height: 1.55;
@@ -49,6 +54,7 @@
 }
 .odi-workspace .tabs {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 }
 .odi-workspace .tabs button {
@@ -99,10 +105,10 @@
 	padding: 4px 9px;
 	background: #efedff;
 	color: #5940d6;
-	font-size: 12px;
+	font-size: var(--odi-font-12, 12px);
 }
 .odi-workspace .score {
-	font-size: 32px;
+	font-size: var(--odi-font-32, 32px);
 	font-weight: 700;
 	color: var(--primary, #03f);
 }
@@ -126,6 +132,7 @@
 }
 .odi-workspace .section-head {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
@@ -140,7 +147,7 @@
 }
 .odi-workspace .stat-grid {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 16px;
 }
 .odi-workspace .stat {
@@ -153,7 +160,7 @@
 	align-items: center;
 }
 .odi-workspace .stat strong {
-	font-size: 42px;
+	font-size: var(--odi-font-42, 42px);
 	color: #cfff5e;
 }
 .odi-workspace .stat p {
@@ -171,7 +178,7 @@
 		grid-template-columns: 1fr;
 	}
 	.odi-workspace .stat strong {
-		font-size: 32px;
+		font-size: var(--odi-font-32, 32px);
 	}
 	.odi-workspace .surface {
 		padding: 18px;

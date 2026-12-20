@@ -92,7 +92,7 @@
 		min-width: 1080px;
 		table-layout: fixed;
 		text-align: left;
-		font: 500 16px/1.3 Pretendard, sans-serif;
+		font: 500 var(--odi-font-16, 16px)/1.3 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.type-col { width: 5.94%; }
@@ -109,7 +109,7 @@
 	.rounds .feedback-col { width: 28.64%; }
 	.rounds .action-col { width: 19.57%; }
 	th {
-		font: 500 18px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif;
 		color: #616678;
 		padding: 12px 8px;
 		border-bottom: 2px solid #caced9;
@@ -123,24 +123,24 @@
 	.type-cell { text-align: center; }
 	.type-cell > img { width: 48px; height: 48px; display: block; margin: auto; }
 	.session-title { display: flex; gap: 8px; align-items: center; }
-	.session-title strong { font: 700 20px/1.35 Pretendard, sans-serif; letter-spacing: -.01em; color: #030812; overflow-wrap: anywhere; }
-	.session-chip { flex: 0 0 auto; border-radius: 999px; background: rgb(128 125 254 / 15%); color: #4522c4; padding: 4px 9px; font: 500 17px/1.2 Pretendard, sans-serif; }
+	.session-title strong { font: 700 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif; letter-spacing: -.01em; color: #030812; overflow-wrap: anywhere; }
+	.session-chip { flex: 0 0 auto; border-radius: 999px; background: rgb(128 125 254 / 15%); color: #4522c4; padding: 4px 9px; font: 500 var(--odi-font-17, 17px)/1.2 Pretendard, sans-serif; }
 	.session-chip.interview { background: rgb(159 227 0 / 15%); color: #9fe300; }
 	.session-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 8px; color: #616678; }
-	.session-meta span { display: flex; align-items: center; gap: 7px; font: 500 16px/1.2 Pretendard, sans-serif; }
+	.session-meta span { display: flex; align-items: center; gap: 7px; font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; }
 	.session-meta img { width: 17px; height: 17px; }
-	.round-chip { display: inline-block; background: #d9e0ff; color: #0033ff; border-radius: 8px; padding: 4px 9px; font: 500 20px/1.2 Pretendard, sans-serif; }
+	.round-chip { display: inline-block; background: #d9e0ff; color: #0033ff; border-radius: 8px; padding: 4px 9px; font: 500 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; }
 	.metric > div { display: grid; justify-items: center; gap: 3px; }
-	.metric b { font: 500 24px/1.35 Pretendard, sans-serif; color: #030812; white-space: nowrap; }
+	.metric b { font: 500 var(--odi-font-24, 24px)/1.35 Pretendard, sans-serif; color: #030812; white-space: nowrap; }
 	.rounds .metric > div { display: flex; justify-content: center; align-items: center; gap: 10px; }
-	.feedback { color: #616678; font: 500 16px/1.3 Pretendard, sans-serif; overflow-wrap: anywhere; }
+	.feedback { color: #616678; font: 500 var(--odi-font-16, 16px)/1.3 Pretendard, sans-serif; overflow-wrap: anywhere; }
 	.feedback p { max-width: 297px; }
-	.date-cell { color: #616678; font: 500 16px/1.2 Pretendard, sans-serif; white-space: nowrap; }
+	.date-cell { color: #616678; font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; white-space: nowrap; }
 	.date-label { display: inline-flex; gap: 8px; }
-	.rounds .date-cell { font-size: 18px; }
+	.rounds .date-cell { font-size: var(--odi-font-18, 18px); }
 	.actions { display: flex; justify-content: space-between; flex-wrap: nowrap; padding: 0 24px 0 4px; }
-	.actions :global(.button) { padding-inline: 4px; white-space: nowrap; }
-	.actions :global(.text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.actions :global(.button) { min-width: max-content; padding-inline: 4px; white-space: nowrap; }
+	.actions :global(.text-button) { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.delete {
 		background: none;
 		border: 0;
@@ -157,8 +157,6 @@
 		clip: rect(0, 0, 0, 0);
 	}
 	@media (min-width: 1450px) {
-		.table-scroll:not(.rounds) { margin-inline: 4px 6px; }
-		.table-scroll.rounds { margin-inline: -3px -1px; }
 		.type-cell, .type-heading { padding-inline-start: 24px; }
 		.feedback, .feedback-heading { padding-inline-start: 20px; }
 		.table-scroll:not(.rounds) .duration-metric { padding-inline-start: 18px; }
@@ -186,5 +184,48 @@
 		.metric b { white-space: normal; text-align: center; overflow-wrap: anywhere; }
 		.rounds .metric > div { flex-wrap: wrap; }
 		.date-label { flex-wrap: wrap; }
+	}
+	@container (min-width: 1000px) and (max-width: 1450px) {
+		table { min-width: 1000px; font-size: var(--odi-font-16, 14px); }
+		.type-col { width: 6%; }
+		.session-col { width: 26%; }
+		.duration-col { width: 8%; }
+		.score-col { width: 7%; }
+		.feedback-col { width: 22%; }
+		.date-col { width: 13%; }
+		.action-col { width: 18%; }
+		.round-col { width: 7%; }
+		.round-date-col { width: 15%; }
+		.rounds .duration-col { width: 13%; }
+		.rounds .score-col { width: 12%; }
+		.rounds .feedback-col { width: 34%; }
+		.rounds .action-col { width: 19%; }
+		th { padding: 8px 6px; font-size: var(--odi-font-18, 14px); }
+		td { height: 76px; padding: 10px 6px; }
+		.type-cell > img { width: 36px; height: 36px; }
+		.session-title { gap: 6px; }
+		.session-title strong { font-size: var(--odi-font-20, 16px); }
+		.session-chip, .round-chip { padding: 3px 7px; }
+		.session-chip { font-size: var(--odi-font-17, 13px); }
+		.round-chip { font-size: var(--odi-font-20, 13px); }
+		.round-chip { white-space: normal; overflow-wrap: anywhere; }
+		.session-meta { gap: 8px; margin-top: 6px; }
+		.session-meta span { gap: 4px; font-size: var(--odi-font-16, 13px); }
+		.session-meta img { width: 14px; height: 14px; }
+		.metric b { font-size: var(--odi-font-24, 18px); }
+		.rounds .metric > div { gap: 6px; }
+		.metric :global(.badge) { height: 22px; min-width: 36px; padding-inline: 5px; }
+		.metric :global(.badge.sm) { font-size: var(--odi-font-14, 13px); }
+		.metric :global(.badge.lg) { font-size: var(--odi-font-17, 13px); }
+		.feedback { font-size: var(--odi-font-16, 14px); }
+		.feedback p { max-width: none; }
+		.date-cell, .rounds .date-cell { white-space: normal; }
+		.date-cell { font-size: var(--odi-font-16, 14px); }
+		.rounds .date-cell { font-size: var(--odi-font-18, 14px); }
+		.date-label { gap: 2px 6px; }
+		.actions { gap: 8px; padding: 0; }
+		.actions :global(.button) { width: max-content !important; min-height: 36px; }
+		.actions :global(.text-button) { font-size: var(--odi-font-18, 14px); }
+		.delete { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; }
 	}
 </style>

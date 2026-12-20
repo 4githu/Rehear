@@ -41,6 +41,8 @@
 
 <style>
 	.practice-card {
+		container-type: inline-size;
+		min-width: 0;
 		text-align: left;
 		padding: 15px;
 		border: 1px solid #caced9;
@@ -86,13 +88,13 @@
 		transform: rotate(180deg);
 	}
 	.card-top h3 {
-		font: 500 22px/1.35 '42dot Sans', Pretendard, sans-serif;
+		font: 500 var(--odi-font-22, 22px)/1.35 '42dot Sans', Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #030812;
 		margin: 0 0 4px;
 	}
 	.card-top p {
-		font: 400 18px/1.3 Pretendard, sans-serif;
+		font: 400 var(--odi-font-18, 18px)/1.3 Pretendard, sans-serif;
 		color: #616678;
 		letter-spacing: -.01em;
 		display: -webkit-box;
@@ -105,7 +107,7 @@
 		display: flex;
 		align-items: center;
 		gap: 22px;
-		font: 500 18px/1.35 Pretendard, sans-serif;
+		font: 500 var(--odi-font-18, 18px)/1.35 Pretendard, sans-serif;
 		letter-spacing: -0.01em;
 		color: #616678;
 		margin-top: 16px;
@@ -121,10 +123,10 @@
 		white-space: nowrap;
 	}
 	.soon {
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		color: #858c9c;
 	}
-	@media (max-width: 550px) {
+	@container (max-width: 310px) {
 		.card-top {
 			display: grid;
 			grid-template-columns: 40px minmax(0, 1fr);
@@ -134,7 +136,38 @@
 		.practice-icon { width: 40px; height: 40px; }
 		.card-top > div { grid-column: 2; grid-row: 1 / span 2; padding-right: 0; }
 		.card-arrow { grid-column: 1; grid-row: 2; position: static; width: 34px; height: 34px; }
-		.card-top h3 { font-size: 20px; word-break: keep-all; overflow-wrap: anywhere; }
-		.card-top p { display: block; overflow: visible; font-size: 16px; -webkit-line-clamp: unset; line-clamp: unset; }
+		.card-top h3 { font-size: var(--odi-font-22, 20px); word-break: keep-all; overflow-wrap: anywhere; }
+		.card-top p { display: block; overflow: visible; font-size: var(--odi-font-18, 16px); -webkit-line-clamp: unset; line-clamp: unset; }
+	}
+	@container practice (1000px <= width <= 1300px) {
+		:global(.exercise-section) .practice-card { padding: 10px; min-height: 124px; }
+		:global(.exercise-section) .card-top {
+			display: grid;
+			grid-template-columns: 34px minmax(0, 1fr) 32px;
+			gap: 10px;
+			align-items: start;
+		}
+		:global(.exercise-section) .practice-icon { width: 34px; height: 34px; }
+		:global(.exercise-section) .card-top > div { grid-column: 2; grid-row: 1; padding-right: 0; }
+		:global(.exercise-section) .card-arrow {
+			grid-column: 3;
+			grid-row: 1;
+			position: static;
+			align-self: center;
+			width: 32px;
+			height: 32px;
+		}
+		:global(.exercise-section) .card-arrow img { width: 13px; height: 13px; }
+		:global(.exercise-section) .card-top h3 { font-size: var(--odi-font-22, 16px); word-break: keep-all; overflow-wrap: anywhere; }
+		:global(.exercise-section) .card-top p {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+			font-size: var(--odi-font-18, 13px);
+			overflow-wrap: anywhere;
+		}
+		:global(.exercise-section) footer { font-size: var(--odi-font-18, 14px); gap: 14px; margin-top: 12px; }
 	}
 </style>

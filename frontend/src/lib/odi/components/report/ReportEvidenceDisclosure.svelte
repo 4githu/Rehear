@@ -69,7 +69,7 @@
 		min-height: 44px;
 		padding: 10px 4px;
 		color: var(--primary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-bold);
 		cursor: pointer;
 	}
@@ -84,7 +84,7 @@
 		min-height: 0;
 		padding: 0;
 		color: #81838f;
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		font-weight: 400;
 		line-height: 1.55;
 		white-space: pre-line;
@@ -96,7 +96,7 @@
 	.evidence-entry {
 		padding: 8px 0;
 		border-top: 1px solid var(--cool-grey-light-active);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.5;
 	}
 

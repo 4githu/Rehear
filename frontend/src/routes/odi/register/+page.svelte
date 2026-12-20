@@ -259,7 +259,7 @@
 <style>
 	.register-page {
 		min-height: 100vh;
-		padding: 36px clamp(16px, 3vw, 48px) 40px;
+		padding: 36px var(--odi-page-padding-inline) 40px;
 		display: flex;
 		flex-direction: column;
 		background: var(--surface);
@@ -268,7 +268,7 @@
 	.page-header {
 		display: flex;
 		flex-direction: column;
-		margin: 0 3px 16px;
+		margin: 0 0 16px;
 	}
 
 	.title-group {
@@ -338,15 +338,18 @@
 
 	@media (min-width: 1550px) {
 		.title-group h1 { min-height: 55px; }
-		.register-content { translate: -1.5px 0; }
-		.page-actions { translate: -2.5px 0; }
 	}
 
 	@media (max-width: 760px) {
-		.register-page { padding: 24px 16px; }
+		.register-page { padding-block: 24px; }
 		.subtitle { word-break: keep-all; overflow-wrap: anywhere; }
 		.page-actions { flex-direction: column-reverse; }
 		.form-actions { grid-template-columns: minmax(0, 1fr); }
 		.page-actions :global(.button) { width: 100% !important; }
+	}
+	@media (max-height: 850px), (max-width: 760px) {
+		.register-content { margin-top: 24px; }
+		.page-actions { margin-top: 24px; }
+		.error-message { overflow-wrap: anywhere; }
 	}
 </style>

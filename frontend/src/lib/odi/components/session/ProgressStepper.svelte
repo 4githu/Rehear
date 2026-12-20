@@ -53,7 +53,7 @@
 		box-shadow: 0 0 12px rgb(0 0 0 / 12%);
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 640px), (min-width: 901px) and (max-width: 1020px) {
 		.progress-stepper {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));

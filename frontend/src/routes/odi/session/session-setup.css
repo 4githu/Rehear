@@ -1,7 +1,6 @@
 main.session-page.setup-page,
 main.confirm-page.setup-page {
-	--session-inline: clamp(16px, 2.5vw, 48px);
-	padding-inline: var(--session-inline);
+	padding-inline: var(--odi-page-padding-inline);
 }
 
 main.setup-page > .page-header {
@@ -52,7 +51,7 @@ main.setup-page .surface-card:has(.confirm-card) {
 
 .setup-page :is(.page-actions, .actions) .text-button {
 	font-family: '42dot Sans', var(--font-family);
-	font-size: 18px;
+	font-size: var(--odi-font-18, 18px);
 	font-weight: 500;
 	line-height: 1.2;
 	letter-spacing: -0.01em;
@@ -65,7 +64,6 @@ main.setup-page .surface-card:has(.confirm-card) {
 	}
 
 	main.setup-page > .page-header {
-		margin-inline-start: 3px;
 		margin-bottom: 20px;
 	}
 
@@ -75,12 +73,7 @@ main.setup-page .surface-card:has(.confirm-card) {
 	}
 
 	main.setup-page > .progress-stepper {
-		margin-inline-start: 3px;
 		margin-bottom: 25px;
-	}
-
-	main.setup-page :is(.content-grid, .content-row) {
-		margin-inline-end: -1px;
 	}
 
 	main.setup-page .surface-card:has(.tip-content.upload) {
@@ -107,4 +100,17 @@ main.setup-page .surface-card:has(.confirm-card) {
 	main.setup-page .surface-card:has(.tip-content) > .surface-card-body {
 		padding: 0;
 	}
+}
+
+@media (max-height: 850px), (max-width: 640px) {
+	main.session-page.setup-page,
+	main.confirm-page.setup-page {
+		padding-block: 20px 32px;
+		gap: 12px;
+	}
+	main.setup-page > .page-header { gap: 10px; margin-bottom: 4px; }
+	main.setup-page > .page-header .title-group { gap: 4px; }
+	main.setup-page > .progress-stepper { margin-bottom: 8px; padding-block: 16px; }
+	main.setup-page .surface-card:not(:has(.confirm-card, .tip-content)) > .surface-card-body { padding: 20px; }
+	.setup-page :is(.page-actions, .actions) { margin-top: 12px; flex-wrap: wrap; }
 }

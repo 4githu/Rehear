@@ -2,6 +2,7 @@
 	import { locale, copy } from '$lib/odi/i18n';
 	import { leaderboard, wand_stars, mode_heat, goal } from '$lib/odi/icons';
 	import RecentPractice from './RecentPractice.svelte';
+	import HomeLevelCard from './HomeLevelCard.svelte';
 	import GrowthCard from './GrowthCard.svelte';
 	import TrainingRecommendations from './TrainingRecommendations.svelte';
 	import AnimatedProgress from '../common/AnimatedProgress.svelte';
@@ -34,12 +35,7 @@
 <section class="guest-preview" aria-label={$locale === 'en' ? 'Example dashboard' : '예시 대시보드'}>
 	<dl class="example-stats">
 		<div>
-			<img class="seedling" src="/rehear/seedling-profile.webp" alt="" />
-			<div>
-				<dt>{$locale === 'en' ? 'Level' : '호칭'} <span>{copy($locale, '새싹 보이스')}</span></dt>
-				<AnimatedProgress max={100} value={20} label={$locale === 'en' ? 'Example level progress' : '예시 레벨 진행률'} height="22px" radius="8px" />
-				<dd>{$locale === 'en' ? '56 points to the next level' : '다음 레벨업까지 56 Point'}</dd>
-			</div>
+			<HomeLevelCard preview />
 		</div>
 		{#each stats as stat (stat.label)}
 			<div>
@@ -93,11 +89,9 @@
 		border-radius: 8px;
 	}
 	.example-stats > div > div { flex: 1; min-width: 0; }
-	.example-stats dt { color: #050632; font-size: 18px; }
-	.example-stats dt span { color: var(--primary); }
-	.example-stats dd { color: #5f6578; font-size: 18px; }
-	.example-stats dd.stat-value { color: #030812; font-size: 24px; font-weight: 700; margin: 3px 0; }
-	.seedling { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; }
+	.example-stats dt { color: #050632; font-size: var(--odi-font-18, 18px); }
+	.example-stats dd { color: #5f6578; font-size: var(--odi-font-18, 18px); }
+	.example-stats dd.stat-value { color: #030812; font-size: var(--odi-font-24, 24px); font-weight: 700; margin: 3px 0; }
 	.stat-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0; }
 	.stat-icon img { width: 29px; height: 29px; object-fit: contain; }
 	.example-dashboard {
@@ -112,36 +106,51 @@
 		box-shadow: 0 0 12px rgb(0 0 0 / 13%);
 	}
 	.example-dashboard .example-insight { min-height: 486px; display: flex; flex-direction: column; padding: 22px 18px; }
-	.example-insight h2 { font: 700 20px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin: 0 0 48px; }
-	.advice p { color: var(--primary); font-size: 18px; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
-	.advice p:first-child { max-width: 198px; font-size: 24px; font-weight: 700; }
+	.example-insight h2 { font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin: 0 0 48px; }
+	.advice p { color: var(--primary); font-size: var(--odi-font-18, 18px); font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+	.advice p:first-child { max-width: 198px; font-size: var(--odi-font-24, 24px); font-weight: 700; }
 	.advice p:nth-child(2) { margin-top: 4px; }
 	.advice p:last-child { color: #616678; margin-top: 16px; }
 	.goal { margin-top: auto; padding-top: 24px; }
-	.goal h3 { font: 700 18px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+	.goal h3 { font: 700 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
 	.goal-content { border: 1px solid #caced9; border-radius: 8px; margin-top: 8px; margin-inline: -5px; padding: 14px; min-height: 118px; }
 	.goal-content p { display: flex; align-items: center; gap: 8px; }
-	.goal-content p:first-child { font: 500 16px/1.2 Pretendard, sans-serif; color: #050632; letter-spacing: -0.01em; }
+	.goal-content p:first-child { font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; color: #050632; letter-spacing: -0.01em; }
 	.goal-content img { width: 24px; flex-shrink: 0; }
-	.goal-content p:last-child { color: #616678; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+	.goal-content p:last-child { color: #616678; font-size: var(--odi-font-14, 14px); font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
 	.guest-preview :global(.animated-progress) { margin: 6px 0; }
 	.goal-content :global(.animated-progress) { margin-top: 12px; }
-	@media (min-width: 1451px) {
-		.example-stats { margin-inline: 1px -1px; }
-		.example-dashboard { margin-inline: 1px -3px; }
-	}
-	@media (max-width: 1450px) {
+	@container home (width < 1000px) {
 		.example-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.example-insight { grid-column: 1 / -1; min-height: auto; }
 	}
-	@media (max-width: 1300px) {
+	@container home (width < 1000px) {
 		.example-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	}
-	@media (max-width: 1080px) {
+	@container home (max-width: 800px) {
 		.example-dashboard { grid-template-columns: minmax(0, 1fr); }
 	}
-	@media (max-width: 550px) {
+	@container home (max-width: 550px) {
 		.example-stats { grid-template-columns: 1fr; }
 		.example-stats > div { min-height: 108px; gap: 18px; }
+	}
+
+	@container home (1000px <= width <= 1300px) {
+		.example-stats { gap: 12px; margin-bottom: 18px; }
+		.example-stats > div { min-height: 98px; padding: 11px 12px; gap: 12px; min-width: 0; }
+		.example-stats dt { font-size: var(--odi-font-18, 15px); }
+		.example-stats dd { font-size: var(--odi-font-18, 14px); }
+		.example-stats dd.stat-value { font-size: var(--odi-font-24, 20px); margin: 4px 0; }
+		.stat-icon { width: 36px; height: 36px; }
+		.stat-icon img { width: 24px; height: 24px; }
+		.example-dashboard { gap: 14px; margin-bottom: 16px; }
+		.example-dashboard .example-insight { min-height: 0; padding: 15px 13px; }
+		.example-insight h2 { font-size: var(--odi-font-20, 17px); margin-bottom: 22px; }
+		.advice p { font-size: var(--odi-font-18, 14px); }
+		.advice p:first-child { font-size: var(--odi-font-24, 19px); }
+		.goal h3 { font-size: var(--odi-font-18, 15px); }
+		.goal-content { padding: 8px; }
+		.goal-content p:first-child { font-size: var(--odi-font-16, 12px); }
+		.goal-content p:last-child { font-size: var(--odi-font-14, 12px); }
 	}
 </style>

@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { locale, copy } from '$lib/odi/i18n';
+	import { locale, copy, message as t } from '$lib/odi/i18n';
+	import { auth } from '$lib/stores/mainauth';
+	import { resolveDisplayName } from '$lib/odi/domain/accountDisplay';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { odiuser, session, template, type OdiSession } from '$lib/odi/stores';
 	import { API_BASE } from '$lib/config/api';
 	import HomeHero from '$lib/odi/components/home/HomeHero.svelte';
 	import HomeDashboardPreview from '$lib/odi/components/home/HomeDashboardPreview.svelte';
+	import HomeLevelCard from '$lib/odi/components/home/HomeLevelCard.svelte';
 	import RecentPractice from '$lib/odi/components/home/RecentPractice.svelte';
 	import GrowthCard from '$lib/odi/components/home/GrowthCard.svelte';
 	import TrainingRecommendations from '$lib/odi/components/home/TrainingRecommendations.svelte';
@@ -30,6 +33,7 @@
 		error = $state(''),
 		busy = $state(false);
 	let appleError = $state('');
+	let experienceLoading = $state(false);
 	let activityMode = $state<'schedule' | 'notifications' | null>(null);
 	let editingGoal = $state(false);
 	const rows = $derived(completedSummaries(sessions));
@@ -62,11 +66,9 @@
 	});
 	const trainings = $derived(recommendations(rows[0]?.session));
 	const recommendedTrainings = $derived((rows[0]?.session.feedback as ReportFeedback | undefined)?.recommended_trainings ?? []);
-	const name = $derived($odiuser?.config?.profile?.nickname || ($locale === 'en' ? 'Re:hear' : '리히어'));
+	const name = $derived(resolveDisplayName($odiuser?.config?.profile?.nickname, $auth?.data?.name, t($locale, 'user')));
 	const profile = $derived($odiuser?.config?.profile);
-	const experience = $derived($odiuser?.experience ?? profile);
 	const level = $derived(profile?.level || '새싹 보이스');
-	const hasLevelProgress = $derived(Number(experience?.next_level_exp) > 0 && experience?.current_exp != null && experience.current_exp !== '' && Number.isFinite(Number(experience.current_exp)));
 	const goalProgress = $derived($odiuser?.config?.current_goal);
 	const goalSessions = $derived(Number(goalProgress?.practice_frequency));
 	const hasGoalSessions = $derived(Number.isFinite(goalSessions) && goalSessions > 0);
@@ -83,8 +85,11 @@
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? '좋은 아침이에요' : hour < 18 ? '좋은 오후예요' : '좋은 저녁이에요';
 	onMount(() => {
-		if (odiuser.get()?.user_id) void odiuser.refresh();
 		appleError = new URL(location.href).searchParams.get('apple_error') ?? '';
+		if (odiuser.get()?.user_id) {
+			experienceLoading = true;
+			void odiuser.refreshExperience().finally(() => { experienceLoading = false; });
+		}
 		let generation = 0,
 			lastId: string | undefined;
 		const unsubscribe = odiuser.subscribe((user) => {
@@ -193,25 +198,12 @@
 	</header>
 	{#if activityMode}<DashboardActivity mode={activityMode} onClose={() => (activityMode = null)} />{/if}
 	{#if editingGoal}<WeeklyGoalEditor current={hasGoalSessions ? goalSessions : null} onClose={() => (editingGoal = false)} />{/if}
-	{#if error}<p role="alert" class="error">{error}</p>{/if}{#if loading}<p class="state">
-			{copy($locale, "연습 기록을 불러오는 중…")}
-		</p>{:else if error && !rows.length}<p class="state">
-			{copy($locale, "기록을 불러오지 못했습니다. 잠시 후 페이지를 새로고침해 주세요.")}
-		</p>{:else if rows.length}
-			<dl class="dashboard-stats">
-				<div class="surface">
-					<img class="level-icon" src={profile?.profile_image || '/rehear/seedling-profile.webp'} alt="" />
-					<div class="level-copy" data-api-gap={!hasLevelProgress ? 'home-xp-progress' : undefined}>
-						<dt>{$locale === 'en' ? 'Level' : '호칭'}</dt>
-						<dd>{copy($locale, level)} {#if $odiuser?.experience}Lv. {$odiuser.experience.level}{/if}</dd>
-						{#if hasLevelProgress}
-							<AnimatedProgress max={Number(experience.next_level_exp)} value={Number(experience.current_exp)} label={$locale === 'en' ? 'Level progress' : '레벨 진행률'} height="22px" radius="8px" />
-							<span>{$locale === 'en' ? 'Points to next level' : '다음 레벨업까지'} {Math.max(0, experience.next_level_exp - experience.current_exp)}</span>
-						{:else}
-							<span class="level-unavailable">{$locale === 'en' ? 'XP progress unavailable' : 'XP 진행률 미제공'}</span>
-						{/if}
-					</div>
-				</div>
+	{#if $odiuser?.user_id}
+		<dl class="dashboard-stats">
+			<div class="surface">
+				<HomeLevelCard profileImage={profile?.profile_image} title={level} experience={$odiuser.experience} loading={experienceLoading} />
+			</div>
+			{#if rows.length}
 				<div class="surface">
 					<span class="stat-icon score-icon"><img src={leaderboard} alt="" /></span>
 					<div><dt>{copy($locale, '나의 평균 점수')}</dt><dd>{average === null ? '—' : average + ($locale === 'ko' ? '점' : '')}</dd><span>{$locale === 'en' ? 'Last two weeks' : '지난 2주간 평균'}</span></div>
@@ -227,7 +219,15 @@
 					<span class="stat-icon streak-icon"><img src={mode_heat} alt="" /></span>
 					<div><dt>{$locale === 'en' ? 'Practice streak' : '연속 연습'}</dt><dd>{$locale === 'en' ? `${streak} days` : `${streak}일`}</dd><span>{streak > 0 ? copy($locale, '연속 기록 갱신 중!') : $locale === 'en' ? 'Completed VR sessions' : '완료한 VR 세션 기준'}</span></div>
 				</div>
-			</dl>
+			{/if}
+		</dl>
+	{/if}
+	{#if error}<p role="alert" class="error">{error}</p>{/if}{#if loading}<p class="state">
+			{copy($locale, "연습 기록을 불러오는 중…")}
+		</p>{:else if error && !rows.length}<p class="state">
+			{copy($locale, "기록을 불러오지 못했습니다. 잠시 후 페이지를 새로고침해 주세요.")}
+		</p>{:else if rows.length}
+
 			<div class="dashboard">
 				<RecentPractice {rows} onrepeat={() => repeat(rows[0])} {busy} />
 				<GrowthCard rows={twoWeeks} />
@@ -274,13 +274,6 @@
 		{:else}
 			{#if !$odiuser?.user_id}<HomeDashboardPreview />{/if}
 			{#if $odiuser?.user_id}
-				{#if $odiuser.experience}
-					<section class="surface level-copy">
-						<h2>{copy($locale, level)} Lv. {$odiuser.experience.level}</h2>
-						<AnimatedProgress max={$odiuser.experience.next_level_exp} value={$odiuser.experience.current_exp} label={$locale === 'en' ? 'Level progress' : '레벨 진행률'} height="22px" radius="8px" />
-						<span>{$locale === 'en' ? 'Points to next level' : '다음 레벨업까지'} {$odiuser.experience.next_level_exp - $odiuser.experience.current_exp}</span>
-					</section>
-				{/if}
 				<section class="surface">
 					<h2>{$locale === 'en' ? 'This week’s goal' : '이번 주 목표'}</h2>
 					<p>{hasGoalSessions ? ($locale === 'en' ? `${weeklyProgress.count} / ${goalSessions} completed` : `${weeklyProgress.count} / ${goalSessions}회 완료`) : ($locale === 'en' ? 'No weekly practice goal set.' : '아직 설정된 주간 훈련 목표가 없어요.')}</p>
@@ -308,6 +301,10 @@
 </main>
 
 <style>
+	.rehear-home { container: home / inline-size; }
+	@media (min-width: 901px) {
+		.rehear-home { padding-top: clamp(22px, 3.33dvh, 36px); }
+	}
 	header p {
 		margin: 0;
 	}
@@ -319,7 +316,10 @@
 		gap: 16px;
 		margin-bottom: 15px;
 	}
+	.dashboard-header > div { min-width: 0; }
 	.dashboard-header h1 {
+		overflow-wrap: anywhere;
+		word-break: keep-all;
 		font-family: 'Noto Sans KR', var(--font-family);
 		color: #030812;
 		line-height: 1.3;
@@ -327,7 +327,7 @@
 		margin: 0 0 8px;
 	}
 	.dashboard-header p {
-		font: 500 clamp(16px, 1.2vw, 20px) / 1.45 'Noto Sans KR', var(--font-family);
+		font: 500 var(--odi-font-20, clamp(16px, 1.2vw, 20px)) / 1.45 'Noto Sans KR', var(--font-family);
 		letter-spacing: -0.01em;
 	}
 	.dashboard-tools .actions { gap: 12px; }
@@ -340,7 +340,7 @@
 		outline: none;
 		opacity: 1;
 	}
-	.dashboard-tools :global(button .text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+	.dashboard-tools :global(button .text-button) { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
 	.dashboard-stats {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -361,23 +361,19 @@
 	.score-icon { background: #eff9d5; }
 	.skill-icon { background: #ebe8ff; }
 	.streak-icon { background: #fff2c0; }
-	.level-icon { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
-	.dashboard-stats dt { font-size: 18px; color: #050632; line-height: 1.3; }
-	.level-copy { width: 100%; }
+	.dashboard-stats .surface > div { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+	.dashboard-stats dt { font-size: var(--odi-font-18, 18px); color: #050632; line-height: 1.3; }
 	:global(.rehear-home .animated-progress) { margin: 4px 0 5px; }
 	.dashboard-stats dd {
 		margin: 5px 0;
 		color: var(--brand-black);
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
-	.level-copy dt, .level-copy dd { display: inline; font-size: 18px; font-weight: 400; }
-	.level-copy dd { color: var(--primary); }
-	.level-copy .level-unavailable { display: block; margin-top: 6px; }
 	.dashboard-stats span {
 		color: var(--text-secondary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 	.dashboard {
 		display: grid;
@@ -398,13 +394,13 @@
 		padding: 22px 18px;
 	}
 	.dashboard aside.dashboard-insight { padding: 22px 18px; }
-	.dashboard-insight h2 { font: 700 20px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin: 0 0 48px; }
-	.insight-copy p { font-size: 18px; color: #616678; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
-	.insight-copy .quote { color: var(--primary); max-width: 198px; font-size: 24px; font-weight: 700; white-space: pre-line; }
+	.dashboard-insight h2 { font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; margin: 0 0 48px; }
+	.insight-copy p { font-size: var(--odi-font-18, 18px); color: #616678; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+	.insight-copy .quote { color: var(--primary); max-width: 198px; font-size: var(--odi-font-24, 24px); font-weight: 700; white-space: pre-line; }
 	.insight-copy .author { color: var(--primary); margin-top: 4px; }
 	.insight-copy .insight-description { margin-top: 16px; }
 	.weekly-goal { margin-top: auto; padding-top: 24px; }
-	.weekly-goal h3 { font: 700 18px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
+	.weekly-goal h3 { font: 700 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; }
 	.goal-summary {
 		border: 1px solid #caced9;
 		border-radius: 8px;
@@ -413,14 +409,10 @@
 		padding: 14px;
 		min-height: 118px;
 	}
-	.goal-summary strong { display: flex; align-items: center; gap: 8px; font: 500 16px/1.2 Pretendard, sans-serif; color: #050632; letter-spacing: -0.01em; }
+	.goal-summary strong { display: flex; align-items: center; gap: 8px; font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; color: #050632; letter-spacing: -0.01em; }
 	.goal-summary img { width: 24px; flex-shrink: 0; }
 	.goal-summary :global(.animated-progress) { margin-top: 12px; }
-	.goal-summary p { color: #616678; font: 500 14px/1.4 Pretendard, sans-serif; letter-spacing: -0.01em; margin-top: 7px; }
-	@media (min-width: 1451px) {
-		.dashboard-stats { margin-inline: 1px -1px; }
-		.dashboard { margin-inline: 1px -3px; }
-	}
+	.goal-summary p { color: #616678; font: 500 var(--odi-font-14, 14px)/1.4 Pretendard, sans-serif; letter-spacing: -0.01em; margin-top: 7px; }
 	.onboarding {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
@@ -430,7 +422,7 @@
 		margin-top: 14px;
 	}
 	.onboarding p {
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		color: #616678;
 	}
 	.onboarding img {
@@ -446,9 +438,9 @@
 		border-radius: 10px;
 	}
 	.promise p {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
-	@media (max-width: 1450px) {
+	@container home (width < 1000px) {
 		.dashboard {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -459,12 +451,11 @@
 		.dashboard-insight h2 { margin-bottom: 24px; }
 		.insight-copy .quote { max-width: none; }
 	}
-	@media (max-width: 1300px) {
-		.dashboard-stats {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+	@container home (width < 1000px) {
+		.dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.dashboard-stats .surface { min-height: 112px; gap: 18px; padding: 16px; }
 	}
-	@media (max-width: 1080px) {
+	@container (max-width: 800px) {
 		.dashboard {
 			grid-template-columns: minmax(0, 1fr);
 		}
@@ -474,12 +465,12 @@
 			grid-template-columns: 1fr;
 		}
 	}
-	@media (max-width: 550px) {
+	@container (max-width: 550px) {
 		.dashboard-stats { grid-template-columns: minmax(0, 1fr); }
 		.dashboard-stats .surface { min-height: 108px; }
 	}
 	@media (max-width: 430px) {
-		.dashboard-header h1 { font-size: 24px; word-break: keep-all; overflow-wrap: anywhere; }
+		.dashboard-header h1 { font-size: var(--odi-font-42, 24px); word-break: keep-all; overflow-wrap: anywhere; }
 		.dashboard-header p { word-break: keep-all; overflow-wrap: anywhere; }
 		.dashboard-tools { width: 100%; }
 		.dashboard-tools .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -488,5 +479,32 @@
 			padding: 14px;
 			gap: 18px;
 		}
+	}
+
+	@container home (1000px <= width <= 1300px) {
+		.dashboard-header { gap: 10px; margin-bottom: 12px; }
+		.dashboard-header h1 { font-size: var(--odi-font-42, clamp(28px, 3.1cqw, 37px)); }
+		.dashboard-header p { font-size: var(--odi-font-20, 16px); }
+		.dashboard-tools .actions { gap: 10px; }
+		.dashboard-tools :global(button) { width: 150px !important; min-height: 44px; }
+		.dashboard-tools :global(button .text-button) { font-size: var(--odi-font-18, 15px); }
+		.dashboard-stats { gap: 12px; margin-bottom: 18px; }
+		.dashboard-stats .surface { min-height: 98px; padding: 11px 12px; gap: 12px; min-width: 0; }
+		.stat-icon { width: 36px; height: 36px; }
+		.stat-icon img { width: 24px; height: 24px; }
+		.dashboard-stats dt { font-size: var(--odi-font-18, 15px); }
+		.dashboard-stats dd { font-size: var(--odi-font-24, 20px); margin: 4px 0; }
+		.dashboard-stats span { font-size: var(--odi-font-18, 14px); line-height: 1.3; }
+		.dashboard { gap: 14px; margin-bottom: 16px; }
+		.dashboard aside.dashboard-insight { min-height: 0; padding: 15px 13px; }
+		.dashboard-insight h2 { font-size: var(--odi-font-20, 17px); line-height: var(--odi-font-24, 1.25); margin-bottom: 22px; }
+		.insight-copy .quote { font-size: var(--odi-font-24, 19px); line-height: 1.4; }
+		.insight-copy .author, .insight-copy .insight-description { font-size: var(--odi-font-18, 14px); }
+		.weekly-goal { padding-top: 14px; }
+		.weekly-goal h3 { font-size: var(--odi-font-18, 15px); }
+		.goal-summary { margin-inline: 0; padding: 8px; min-height: auto; }
+		.goal-summary strong { font-size: var(--odi-font-16, 12px); }
+		.goal-summary p { font-size: var(--odi-font-14, 12px); }
+		.weekly-goal :global(button .text-button) { font-size: var(--odi-font-18, 12px); }
 	}
 </style>

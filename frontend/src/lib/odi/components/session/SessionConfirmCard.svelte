@@ -141,7 +141,7 @@
 	.summary-label {
 		color: #353841;
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
@@ -153,7 +153,7 @@
 		color: #030812;
 
 		font-family: 'Noto Sans KR', var(--font-family);
-		font-size: clamp(22px, 1.8vw, 32px);
+		font-size: var(--odi-font-32, clamp(22px, 1.8vw, 32px));
 		font-weight: var(--font-bold);
 		line-height: 140%;
 		letter-spacing: -0.01em;
@@ -207,11 +207,11 @@
 		}
 
 		.summary-label {
-			font-size: 16px;
+			font-size: var(--odi-font-18, 16px);
 		}
 
 		.summary-value {
-			font-size: 20px;
+			font-size: var(--odi-font-32, 20px);
 		}
 	}
 </style>

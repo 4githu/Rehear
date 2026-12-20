@@ -65,7 +65,7 @@
 
 	.glow {
 		position: absolute;
-		width: 157.76vw;
+		width: 157.76%;
 		height: 139.815vh;
 		left: 50%;
 		top: 0;
@@ -84,7 +84,7 @@
 		align-items: center;
 		gap: 40px;
 		text-align: center;
-		padding: 107px 34px 98px 0;
+		padding: 107px 0 98px;
 	}
 
 	.title-group {
@@ -96,15 +96,15 @@
 
 	.title-group h1 {
 		color: #030812;
-		font-size: 42px;
+		font-size: var(--odi-font-42, 42px);
 		font-weight: var(--font-bold);
-		line-height: 53px;
+		line-height: var(--odi-font-53, 53px);
 		letter-spacing: -0.01em;
 	}
 
 	.title-group p {
 		color: var(--primary);
-		font-size: 26px;
+		font-size: var(--odi-font-26, 26px);
 		font-weight: var(--font-medium);
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -173,7 +173,7 @@
 		border-radius: var(--radius-full);
 		background: rgba(255, 255, 255, 0.15);
 		color: var(--primary);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 		line-height: 130%;
 		letter-spacing: -0.01em;
@@ -182,7 +182,7 @@
 	.profile-inner strong {
 		color: #030812;
 		font-family: 'Noto Sans KR', var(--font-family);
-		font-size: 42px;
+		font-size: var(--odi-font-42, 42px);
 		font-weight: var(--font-bold);
 		line-height: 130%;
 		letter-spacing: -0.01em;
@@ -191,7 +191,7 @@
 
 	.profile-inner p {
 		color: #353841;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-medium);
 		line-height: 130%;
 		letter-spacing: -0.01em;
@@ -216,8 +216,8 @@
 	}
 
 	@media (max-width: 760px) {
-		.complete-content { padding: 48px 16px; }
-		.title-group h1 { font-size: 30px; line-height: 1.25; }
-		.title-group p { font-size: 20px; }
+		.complete-content { padding-block: 48px; }
+		.title-group h1 { font-size: var(--odi-font-42, 30px); line-height: 1.25; }
+		.title-group p { font-size: var(--odi-font-26, 20px); }
 	}
 </style>

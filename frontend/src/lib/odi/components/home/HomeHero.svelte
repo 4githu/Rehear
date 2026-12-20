@@ -40,18 +40,18 @@
 		min-height: 380px;
 	}
 	.hero h2 {
-		font-size: clamp(25px, 2.3vw, 38px);
+		font-size: var(--odi-font-38, clamp(25px, 2.3vw, 38px));
 		line-height: 1.35;
 		letter-spacing: -0.035em;
 	}
 	.hero p {
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 		margin: 0 0 22px;
 		color: #e5e9ff;
 	}
 	.hero .eyebrow {
 		color: #b9c9f3;
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 	}
 	.hero small {
 		display: block;

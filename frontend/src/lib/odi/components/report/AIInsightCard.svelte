@@ -79,18 +79,18 @@
 	}
 
 	.improvements article p {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	h2 {
 		color: var(--brand-black);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 	}
 
 	strong {
 		color: var(--primary);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 		line-height: 140%;
 		white-space: pre-line;
@@ -98,7 +98,7 @@
 
 	p {
 		color: var(--text-secondary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 		line-height: 145%;
 	}
@@ -113,7 +113,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--primary);
 		color: var(--text-on-primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 		margin-top: auto;
 	}

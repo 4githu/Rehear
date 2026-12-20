@@ -214,7 +214,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		line-height: 1;
 	}
 

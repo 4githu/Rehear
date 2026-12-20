@@ -3,6 +3,7 @@
 	import '$lib/odi/workspace.css';
 	import '$lib/odi/styles/globals.css';
 
+	import { observeTypography } from '$lib/odi/styles/observeTypography';
 	import type { Snippet } from 'svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -44,6 +45,7 @@
 	let mainAuthName = $state('');
 	let mainAuthEmail = $state('');
 
+	const authPlacement = $derived(sidebarOpen && !compactLayout ? 'content' : 'viewport');
 	const isAuthExceptionPage = $derived(/^\/(join|rehear-register|login)(\/|$)/.test(page.url.pathname));
 
 	onMount(() => {
@@ -235,7 +237,7 @@
 
 <svelte:window onkeydown={handleEscape} />
 
-<div class="layout" class:sidebar-expanded={sidebarOpen} aria-busy={checkingAccess}>
+<div class="layout odi-typography-layout" class:sidebar-expanded={sidebarOpen} class:registration-page={/^\/(join|rehear-register)(\/|$)/.test(page.url.pathname)} aria-busy={checkingAccess}>
 	{#if !sidebarOpen}
 		<button
 			type="button"
@@ -269,47 +271,47 @@
 		/>
 	</div>
 
-	<div class="content" inert={compactLayout && sidebarOpen}>
+	<div class="content" use:observeTypography inert={compactLayout && sidebarOpen}>
 		{@render children()}
 	</div>
+
+	{#if showGuestModal && !checkingAccess && !isAuthExceptionPage}
+		<OdiGuestModal {authPlacement} onClose={closeGuestModal} onRegister={openRegisterPage} onLogin={openLoginModal} />
+	{/if}
+
+	{#if showLoginModal}
+		<LoginModal {authPlacement} onClose={closeLoginModal} onLoginSuccess={handleLoginSuccess} />
+	{/if}
+
+	{#if showStartModal}
+		<SessionStartModal
+			onclose={closeStartModal}
+			onselect={selectSessionType}
+			onload={loadPreviousSession}
+		/>
+	{/if}
+
+	{#if showAccountModal}
+		<AccountModal onClose={closeAccountModal} />
+	{/if}
+
+	{#if showReportSettingsModal}
+		<ReportSettingsModal onClose={closeReportSettingsModal} />
+	{/if}
+
+	{#if showJoinRequiredModal && !checkingAccess && !isAuthExceptionPage}
+		<OdiJoinRequiredModal
+			userName={mainAuthName}
+			userEmail={mainAuthEmail}
+			onJoin={goOdiJoin}
+			onLogout={logoutMainAuth}
+		/>
+	{/if}
 </div>
-
-{#if showStartModal}
-	<SessionStartModal
-		onclose={closeStartModal}
-		onselect={selectSessionType}
-		onload={loadPreviousSession}
-	/>
-{/if}
-
-{#if showGuestModal && !checkingAccess && !isAuthExceptionPage}
-	<OdiGuestModal onClose={closeGuestModal} onRegister={openRegisterPage} onLogin={openLoginModal} />
-{/if}
-
-{#if showLoginModal}
-	<LoginModal onClose={closeLoginModal} onLoginSuccess={handleLoginSuccess} />
-{/if}
-
-{#if showAccountModal}
-	<AccountModal onClose={closeAccountModal} />
-{/if}
-
-{#if showReportSettingsModal}
-	<ReportSettingsModal onClose={closeReportSettingsModal} />
-{/if}
-
-{#if showJoinRequiredModal && !checkingAccess && !isAuthExceptionPage}
-	<OdiJoinRequiredModal
-		userName={mainAuthName}
-		userEmail={mainAuthEmail}
-		onJoin={goOdiJoin}
-		onLogout={logoutMainAuth}
-	/>
-{/if}
 
 <style>
 	.layout {
-		--sidebar-width: 260px;
+		--sidebar-width: calc(clamp(220px, calc(100vw - 153.7037037dvh), 360px) * 0.9);
 		display: grid;
 		grid-template-columns: 0 minmax(0, 1fr);
 		min-height: 100vh;
@@ -322,7 +324,11 @@
 
 	@media (min-width: 901px) {
 		.layout.sidebar-expanded {
+			--odi-overlay-sidebar: var(--sidebar-width);
 			background: linear-gradient(to right, var(--brand-dark) var(--sidebar-width), var(--background) var(--sidebar-width));
+		}
+		.content {
+			padding-inline: 5%;
 		}
 	}
 
@@ -343,9 +349,11 @@
 	}
 
 	.content {
+		--odi-page-padding-inline: 0px;
 		grid-column: 2;
 		min-height: 100vh;
 		min-width: 0;
+		background: var(--surface);
 	}
 
 	.sidebar-open {
@@ -378,6 +386,7 @@
 	@media (max-width: 900px) {
 		.layout,
 		.layout.sidebar-expanded {
+			--sidebar-width: min(260px, 100vw);
 			grid-template-columns: minmax(0, 1fr);
 		}
 
@@ -387,6 +396,9 @@
 			width: 44px;
 			height: 44px;
 		}
+
+		.layout.registration-page { position: relative; }
+		.registration-page .sidebar-open { position: absolute; }
 
 		.sidebar {
 			z-index: 1001;
@@ -403,6 +415,7 @@
 		.content {
 			grid-column: 1;
 			padding-top: 64px;
+			padding-inline: clamp(20px, 3vw, 51px);
 		}
 	}
 

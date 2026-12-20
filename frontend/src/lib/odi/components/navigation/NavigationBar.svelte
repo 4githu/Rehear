@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { auth } from '$lib/stores/mainauth';
 	import { odiuser } from '$lib/odi/stores';
+	import { resolveDisplayName, formatProfileLevel } from '$lib/odi/domain/accountDisplay';
 	import { API_BASE as API } from '$lib/config/api';
 
 	import Button from '$lib/odi/components/common/Button.svelte';
@@ -31,7 +32,7 @@
 	} from '$lib/odi/icons';
 
 	let {
-		userName = '사용자',
+		userName,
 		planName = '새싹 보이스',
 		onNewSession,
 		onOpenAccount,
@@ -50,9 +51,9 @@
 	let navigation: HTMLElement;
 
 	const displayName = $derived(
-		$odiuser?.config?.profile?.nickname ?? $auth?.data?.name ?? userName
+		resolveDisplayName($odiuser?.config?.profile?.nickname, $auth?.data?.name, userName?.trim() || t($locale, 'user'))
 	);
-	const displayLevel = $derived($odiuser?.config?.profile?.level || planName);
+	const displayLevel = $derived(formatProfileLevel(copy($locale, $odiuser?.config?.profile?.level || planName), $odiuser?.experience?.level));
 	const displayProfileImage = $derived($odiuser?.config?.profile?.profile_image || AccountCircle);
 	const isLoggedIn = $derived(Boolean($odiuser));
 
@@ -139,7 +140,7 @@
 		</div>
 
 		<div class="new-session">
-			<Button width="212px" leadingIcon={Add} iconSize={26} onclick={onNewSession}>{t($locale, 'newSession')}</Button>
+			<Button width="100%" leadingIcon={Add} iconSize={26} onclick={onNewSession}>{t($locale, 'newSession')}</Button>
 		</div>
 
 		<nav class="menu" aria-label="Re:hear">
@@ -174,7 +175,7 @@
 		</nav>
 	</div>
 
-	<div class="bottom" class:home-account={currentPage === 'home'}>
+	<div class="bottom">
 
 		<button
 			type="button"
@@ -185,8 +186,8 @@
 			<div class="my-page-left">
 				<img class="profile-icon" src={displayProfileImage} alt="" />
 				<span class="account-copy">
-					<strong class="text-body-medium">{isLoggedIn ? displayName : ($locale === 'ko' ? '마이페이지' : 'My Page')}</strong>
-					<small class="text-caption-nav">{isLoggedIn ? copy($locale, displayLevel) : t($locale, 'signInHint')}{#if $odiuser?.experience} Lv. {$odiuser.experience.level}{/if}</small>
+					<strong class="text-body-medium" title={isLoggedIn ? displayName : undefined}>{isLoggedIn ? displayName : ($locale === 'ko' ? '마이페이지' : 'My Page')}</strong>
+					<small class="text-caption-nav">{isLoggedIn ? displayLevel : t($locale, 'signInHint')}</small>
 				</span>
 			</div>
 
@@ -214,15 +215,27 @@
 <style>
 
 	.navigation {
+		--nav-x-unit: calc(var(--sidebar-width, 260px) / 260);
+		--nav-unit: min(var(--nav-x-unit), calc(100dvh / 1080));
+		--nav-item-width: calc(212 * var(--nav-x-unit));
+		--nav-profile-width: calc(240 * var(--nav-x-unit));
+		--nav-row-height: clamp(44px, calc(50 * var(--nav-unit)), 64px);
+		--nav-label-size: clamp(15px, calc(18 * var(--nav-unit)), 22px);
+		--nav-icon-size: clamp(20px, calc(24 * var(--nav-unit)), 30px);
+		--nav-avatar-size: clamp(28px, calc(32 * var(--nav-unit)), 42px);
+		--nav-dropdown-row-height: clamp(36px, calc(40 * var(--nav-unit)), 52px);
+		--nav-item-padding: clamp(8px, calc(12 * var(--nav-x-unit)), 16px);
+		--nav-item-gap: clamp(8px, calc(10 * var(--nav-unit)), 14px);
+		--nav-radius: clamp(6px, calc(8 * var(--nav-unit)), 10px);
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
 		box-sizing: border-box;
-		width: min(260px, 100vw);
+		width: 100%;
 		height: 100vh;
 		height: 100dvh;
 		overflow-y: auto;
-		padding: 38px 17px 18px 20px;
+		padding: clamp(20px, calc(38 * var(--nav-unit)), 48px) calc(17 * var(--nav-x-unit)) clamp(10px, calc(18 * var(--nav-unit)), 24px) calc(20 * var(--nav-x-unit));
 		background: var(--brand-dark);
 		position: relative;
 		flex-shrink: 0;
@@ -237,50 +250,61 @@
 	}
 
 	.logo-area {
-		width: min(222px, 100%);
+		width: min(calc(222 * var(--nav-x-unit)), 100%);
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 8px;
+		gap: clamp(6px, calc(8 * var(--nav-unit)), 10px);
 	}
 
 	.logo {
-		width: 150px;
-		height: 38.43px;
+		width: clamp(126px, calc(150 * var(--nav-unit)), 200px);
+		height: auto;
+		aspect-ratio: 150 / 38.43;
 		object-fit: contain;
 	}
 
 	.slogan {
 		width: 100%;
-		min-height: 19px;
+		min-height: calc(19 * var(--nav-unit));
 		color: var(--surface);
-		font-size: 14px;
+		font-size: clamp(12px, calc(14 * var(--nav-unit)), 18px);
 		font-weight: 400;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
-		white-space: nowrap;
+		white-space: normal;
 	}
 
 	.new-session {
-		margin-top: 28px;
+		width: min(var(--nav-item-width), 100%);
+		margin-top: clamp(12px, calc(28 * var(--nav-unit)), 36px);
 	}
 
 	.menu {
-		width: min(212px, 100%);
+		width: min(var(--nav-item-width), 100%);
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin-top: 22px;
+		gap: clamp(4px, calc(8 * var(--nav-unit)), 12px);
+		margin-top: clamp(10px, calc(22 * var(--nav-unit)), 30px);
 	}
 
 	.new-session :global(button) {
 		background: #807dfe;
-		gap: 12px;
-		border-radius: 8px;
+		height: var(--nav-row-height);
+		min-height: var(--nav-row-height);
+		padding: 0 var(--nav-item-padding);
+		gap: clamp(8px, calc(12 * var(--nav-unit)), 16px);
+		border-radius: var(--nav-radius);
+	}
+
+	.new-session :global(.icon) {
+		width: clamp(20px, calc(26 * var(--nav-unit)), 34px) !important;
+		height: clamp(20px, calc(26 * var(--nav-unit)), 34px) !important;
+		flex-shrink: 0;
 	}
 
 	.new-session :global(.text-button) {
-		font-size: 18px;
+		font-size: var(--nav-label-size);
 		font-weight: 400;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -288,25 +312,17 @@
 
 	.bottom {
 		position: relative;
-		margin-left: 1px;
-	}
-
-	.home-account {
-		margin-inline: -10px -10px;
-	}
-
-	.home-account .my-page {
-		width: min(240px, 100%);
+		margin-inline: calc(-10 * var(--nav-x-unit));
 	}
 
 	.my-page {
-		width: min(212px, 100%);
-		height: 50px;
-		padding: 0 4px 0 0;
+		width: min(var(--nav-profile-width), 100%);
+		height: var(--nav-row-height);
+		padding: 0 calc(4 * var(--nav-x-unit)) 0 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		border-radius: var(--radius-sm);
+		border-radius: var(--nav-radius);
 		color: var(--surface);
 	}
 
@@ -317,31 +333,41 @@
 	.my-page-left {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		min-width: 0;
+		gap: var(--nav-item-gap);
 	}
 	.account-copy {
 		display: grid;
+		min-width: 0;
 		gap: 2px;
 		text-align: left;
 	}
+	.account-copy strong,
+	.account-copy small {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	.account-copy strong {
 		color: var(--surface);
-		font-size: 16px;
+		font-size: clamp(14px, calc(16 * var(--nav-unit)), 20px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 	}
 	.account-copy small {
 		color: #7371e5;
-		font-size: 14px;
+		font-size: clamp(12px, calc(14 * var(--nav-unit)), 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 	}
 
 	.profile-icon {
-		width: 32px;
-		height: 32px;
+		flex-shrink: 0;
+		width: var(--nav-avatar-size);
+		height: var(--nav-avatar-size);
 		border-radius: 50%;
 		object-fit: cover;
 	}
@@ -350,16 +376,17 @@
 	.desktop-mark,
 	.mobile-mark {
 		display: grid;
-		width: 24px;
-		height: 24px;
+		flex-shrink: 0;
+		width: var(--nav-icon-size);
+		height: var(--nav-icon-size);
 		place-items: center;
 	}
 	.arrow img,
 	.desktop-mark img,
 	.mobile-mark img {
 		display: block;
-		width: 24px;
-		height: 24px;
+		width: var(--nav-icon-size);
+		height: var(--nav-icon-size);
 		object-fit: contain;
 	}
 	.desktop-mark img {
@@ -374,16 +401,21 @@
 	.profile-dropdown {
 		position: absolute;
 		left: 0;
-		bottom: 64px;
+		bottom: calc(var(--nav-row-height) + clamp(8px, calc(14 * var(--nav-unit)), 18px));
+		--nav-dropdown-width: 100%;
+		width: min(calc(228 * var(--nav-x-unit)), 100%);
+		max-height: calc(100dvh - var(--nav-row-height) - 34px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		z-index: 10;
 	}
 
 	.sidebar-close {
 		position: absolute;
-		top: 12px;
-		right: 10px;
-		width: 34px;
-		height: 34px;
+		top: clamp(8px, calc(12 * var(--nav-unit)), 16px);
+		right: calc(10 * var(--nav-x-unit));
+		width: clamp(34px, calc(34 * var(--nav-unit)), 44px);
+		height: clamp(34px, calc(34 * var(--nav-unit)), 44px);
 		display: grid;
 		place-items: center;
 		border-radius: 8px;
@@ -412,7 +444,7 @@
 
 	@media (max-width: 900px) {
 	.navigation {
-			padding-inline: 17px;
+			padding-inline: calc(17 * var(--nav-x-unit));
 		}
 
 		.desktop-mark {
@@ -424,7 +456,8 @@
 		}
 	}
     @media (max-height: 620px) {
-      .navigation { padding-top: 20px; padding-bottom: 10px; }
+      .navigation { padding-top: 20px; padding-bottom: 10px; gap: 16px; }
+      .top, .bottom { flex-shrink: 0; }
       .new-session { margin-top: 12px; }
       .menu { margin-top: 10px; gap: 2px; }
     }

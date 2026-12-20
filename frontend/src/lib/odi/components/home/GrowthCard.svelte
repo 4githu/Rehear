@@ -70,7 +70,8 @@
 				><i style:background={axis.color}></i>{axis.label}</span
 			>{/each}
 	</div>
-	<svg viewBox="0 0 502 142" role="img" aria-label={$locale === 'en' ? 'Engagement, credibility and clarity over the last two weeks' : '최근 2주 몰입도 신뢰도 명확도 점수 추이'}>
+	<div class="chart" role="img" aria-label={$locale === 'en' ? 'Engagement, credibility and clarity over the last two weeks' : '최근 2주 몰입도 신뢰도 명확도 점수 추이'}>
+	<svg viewBox="0 0 502 142">
 		<defs>
 			<pattern id={chartId + '-grid'} width="28.625" height="11.8" patternUnits="userSpaceOnUse" x={plotLeft} y={scoreY(100)}>
 				<path d="M0 0h28.625 M0 0v11.8" fill="none" stroke="#d4d6e2" stroke-width="1" stroke-dasharray="8 5" />
@@ -84,9 +85,6 @@
 		</defs>
 		<rect x={plotLeft} y={scoreY(100)} width={plotRight - plotLeft} height={plotBottom - scoreY(100)} fill={'url(#' + chartId + '-grid)'} />
 		<path d={`M${plotLeft} ${scoreY(100)}v118h${plotRight - plotLeft}`} stroke="#caced9" fill="none" />
-		{#each [0, 50, 100] as n (n)}
-			<text x="25" y={Math.min(130, scoreY(n) + 1)} text-anchor="end">{n}</text>
-		{/each}
 		{#each axes as axis (axis.id)}
 			{@const linePath = path(axis.id)}
 			{#if points.length > 1 && points.every(point => point.evc[axis.id] !== null)}
@@ -107,6 +105,10 @@
 			{/if}
 		{/each}
 	</svg>
+	{#each [0, 50, 100] as n (n)}
+		<span class="chart-axis" style:top={`${Math.min(130, scoreY(n) + 1) / 142 * 100}%`}>{n}</span>
+	{/each}
+	</div>
 	<div class="dates">
 		{#each displayedDates as point (point.id)}<span style:left={`${((pointX(points.indexOf(point)) - plotLeft) / (plotRight - plotLeft)) * 100}%`}>{displayDate(point.date)}</span>{/each}
 	</div>
@@ -138,13 +140,13 @@
 <style>
 	section.surface { padding: 24px 22px 32px; }
 	.section-head { margin-bottom: 0; padding: 0 8px 0 4px; }
-	.section-head h2 { margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; color: #030812; }
-	a.period { border: 1px solid #caced9; border-radius: 8px; min-width: 100px; padding: 7px 12px; color: #050632; font: 400 16px/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; text-align: center; }
+	.section-head h2 { margin: 0; font-size: var(--odi-font-20, 20px); line-height: var(--odi-font-24, 24px); letter-spacing: -0.01em; color: #030812; }
+	a.period { border: 1px solid #caced9; border-radius: 8px; min-width: 100px; padding: 7px 12px; color: #050632; font: 400 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; letter-spacing: -0.01em; text-align: center; }
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 18px;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		margin: 6px 0 25px 4px;
 		color: #5f6578;
 	}
@@ -162,15 +164,22 @@
 		width: 100%;
 		height: auto;
 	}
-	text {
-		font-size: 11px;
-		fill: #5f6578;
+	.chart { position: relative; container-type: inline-size; }
+	.chart-axis {
+		position: absolute;
+		left: 4.98%;
+		transform: translate(-100%, -0.85em);
+		white-space: nowrap;
+		pointer-events: none;
+		font-size: var(--odi-font-13-28, max(12px, 2.191235cqw));
+		line-height: 1;
+		color: #5f6578;
 	}
 	.dates {
 		position: relative;
 		height: 18px;
 		color: #616678;
-		font-size: 13.28px;
+		font-size: var(--odi-font-13-28, 13.28px);
 		margin: 0 2.39% 0 6.37%;
 	}
 	.dates span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
@@ -178,7 +187,7 @@
 	.dates span:last-child:not(:first-child) { transform: translateX(-100%); }
 	details {
 		margin-top: 6px;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		color: #5f6578;
 	}
 	.trend {
@@ -193,8 +202,8 @@
 	}
 	.trend img { width: 90px; height: 90px; flex-shrink: 0; object-fit: contain; }
 	.trend > div { align-self: flex-start; margin-top: 4px; }
-	.trend strong { color: var(--primary); font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
-	.trend p { color: #616678; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; }
+	.trend strong { color: var(--primary); font-size: var(--odi-font-18, 18px); font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
+	.trend p { color: #616678; margin-top: 4px; font-size: var(--odi-font-14, 14px); font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; }
 	.trend-line {
 		stroke-dasharray: 100;
 		animation: draw-trend 380ms ease-out;
@@ -205,5 +214,18 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.trend-line { animation: none; }
+	}
+
+	@container home (1000px <= width <= 1300px) {
+		section.surface { min-width: 0; padding: 15px 13px; }
+		.section-head { gap: 8px; margin-bottom: 12px; padding: 0; }
+		.section-head h2 { font-size: var(--odi-font-20, 17px); line-height: var(--odi-font-24, 1.25); }
+		a.period { min-width: 75px; font-size: var(--odi-font-16, 13px); padding: 6px 8px; }
+		.legend { font-size: var(--odi-font-14, 12px); gap: 12px; margin: 6px 0 12px; }
+		.dates { font-size: var(--odi-font-13-28, 10px); }
+		.trend { gap: 10px; margin-top: 15px; padding: 12px; min-height: 80px; }
+		.trend img { width: 46px; height: 46px; }
+		.trend strong { font-size: var(--odi-font-18, 15px); }
+		.trend p, details { font-size: var(--odi-font-14, 12px); }
 	}
 </style>

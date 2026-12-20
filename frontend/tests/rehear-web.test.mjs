@@ -178,8 +178,9 @@ test('a legacy account can set and edit its weekly goal and see the saved value 
 		return route.fulfill({ json: { user } });
 	});
 	await Promise.all([page.waitForResponse('**/odi/db/login'), page.goto('/')]);
-	await expect(page.getByRole('heading', { name: /Lv\. 3/ })).toBeVisible();
-	await expect(page.getByText('다음 레벨업까지 200')).toBeVisible();
+	await expect(page.locator('.level-copy')).toHaveCount(1);
+	await expect(page.locator('.level-copy dd')).toHaveText('새싹 보이스 Lv. 3');
+	await expect(page.locator('.level-copy').getByText('다음 레벨업까지 200 Point', { exact: true })).toBeVisible();
 	await expect(page.getByText('아직 설정된 주간 훈련 목표가 없어요.')).toBeVisible();
 	await page.getByRole('button', { name: '주간 목표 수정' }).click();
 	await page.getByRole('button', { name: '주 2회' }).click();

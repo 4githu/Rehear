@@ -181,7 +181,7 @@
 	.header p {
 		color: #030812;
 		font-family: var(--font-family);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 700;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -193,7 +193,7 @@
 		gap: 4px;
 		color: #616678;
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
@@ -207,7 +207,7 @@
 		place-items: center;
 		border: 1px solid #caced9;
 		border-radius: 8px;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-family: var(--font-family);
 		font-weight: 500;
 		line-height: 1.2;
@@ -424,7 +424,7 @@
 
 		color: #616678;
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
@@ -462,7 +462,7 @@
 		}
 
 		.slider-label {
-			font-size: 13px;
+			font-size: var(--odi-font-16, 13px);
 		}
 	}
 </style>

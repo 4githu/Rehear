@@ -269,7 +269,7 @@
 	.odi-workspace {
 		width: 100%;
 		min-height: 100vh;
-		padding: 35px 48px 44px 51px;
+		padding: 35px var(--odi-page-padding-inline) 44px;
 		background: var(--surface);
 	}
 
@@ -282,16 +282,22 @@
 	}
 
 	.script-header a {
-		font-size: 34px;
-		line-height: 30px;
+		display: inline-grid;
+		place-items: center;
+		min-width: 24px;
+		min-height: 44px;
+		margin-block: -6px;
+		flex-shrink: 0;
+		font-size: var(--odi-font-34, 34px);
+		line-height: 1;
 		text-decoration: none;
 		color: inherit;
 	}
 
 	.script-header h1 {
-		font-size: 26px;
+		font-size: var(--odi-font-26, 26px);
 		font-weight: 700;
-		line-height: 31px;
+		line-height: var(--odi-font-31, 31px);
 		letter-spacing: -0.01em;
 		margin: 0;
 	}
@@ -328,7 +334,7 @@
 	}
 
 	.section-head h2 {
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 700;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -372,13 +378,13 @@
 		border-radius: 8px;
 		color: var(--primary);
 		background: #f1f3ff;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 	}
 
 	.section-preview p {
 		margin-top: 10px;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 500;
 		line-height: 1.5;
 		letter-spacing: 0;
@@ -388,7 +394,7 @@
 		width: 100%;
 		resize: vertical;
 		line-height: 1.7;
-		font-size: 15px;
+		font-size: var(--odi-font-15, 15px);
 	}
 	.whole {
 		min-height: 560px;
@@ -418,7 +424,7 @@
 		margin-top: 20px;
 	}
 	footer p {
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		color: #030812;
 	}
 
@@ -445,7 +451,7 @@
 
 	.footer-actions :global(.text-button) {
 		font-family: var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -456,7 +462,7 @@
 	}
 	@media (max-width: 1380px) {
 		.odi-workspace {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.script-grid {
 			grid-template-columns: minmax(0, 1fr);
@@ -489,7 +495,7 @@
 			width: 100%;
 			min-height: 44px;
 			padding: 8px 4px;
-			font-size: 16px;
+			font-size: var(--odi-font-16, 16px);
 			word-break: keep-all;
 		}
 
@@ -523,7 +529,7 @@
 		}
 
 		.section-preview p {
-			font-size: 16px;
+			font-size: var(--odi-font-20, 16px);
 			overflow-wrap: anywhere;
 		}
 
@@ -540,4 +546,9 @@
 			width: 100% !important;
 		}
 	}
+	@media (max-height: 850px) and (min-width: 1381px) {
+		.editor:has(.section-preview) { height: max(500px, calc(100dvh - 110px)); }
+		.section-preview { margin-top: 20px; gap: 24px; }
+	}
+	.section-preview p { overflow-wrap: anywhere; }
 </style>

@@ -47,7 +47,7 @@
 	<div class="muted environment">
 		<p><img src={figmaSchedule} alt="" />
 			{#if $siteLocale === 'ko'}{row.template.type === 'presentation' ? '발표 ' : '소요 시간 '}{/if}
-			{row.template.environment.duration_minutes}{$siteLocale === 'en' ? ' min' : '분'}{row.template.type === 'presentation' ? ` · Q&A ${row.template.environment.question_count}${$siteLocale === 'ko' ? '개' : ''}` : ''}
+			{row.template.environment.duration_minutes}{$siteLocale === 'en' ? ' min' : '분'}{row.template.type === 'presentation' && Number.isInteger(row.template.environment.question_count) && row.template.environment.question_count >= 0 ? ` · Q&A ${row.template.environment.question_count}${$siteLocale === 'ko' ? '개' : ''}` : ''}
 		</p>
 		<p><img src={figmaGroup} alt="" />
 			{#if row.template.type === 'presentation'}
@@ -116,15 +116,15 @@
 		flex-wrap: wrap;
 		gap: 6px 9px;
 	}
-	.title-row h3 { color: #030812; font: 700 22px/1.35 Pretendard, sans-serif; letter-spacing: -.01em; }
-	.title-row .chip { color: #4522c4; background: rgb(128 125 254 / 15%); font: 500 17px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; border-radius: 999px; padding: 4px 9px; }
+	.title-row h3 { color: #030812; font: 700 var(--odi-font-22, 22px)/1.35 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.title-row .chip { color: #4522c4; background: rgb(128 125 254 / 15%); font: 500 var(--odi-font-17, 17px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; border-radius: 999px; padding: 4px 9px; }
 	.title-row .chip.interview { color: #9fe300; background: rgb(159 227 0 / 15%); }
 	.tags {
 		list-style: none;
 		margin: 8px 0 0;
 		padding: 0;
 		color: var(--text-secondary);
-		font: 500 14px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-14, 14px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		gap: 4px;
 	}
@@ -135,18 +135,19 @@
 	.tags li { padding: 2px 7px; border: 1px solid #616678; border-radius: 100px; }
 	p {
 		margin: 0;
-		font: 500 14px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-14, 14px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.environment, .usage { display: grid; align-content: center; gap: 8px; color: #616678; min-height: 80px; }
 	.environment { grid-template-rows: minmax(18px, auto) minmax(18px, auto); }
 	.usage { grid-template-rows: minmax(19px, auto) minmax(17px, auto); }
 	.environment p { display: flex; align-items: center; gap: 6px; margin: 0; }
-	.environment img { width: 18px; height: 18px; }
-	.usage span { font: 500 14px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.environment img { width: 18px; height: 18px; flex-shrink: 0; }
+	.environment, .usage { min-width: 0; overflow-wrap: anywhere; }
+	.usage span { font: 500 var(--odi-font-14, 14px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.actions { gap: 12px; justify-content: flex-start; flex-wrap: nowrap; }
 	.actions :global(.button) { padding-inline: 8px; white-space: nowrap; }
-	.actions :global(.text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.actions :global(.text-button) { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.actions :global(.secondary) { color: #030812; border-color: #caced9; }
 	.actions > button {
 		border: 0;
@@ -163,16 +164,42 @@
 		width: 24px;
 		height: 24px;
 	}
-	@media (max-width: 1180px) {
+	@container templates (1000px <= width <= 1300px) {
 		.surface.template-card {
-			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-columns: minmax(0, 470fr) minmax(120px, 330fr) minmax(120px, 330fr) clamp(190px, 18cqw, 230px);
+			min-height: 92px;
+			gap: clamp(14px, 1.7cqw, 22px);
+			padding: 15px 20px;
 		}
-		.environment, .actions { grid-column: 1 / -1; }
-		.usage {
-			grid-column: 1 / -1;
+		.identity-group { gap: 14px; }
+		.type-icon { width: 36px; height: 36px; flex-basis: 36px; }
+		.title-row { gap: 4px 6px; }
+		.title-row h3 { font-size: var(--odi-font-22, clamp(16px, 1.52cqw, 19px)); min-width: 0; }
+		.title-row .chip { font-size: var(--odi-font-17, 13px); padding: 3px 7px; }
+		.tags { margin-top: 5px; font-size: var(--odi-font-14, 12px); }
+		.tags li { padding: 1px 5px; }
+		.environment, .usage { grid-template-rows: repeat(2, minmax(14px, auto)); min-height: 0; gap: 5px; }
+		.environment img { width: 14px; height: 14px; }
+		p, .usage span { font-size: var(--odi-font-14, 12px); }
+		.surface.template-card .actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr)) 30px;
+			gap: 8px;
 		}
+		.actions :global(.button) { width: 100% !important; min-height: 38px; padding: 6px 4px; white-space: normal; }
+		.actions :global(.text-button) { font-size: var(--odi-font-18, 14px); }
+		.actions > button { width: 30px; height: 38px; margin-left: 0; }
+		.actions > button img { width: 18px; height: 18px; }
 	}
-	@media (max-width: 540px) {
+	@container templates (width < 1000px) {
+		.surface.template-card {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 16px;
+		}
+		.identity-group, .actions { grid-column: 1 / -1; }
+		.environment, .usage { min-height: 0; }
+	}
+	@container (max-width: 540px) {
 		.surface.template-card {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 16px;
@@ -186,7 +213,7 @@
 			gap: 8px;
 		}
 		.actions :global(.button) { min-height: 44px; padding-inline: 4px; white-space: normal; }
-		.actions :global(.text-button) { font-size: 16px; }
+		.actions :global(.text-button) { font-size: var(--odi-font-18, 16px); }
 		.actions > button { width: 32px; height: 44px; margin-left: 0; }
 	}
 </style>

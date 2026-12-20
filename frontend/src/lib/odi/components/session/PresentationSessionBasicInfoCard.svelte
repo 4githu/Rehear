@@ -297,7 +297,7 @@
 	.top-grid :global(.text-input input::placeholder) {
 		color: #969cac;
 		font-family: var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;
@@ -305,7 +305,7 @@
 
 	.top-grid :global(.text-input input) {
 		border-color: #caced9;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;
@@ -410,12 +410,16 @@
 		align-items: center;
 		gap: 4px;
 		color: #030812;
-		line-height: 25px;
+		line-height: var(--odi-font-25, 25px);
 		letter-spacing: -0.01em;
 	}
 
 	.required {
 		color: var(--purple);
+	}
+
+	.left-column > :first-child .required {
+		font-size: var(--odi-font-20, var(--body-size));
 	}
 
 	.custom-duration-row {
@@ -457,5 +461,11 @@
 		.top-grid {
 			padding-inline-end: 0;
 		}
+	}
+	@media (max-height: 850px), (max-width: 640px) {
+		.presentation-basic-card { gap: 28px; }
+		.form-section, .environment { gap: 16px; }
+		.left-column { gap: 24px; }
+		.top-grid, .environment-grid { gap: 16px; }
 	}
 </style>

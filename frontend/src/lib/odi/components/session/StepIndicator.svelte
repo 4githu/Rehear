@@ -73,7 +73,7 @@
 
 	.step-number {
 		font-family: var(--font-family);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -89,7 +89,7 @@
 	.label {
 		max-width: 100%;
 		min-height: 24px;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		line-height: 1.33;
 		letter-spacing: -0.01em;
 		word-break: keep-all;

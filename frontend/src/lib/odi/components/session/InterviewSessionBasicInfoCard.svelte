@@ -66,4 +66,7 @@
 			gap: 32px;
 		}
 	}
+	@media (max-height: 850px) {
+		.basic-info-content { gap: 32px; }
+	}
 </style>

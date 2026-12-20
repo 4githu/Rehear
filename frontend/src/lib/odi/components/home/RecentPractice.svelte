@@ -80,10 +80,10 @@
 <style>
 	section.surface { padding: 22px 19px 18px; }
 	.section-head { margin-bottom: 22px; }
-	.section-head h2 { color: #030812; font: 700 20px/24px 'Noto Sans KR', var(--font-family); letter-spacing: -0.01em; margin: 0; }
+	.section-head h2 { color: #030812; font: 700 var(--odi-font-20, 20px)/var(--odi-font-24, 24px) 'Noto Sans KR', var(--font-family); letter-spacing: -0.01em; margin: 0; }
 	.section-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
-	.section-actions a { font: 500 16px/1.2 '42dot Sans', var(--font-family); letter-spacing: -0.01em; }
-	button.repeat { font-size: 14px; color: #5f6578; }
+	.section-actions a { font: 500 var(--odi-font-16, 16px)/1.2 '42dot Sans', var(--font-family); letter-spacing: -0.01em; }
+	button.repeat { font-size: var(--odi-font-14, 14px); color: #5f6578; }
 	@media (hover: hover) { button.repeat:not(:focus-visible) { opacity: 0; } section.surface:hover button.repeat { opacity: 1; } }
 	button.repeat:hover { color: var(--primary); text-decoration: underline; }
 	.recent-list {
@@ -119,7 +119,7 @@
 		border-radius: 5px;
 		background: #5f6578;
 		color: white;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: 500;
 		font-family: '42dot Sans', var(--font-family);
 		line-height: 1.35;
@@ -148,14 +148,14 @@
 	.meta-line.secondary { gap: 6px 24px; }
 	.meta-line.secondary small:first-child { gap: 4px; }
 	.venue-icon { width: 19px; height: 19px; flex: 0 0 19px; background: #616678; mask: var(--venue-icon) center / contain no-repeat; }
-	.session-meta small { display: flex; min-width: 0; align-items: center; gap: 8px; color: #616678; font: 500 16px/1.2 '42dot Sans', var(--font-family); letter-spacing: -0.01em; }
+	.session-meta small { display: flex; min-width: 0; align-items: center; gap: 8px; color: #616678; font: 500 var(--odi-font-16, 16px)/1.2 '42dot Sans', var(--font-family); letter-spacing: -0.01em; }
 	.session-meta img { width: 16px; height: 16px; flex-shrink: 0; }
 	.session-score small {
 		padding: 3px 9px;
 		border-radius: 20px;
 		background: #e4e7ef;
 		color: #5f6578;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -163,7 +163,7 @@
 	.session-score.high small { color: #44c699; background: #def6ee; }
 	.session-score.medium small { color: #ca9b00; background: #fff6d9; }
 	.recent-row b {
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: 500;
 		font-family: '42dot Sans', var(--font-family);
 		line-height: 1.35;
@@ -171,7 +171,7 @@
 		color: var(--primary);
 	}
 	.recent-row strong {
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-family: 'Noto Sans KR', var(--font-family);
 		color: #030812;
 		font-weight: 700;
@@ -182,11 +182,30 @@
 	@media (max-width: 1150px) {
 		.recent-row { gap: 12px; }
 		.meta-line, .meta-line.secondary { gap: 6px 12px; }
-		.session-meta small { font-size: 14px; }
+		.session-meta small { font-size: var(--odi-font-16, 14px); }
 	}
 	@media (max-width: 550px) {
 		.recent-row { grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 8px 12px; }
 		.session-score { grid-column: 2; min-width: 0; min-height: 0; width: fit-content; flex-direction: row; gap: 8px; padding: 4px 8px; }
 		.session-copy { min-width: 0; }
+	}
+
+	@container home (1000px <= width <= 1300px) {
+		section.surface { min-width: 0; padding: 15px 13px; }
+		.section-head { gap: 8px; margin-bottom: 12px; }
+		.section-head h2 { font-size: var(--odi-font-20, 17px); line-height: var(--odi-font-24, 1.25); }
+		.section-actions { gap: 5px; }
+		.section-actions a { font-size: var(--odi-font-16, 13px); }
+		button.repeat { font-size: var(--odi-font-14, 13px); }
+		.recent-row { grid-template-columns: 22px minmax(0, 1fr) 53px; gap: 8px; min-height: 89px; padding: 8px; }
+		.rank { width: 22px; height: 24px; font-size: var(--odi-font-14, 12px); }
+		.recent-row strong { font-size: var(--odi-font-18, 15px); }
+		.session-meta { gap: 4px; margin-top: 4px; }
+		.meta-line, .meta-line.secondary { gap: 4px 8px; }
+		.session-meta small { font-size: var(--odi-font-16, 12px); gap: 4px; }
+		.session-meta img, .venue-icon { width: 12px; height: 12px; flex-basis: 12px; }
+		.session-score { min-width: 53px; min-height: 60px; }
+		.session-score b { font-size: var(--odi-font-22, 18px); }
+		.session-score small { font-size: var(--odi-font-14, 12px); padding: 2px 6px; }
 	}
 </style>

@@ -112,7 +112,7 @@
 
 		color: #050632;
 		font-family: var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;

@@ -269,7 +269,7 @@
 	}
 
 	.info-line strong {
-		font-size: clamp(16px, 1.2vw, 22px);
+		font-size: var(--odi-font-22, clamp(16px, 1.2vw, 22px));
 		line-height: 1.4;
 		letter-spacing: -0.01em;
 	}
@@ -286,7 +286,7 @@
 	}
 
 	.dot {
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 		color: var(--text-primary);
 	}
@@ -315,7 +315,7 @@
 		color: var(--text-on-primary);
 		text-decoration: none;
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: 500;
 		line-height: 1.5;
 		letter-spacing: -0.01em;
@@ -335,7 +335,7 @@
 
 	.start-help {
 		color: #81838f;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		text-align: center;
 		line-height: 1.2;
@@ -345,12 +345,12 @@
 	.start-error {
 		margin: 0;
 		color: var(--accent);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	@media (max-width: 640px) {
 		.confirm-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 
 		.info-card {

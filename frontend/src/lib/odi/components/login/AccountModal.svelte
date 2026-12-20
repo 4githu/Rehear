@@ -448,14 +448,14 @@
 
 	.danger-box strong {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-bold);
 	}
 
 	.danger-box p {
 		margin-top: var(--space-1);
 		color: var(--text-secondary);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 	}
 
@@ -472,6 +472,15 @@
 		min-width: 0;
 	}
 
+	@container modal-panel (max-width: 680px) {
+		.account-modal { padding: var(--space-6); }
+		.grid, .danger-box, .delete-control {
+			grid-template-columns: 1fr;
+			align-items: stretch;
+			width: 100%;
+		}
+		.section-actions :global(.button), .danger-box :global(.button) { width: 100% !important; }
+	}
 	@media (max-width: 780px) {
 		.account-modal {
 			padding: var(--space-6);
@@ -489,5 +498,9 @@
 		.danger-box :global(.button) {
 			width: 100% !important;
 		}
+	}
+	@media (max-height: 850px), (max-width: 780px) {
+		.account-modal { min-height: 0; max-height: none; overflow: visible; padding: 24px; }
+		.message, .error-message { overflow-wrap: anywhere; }
 	}
 </style>

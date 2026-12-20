@@ -122,7 +122,7 @@
 	.eyebrow {
 		margin: 0;
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-bold);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -131,7 +131,7 @@
 	.modal-title {
 		margin: 0;
 		color: var(--brand-black);
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: var(--font-bold);
 	}
 
@@ -150,8 +150,17 @@
 	.error-message {
 		margin: 0;
 		color: var(--accent);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		text-align: center;
+	}
+
+	@media (min-width: 901px) {
+		.popup-card {
+			--overlay-gutter: calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.05);
+			inset-inline-start: calc(var(--odi-overlay-sidebar, 0px) + var(--overlay-gutter));
+			inset-inline-end: var(--overlay-gutter);
+			width: min(720px, calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.9));
+		}
 	}
 
 	@media (max-width: 640px) {

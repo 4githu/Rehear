@@ -156,7 +156,7 @@
 	}
 
 	.score-card.v3 .score-number strong {
-		font-size: clamp(54px, 9cqi, 128px);
+		font-size: var(--odi-font-128, clamp(54px, 9cqi, 128px));
 		line-height: 1.2;
 	}
 
@@ -178,7 +178,7 @@
 	}
 
 	.score-card.v3 .radar-label {
-		font-size: clamp(12px, 2cqi, 28px);
+		font-size: var(--odi-font-28, clamp(12px, 2cqi, 28px));
 	}
 
 	.score-card.v3 .radar-label.top {
@@ -201,12 +201,12 @@
 		position: static;
 		margin-top: clamp(12px, 4cqi, 50px);
 		flex-direction: column;
-		font-size: clamp(14px, 1.6cqi, 24px);
+		font-size: var(--odi-font-24, clamp(14px, 1.6cqi, 24px));
 	}
 
 	h2 {
 		color: var(--brand-black);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 	}
 
@@ -222,16 +222,16 @@
 		border-radius: var(--radius-sm);
 		background: rgba(0, 51, 255, 0.05);
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-medium);
 	}
 	.score-card.v3 .percent-chip {
 		padding: 10px 8px;
-		font-size: clamp(13px, 2cqi, 24px);
+		font-size: var(--odi-font-24, clamp(13px, 2cqi, 24px));
 	}
 	.score-card.v3 .score-number span {
 		padding-bottom: 12px;
-		font-size: clamp(20px, 3cqi, 40px);
+		font-size: var(--odi-font-40, clamp(20px, 3cqi, 40px));
 	}
 
 	.percent-chip.neutral {
@@ -247,13 +247,13 @@
 	}
 
 	.score-number strong {
-		font-size: 42px;
+		font-size: var(--odi-font-42, 42px);
 		font-weight: var(--font-bold);
 		line-height: 1;
 	}
 
 	.score-number span {
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: var(--font-medium);
 	}
 
@@ -307,7 +307,7 @@
 	.radar-label {
 		position: absolute;
 		color: var(--brand-black);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-medium);
 	}
 
@@ -334,7 +334,7 @@
 		flex-direction: column;
 		gap: var(--space-1);
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-medium);
 	}
 

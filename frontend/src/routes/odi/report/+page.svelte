@@ -170,11 +170,12 @@
 </main>
 
 <style>
+	.report-index { container: report-index / inline-size; }
 	.report-heading { margin-bottom: 30px; }
 	.report-heading h1 {
 		margin: 0;
 		font-family: 'Noto Sans KR', Pretendard, sans-serif;
-		font-size: clamp(30px, 2.4vw, 42px);
+		font-size: var(--odi-font-42, clamp(30px, 2.4vw, 42px));
 		line-height: 1.3;
 		letter-spacing: -0.01em;
 		color: #030812;
@@ -182,7 +183,7 @@
 	.report-intro {
 		margin-top: 8px;
 		color: var(--text-secondary);
-		font: 500 clamp(16px, 1.4vw, 20px)/1.45 'Noto Sans KR', Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, clamp(16px, 1.4vw, 20px))/1.45 'Noto Sans KR', Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.report-index .stat-grid {
@@ -196,7 +197,7 @@
 		flex: 1 1 0;
 		min-height: 60px;
 		border-bottom: 3px solid #dce0e8;
-		font: 700 clamp(16px, 1.45vw, 24px)/1.2 Pretendard, sans-serif;
+		font: 700 var(--odi-font-24, clamp(16px, 1.45vw, 24px))/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.report-index .report-tabs > button.active { border-color: #0033ff; }
@@ -204,6 +205,7 @@
 		position: relative;
 		margin: 45px 4px 64px;
 	}
+	.topic-carousel:has(.topic-next) { padding-inline-end: 68px; }
 	.topics {
 		display: flex;
 		gap: 16px;
@@ -218,7 +220,7 @@
 	.topic-next {
 		position: absolute;
 		top: 50%;
-		right: -25px;
+		right: 0;
 		display: grid;
 		place-items: center;
 		width: 60px;
@@ -236,11 +238,11 @@
 		gap: 22px;
 	}
 	.active-topic > img { width: 60px; height: 60px; }
-	.active-topic h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 24px/1.35 Pretendard, sans-serif; letter-spacing: -.01em; color: #353841; }
-	.topic-kind { flex: 0 0 auto; border-radius: 999px; padding: 4px 9px; font: 500 17px/1.2 Pretendard, sans-serif; color: #4522c4; background: rgb(128 125 254 / 15%); }
+	.active-topic h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 var(--odi-font-24, 24px)/1.35 Pretendard, sans-serif; letter-spacing: -.01em; color: #353841; }
+	.topic-kind { flex: 0 0 auto; border-radius: 999px; padding: 4px 9px; font: 500 var(--odi-font-17, 17px)/1.2 Pretendard, sans-serif; color: #4522c4; background: rgb(128 125 254 / 15%); }
 	.topic-kind.interview { color: #9fe300; background: rgb(159 227 0 / 15%); }
 	.active-topic p { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-	.active-topic p span { display: flex; align-items: center; gap: 6px; font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.active-topic p span { display: flex; align-items: center; gap: 6px; font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
 	.active-topic p img { width: 20px; height: 20px; }
 	.report-index .toolbar {
 		margin: 32px 4px 20px;
@@ -250,8 +252,9 @@
 		.topic-carousel { margin-bottom: 74px; }
 		.active-topic > div { min-width: 0; }
 	}
+	.report-index .toolbar .actions { min-width: 0; }
 	.report-index.all-sessions .toolbar { margin-top: 49px; margin-bottom: 7px; }
-	.report-index .toolbar input, .report-index .toolbar select { min-height: 50px; font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; padding: 0 44px 0 20px; border-color: #caced9; }
+	.report-index .toolbar input, .report-index .toolbar select { min-height: 50px; font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; padding: 0 44px 0 20px; border-color: #caced9; }
 	.search-control, .sort-control { position: relative; display: flex; max-width: 100%; }
 	.search-control input { width: 320px; max-width: 100%; }
 	.sort-control select { width: 128px; appearance: none; color: #050632; font-weight: 400; }
@@ -275,11 +278,11 @@
 		background: transparent;
 	}
 	.stat-icon img { width: 80px; height: 80px; }
-	.stat-label { flex: 1; font: 500 clamp(17px, 1.3vw, 22px)/1.35 '42dot Sans', Pretendard, sans-serif; letter-spacing: -0.01em; }
-	.stat-label p { color: #caced9; margin: 4px 0 0; font-size: clamp(14px, 1vw, 18px); line-height: 1.35; }
+	.stat-label { flex: 1; font: 500 var(--odi-font-22, clamp(17px, 1.3vw, 22px))/1.35 '42dot Sans', Pretendard, sans-serif; letter-spacing: -0.01em; }
+	.stat-label p { color: #caced9; margin: 4px 0 0; font-size: var(--odi-font-18, clamp(14px, 1vw, 18px)); line-height: 1.35; }
 	.report-index .stat > strong {
 		font-family: 'Archivo Black', Pretendard, sans-serif;
-		font-size: clamp(28px, 3.35vw, 64px);
+		font-size: var(--odi-font-64, clamp(28px, 3.35vw, 64px));
 		font-weight: 400;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -289,29 +292,30 @@
 		margin-left: 4px;
 		color: white;
 		font-family: Pretendard, sans-serif;
-		font-size: clamp(13px, 1.3vw, 24px);
+		font-size: var(--odi-font-24, clamp(13px, 1.3vw, 24px));
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 	}
-	.report-index .stat .time { display: flex; gap: 14px; color: #e6ebff; font-size: clamp(23px, 3.35vw, 64px); }
+	.report-index .stat .time { display: flex; gap: 14px; color: #e6ebff; font-size: var(--odi-font-64, clamp(23px, 3.35vw, 64px)); }
 	.report-index .pagination { margin-top: 42px; gap: 16px; align-items: center; }
-	.report-index .pagination button { width: 40px; height: 40px; font: 700 20px/1.2 Pretendard, sans-serif; color: #616678; background: transparent; }
+	.report-index .pagination button { width: 40px; height: 40px; font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif; color: #616678; background: transparent; }
 	.report-index .pagination button.active { background: #d9e0ff; color: #0033ff; font-weight: 500; }
 	.report-index .pagination .page-arrow { display: grid; place-items: center; width: 12px; }
 	.page-arrow img { width: 22px; height: 22px; max-width: none; filter: grayscale(1); }
 	.page-arrow.previous img { transform: rotate(180deg); }
-	@media (min-width: 1500px) { .report-index { padding-right: 49px; padding-bottom: 30px; } }
-	@media (max-width: 1120px) {
+	@media (min-width: 1500px) { .report-index { padding-bottom: 30px; } }
+	@container report-index (max-width: 1050px) {
 		.stat-icon { width: 46px; height: 46px; border-radius: 9px; }
 		.stat-icon img { width: 46px; height: 46px; }
 	}
-	@media (max-width: 700px) {
+	@container report-index (max-width: 700px) {
 		.topic-carousel { margin-block: 24px 30px; }
-		.topic-next { right: -9px; width: 40px; height: 40px; }
+		.topic-carousel:has(.topic-next) { padding-inline-end: 48px; }
+		.topic-next { width: 40px; height: 40px; }
 		.report-index .stat { min-height: 94px; }
 	}
-	@media (max-width: 480px) {
+	@container report-index (max-width: 480px) {
 		.report-index .stat {
 			display: grid;
 			grid-template-columns: 46px minmax(0, 1fr);
@@ -325,6 +329,62 @@
 		.active-topic { margin-inline: 0; gap: 12px; align-items: flex-start; }
 		.active-topic > img { width: 48px; height: 48px; flex: 0 0 48px; }
 		.active-topic > div { min-width: 0; }
-		.active-topic h2 { flex-wrap: wrap; font-size: 20px; overflow-wrap: anywhere; }
+		.active-topic h2 { flex-wrap: wrap; font-size: var(--odi-font-24, 20px); overflow-wrap: anywhere; }
+	}
+
+	@container report-index (max-width: 690px) {
+		.report-index .stat-grid { grid-template-columns: minmax(0, 1fr); }
+	}
+	@media (min-width: 901px) and (max-width: 1499px) {
+		.report-index { padding-top: clamp(22px, 3.33dvh, 36px); }
+	}
+	@container report-index (min-width: 1000px) and (max-width: 1450px) {
+		.report-heading { margin-bottom: clamp(20px, 2.1cqw, 30px); }
+		.report-heading h1 { font-size: var(--odi-font-42, clamp(30px, 2.9cqw, 42px)); }
+		.report-intro { font-size: var(--odi-font-20, clamp(16px, 1.4cqw, 20px)); }
+		.report-index .stat-grid { gap: 12px; }
+		.report-index .stat {
+			min-height: clamp(98px, 9.4cqw, 136px);
+			gap: clamp(14px, 1.7cqw, 25px);
+			padding: clamp(12px, 1.4cqw, 20px) clamp(18px, 2cqw, 30px);
+		}
+		.stat-icon, .stat-icon img {
+			width: clamp(56px, 5.52cqw, 80px);
+			height: clamp(56px, 5.52cqw, 80px);
+		}
+		.stat-label { font-size: var(--odi-font-22, clamp(16px, 1.5cqw, 22px)); }
+		.stat-label p { font-size: var(--odi-font-18, clamp(13px, 1.2cqw, 18px)); }
+		.report-index .stat > strong, .report-index .stat .time { font-size: var(--odi-font-64, clamp(40px, 4.1cqw, 60px)); }
+		.stat small { font-size: var(--odi-font-24, clamp(15px, 1.5cqw, 22px)); }
+		.report-index .stat .time { gap: 10px; }
+		.report-tabs { margin-top: clamp(20px, 2cqw, 28px); gap: 10px; }
+		.report-index .report-tabs > button {
+			min-height: clamp(44px, 4.14cqw, 60px);
+			font-size: var(--odi-font-24, clamp(18px, 1.65cqw, 24px));
+		}
+		.topic-carousel { margin-block: clamp(30px, 3.1cqw, 45px) clamp(38px, 4.4cqw, 64px); }
+		.topic-carousel:has(.topic-next) { padding-inline-end: 52px; }
+		.topics { gap: 12px; }
+		.topics :global(.topic) { flex: 0 0 calc((100% - 84px) / 4); }
+		.topic-next { width: 44px; height: 44px; }
+		.topic-next img { width: 24px; height: 24px; }
+		.active-topic { margin: 0 18px 8px; gap: 14px; }
+		.active-topic > img { width: 44px; height: 44px; flex: 0 0 44px; }
+		.active-topic > div { min-width: 0; }
+		.active-topic h2 {
+			flex-wrap: wrap;
+			margin-bottom: 6px;
+			font-size: var(--odi-font-24, clamp(18px, 1.66cqw, 24px));
+			overflow-wrap: anywhere;
+		}
+		.topic-kind { padding: 3px 8px; font-size: var(--odi-font-17, 14px); }
+		.active-topic p { gap: 12px; }
+		.active-topic p span { font-size: var(--odi-font-18, 15px); }
+		.active-topic p img { width: 16px; height: 16px; }
+		.report-index.all-sessions .toolbar { margin-top: 32px; }
+		.report-index .toolbar input, .report-index .toolbar select { min-height: 40px; font-size: var(--odi-font-18, 15px); padding-inline: 14px 36px; }
+		.search-control img, .sort-control img { width: 20px; height: 20px; inset: 10px 12px auto auto; }
+		.report-index .pagination { margin-top: 30px; gap: 12px; }
+		.report-index .pagination button { width: 36px; height: 36px; font-size: var(--odi-font-20, 16px); }
 	}
 </style>

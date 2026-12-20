@@ -174,7 +174,7 @@
 		color: var(--text-primary);
 
 		font-family: var(--font-family);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 		line-height: 140%;
 
@@ -199,7 +199,7 @@
 
 	.start-area :global(.text-button-start) {
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: 500;
 		line-height: 1.5;
 		letter-spacing: -0.01em;
@@ -208,7 +208,7 @@
 	.start-helper {
 		color: #81838f;
 		text-align: center;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -216,7 +216,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 
 		.application-card {
@@ -227,7 +227,7 @@
 		.application-values {
 			align-items: flex-start;
 			justify-content: flex-start;
-			font-size: 18px;
+			font-size: var(--odi-font-22, 18px);
 			text-align: left;
 		}
 	}

@@ -166,7 +166,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.actions {
 			align-items: stretch;

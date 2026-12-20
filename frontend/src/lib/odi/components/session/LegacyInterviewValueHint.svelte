@@ -16,7 +16,7 @@
 	.legacy-value-hint {
 		margin: 0;
 		color: var(--text-secondary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		line-height: 1.5;
 		overflow-wrap: anywhere;
 	}

@@ -12,6 +12,7 @@
 	import { API_BASE } from '$lib/config/api';
 	import { practiceAxisLabels, practiceDifficultyLabels, type PracticeData, type PracticeExercise } from '$lib/odi/domain/practice';
 	import PracticeCard from '$lib/odi/components/practice/PracticeCard.svelte';
+	import CarouselControls from '$lib/odi/components/practice/CarouselControls.svelte';
 	import PracticeIA from '$lib/odi/components/practice/PracticeIA.svelte';
 	import PracticeRecorder from '$lib/odi/components/practice/PracticeRecorder.svelte';
 	import Button from '$lib/odi/components/common/Button.svelte';
@@ -39,6 +40,7 @@
 	let hasApiRecommendations = $state(false);
 	let iaView = $state('home');
 	let recommendationStrip = $state<HTMLDivElement | null>(null);
+	let exerciseStrips = $state<Record<string, HTMLDivElement>>({});
 	let recommendationAtEnd = $state(false);
 	const active = $derived(data?.attempts.find((a) => a.attempt_id === activeId) ?? null);
 	const pending = $derived(
@@ -172,7 +174,7 @@
 			훈련 기록을 불러오는 중…
 		</p>{:else if data}{#if iaView === 'home'}<div class="practice-overview">
 			<section class="practice-recommendations surface" class:recommendation-at-end={recommendationAtEnd}>
-				<h2>{#if hasApiRecommendations}<span class="recommendation-badge"><img src={ProgressSparkle} alt="" />AI</span>{/if}{hasRecentSession ? '최근 세션 기반 훈련' : '추천 훈련'}</h2>
+				<div class="carousel-heading"><h2>{#if hasApiRecommendations}<span class="recommendation-badge"><img src={ProgressSparkle} alt="" />AI</span>{/if}{hasRecentSession ? '최근 세션 기반 훈련' : '추천 훈련'}</h2><CarouselControls strip={recommendationStrip} label="추천 훈련" /></div>
 				<div class="practice-recommendation-grid" role="list" bind:this={recommendationStrip}>
 					{#each suggestedExercises as { exercise, title, task } (exercise.id)}
 						<article class="practice-recommendation" role="listitem">
@@ -208,8 +210,8 @@
 		{#each [{ id: 'content', label: '내용 구성' }, { id: 'delivery', label: '전달 방식' }] as group, rowIndex1 (rowIndex1)}<section
 				class="exercise-section"
 			>
-				<h2>{group.label}</h2>
-				<div class="exercise-grid">
+				<div class="carousel-heading"><h2>{group.label}</h2><CarouselControls strip={exerciseStrips[group.id]} label={group.label} /></div>
+				<div class="exercise-grid" bind:this={exerciseStrips[group.id]}>
 					{#each data.catalog.filter((e) => e.group === group.id) as exercise, rowIndex2 (rowIndex2)}<PracticeCard
 							{exercise}
 							level={data.progress.metrics[exercise.id]?.level ?? 0}
@@ -232,7 +234,7 @@
 		<section class="surface history" aria-label="맞춤 미션">
 			<h2>맞춤 미션</h2>
 			{#each data.missions?.current ?? [] as mission (mission.metric_id)}
-				<div class="practice-recommendation">
+				<div class="mission-row">
 					<strong>{mission.title}</strong>
 					{#if mission.state === 'completed'}<span>완료</span>{:else}
 						<Button variant="outline" size="sm" onclick={() => { const exercise = data?.catalog.find((item) => item.id === mission.metric_id); if (exercise) selectExercise(exercise); }}>연습하기</Button>
@@ -289,16 +291,18 @@
 </main>
 
 <style>
+	.practice-workspace { container: practice / inline-size; }
+	.carousel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 	.practice-heading { margin-bottom: 30px; }
 	.practice-heading h1 {
 		margin: 0;
-		font: 700 clamp(30px, 2.4vw, 42px)/1.3 'Noto Sans KR', Pretendard, sans-serif;
+		font: 700 var(--odi-font-42, clamp(30px, 2.4vw, 42px))/1.3 'Noto Sans KR', Pretendard, sans-serif;
 		letter-spacing: -0.01em;
 		color: #030812;
 	}
 	.practice-heading p {
 		margin-top: 8px;
-		font: 500 clamp(16px, 1.4vw, 20px)/1.45 'Noto Sans KR', Pretendard, sans-serif;
+		font: 500 var(--odi-font-20, clamp(16px, 1.4vw, 20px))/1.45 'Noto Sans KR', Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #616678;
 	}
@@ -319,7 +323,7 @@
 		color: #fff;
 		box-shadow: 0 0 8px rgb(0 0 0 / 15%);
 	}
-	.practice-overview h2 { margin: 0 0 17px; font: 700 24px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; display: flex; align-items: center; gap: 16px; }
+	.practice-overview h2 { margin: 0 0 17px; font: 700 var(--odi-font-24, 24px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; display: flex; align-items: center; gap: 16px; }
 	.recommendation-badge {
 		display: inline-flex;
 		flex-shrink: 0;
@@ -329,7 +333,7 @@
 		width: 50px;
 		height: 26px;
 		color: #0033ff;
-		font: 700 14px/1.2 Pretendard, sans-serif;
+		font: 700 var(--odi-font-14, 14px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		border-radius: 999px;
 		border: 1px solid #0033ff;
@@ -340,7 +344,7 @@
 	.practice-recommendation-grid {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: min(460px, 90%);
+		grid-auto-columns: min(460px, calc((100% - 16px) / 2));
 		gap: 16px;
 		overflow-x: auto;
 		scrollbar-width: thin;
@@ -368,11 +372,12 @@
 		background: rgb(255 255 255 / 20%);
 		border-radius: 8px;
 	}
+	.practice-recommendation > div { min-width: 0; overflow-wrap: anywhere; }
 	.practice-recommendation img { width: 48px; height: 48px; }
-	.practice-recommendation h3 { margin: 0; font: 700 22px/1.35 Pretendard, sans-serif; color: white; letter-spacing: -.01em; }
+	.practice-recommendation h3 { margin: 0; font: 700 var(--odi-font-22, 22px)/1.35 Pretendard, sans-serif; color: white; letter-spacing: -.01em; }
 	.practice-recommendation p {
 		margin: 4px 0 0;
-		font: 500 18px/1.35 Pretendard, sans-serif;
+		font: 500 var(--odi-font-18, 18px)/1.35 Pretendard, sans-serif;
 		color: #caced9;
 		letter-spacing: -.01em;
 		min-height: 48px;
@@ -384,16 +389,16 @@
 		overflow: hidden;
 	}
 	.recommendation-action { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
-	.recommendation-category, .recommendation-difficulty { display: inline-grid; place-items: center; min-height: 35px; font: 500 16px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; padding: 7px 12px; border-radius: 999px; background: #fff; color: #0033ff; }
+	.recommendation-category, .recommendation-difficulty { display: inline-grid; place-items: center; min-height: 35px; font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; padding: 7px 12px; border-radius: 999px; background: #fff; color: #0033ff; }
 	.recommendation-category { min-width: 105px; }
 	.recommendation-category.green { color: #9fe300; }
 	.recommendation-category.violet { color: #4522c4; }
 	.recommendation-difficulty { min-width: 113px; }
 	.recommendation-difficulty { color: #616678; }
 	.recommendation-action :global(.button) { margin-inline-start: auto; width: 100px; min-height: 35px; padding: 5px 14px; border-color: #0033ff; background: rgb(255 255 255 / 80%); }
-	.recommendation-action :global(.text-button) { font: 500 18px/1.2 '42dot Sans', Pretendard, sans-serif; letter-spacing: -.01em; }
+	.recommendation-action :global(.text-button) { font: 500 var(--odi-font-18, 18px)/1.2 '42dot Sans', Pretendard, sans-serif; letter-spacing: -.01em; }
 	.surface.my-progress { padding-bottom: 21.5px; }
-	.my-progress h2 { font: 700 22px/1.2 Pretendard, sans-serif; color: #fafaf8; gap: 12px; margin-bottom: 24px; }
+	.my-progress h2 { font: 700 var(--odi-font-22, 22px)/1.2 Pretendard, sans-serif; color: #fafaf8; gap: 12px; margin-bottom: 24px; }
 	.progress-history-link { display: grid; place-items: center; margin-inline-start: auto; margin-inline-end: -2px; min-width: 24px; min-height: 26px; border-radius: 5px; }
 	.progress-history-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 	.progress-history-link img { width: 10px; height: 17px; }
@@ -411,7 +416,7 @@
 		place-items: center;
 		gap: 8px;
 		color: #caced9;
-		font: 500 16px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 	}
 	.practice-week i {
@@ -421,7 +426,7 @@
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: #caced9;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-style: normal;
 	}
 	.practice-week li.trained i {
@@ -438,17 +443,17 @@
 		padding: 23px 10px 0;
 	}
 	.my-progress strong {
-		font: 700 20px/1.2 Pretendard, sans-serif;
+		font: 700 var(--odi-font-20, 20px)/1.2 Pretendard, sans-serif;
 		color: #fafaf8;
 		letter-spacing: -.01em;
 	}
 	.my-progress small {
 		display: block;
-		font: 500 16px/1.2 Pretendard, sans-serif;
+		font: 500 var(--odi-font-16, 16px)/1.2 Pretendard, sans-serif;
 		color: #caced9;
 		margin-bottom: 8px;
 	}
-	.my-progress .week-heading { font: 500 18px/1.2 Pretendard, sans-serif; color: #b0c9ff; margin: 0; white-space: nowrap; }
+	.my-progress .week-heading { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; color: #b0c9ff; margin: 0; white-space: nowrap; }
 	.surface.practice-goal {
 		position: sticky;
 		bottom: 38px;
@@ -459,41 +464,49 @@
 		align-items: center;
 		min-height: 147px;
 		padding: 16px 28px;
-		margin: 8px 0 22px 19px;
+		margin: 8px 0 22px;
 		border: 1px solid transparent;
 		border-radius: 8px;
 		box-shadow: 0 0 40px rgb(0 0 0 / 20%);
 	}
 	.goal-title { display: flex; gap: 26px; align-items: center; }
-	.goal-title h2 { margin: 0 0 8px; color: #030812; font: 700 clamp(18px, 1.5vw, 26px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
-	.goal-title p { margin: 0; color: var(--primary); font: 500 clamp(16px, 1.4vw, 22px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
-	.goal-icon { display: grid; place-items: center; width: 80px; height: 80px; flex: 0 0 auto; border-radius: 50%; color: #03f; background: rgb(0 51 255 / 5%); font-size: 44px; }
+	.goal-title h2 { margin: 0 0 8px; color: #030812; font: 700 var(--odi-font-26, clamp(18px, 1.5vw, 26px))/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.goal-title p { margin: 0; color: var(--primary); font: 500 var(--odi-font-22, clamp(16px, 1.4vw, 22px))/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.goal-icon { display: grid; place-items: center; width: 80px; height: 80px; flex: 0 0 auto; border-radius: 50%; color: #03f; background: rgb(0 51 255 / 5%); font-size: var(--odi-font-44, 44px); }
 	.goal-icon span { width: 48px; height: 48px; mask-position: center; mask-size: contain; mask-repeat: no-repeat; background: #0033ff; }
 	.goal-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 31px; }
-	.goal-progress p { grid-column: 1 / -1; color: #616678; font: 500 clamp(16px, 1.4vw, 22px)/1.4 Pretendard, sans-serif; letter-spacing: -.01em; }
-	.goal-progress strong { font: 700 22px/1.4 Pretendard, sans-serif; color: #030812; letter-spacing: -.01em; }
+	.goal-progress p { grid-column: 1 / -1; color: #616678; font: 500 var(--odi-font-22, clamp(16px, 1.4vw, 22px))/1.4 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.goal-progress strong { font: 700 var(--odi-font-22, 22px)/1.4 Pretendard, sans-serif; color: #030812; letter-spacing: -.01em; }
 	@media (min-width: 1500px) {
-		.practice-workspace { padding-right: 48px; }
 		.surface.practice-goal { grid-template-columns: minmax(0, 489px) minmax(0, 1fr); gap: 19px; padding-right: 65px; }
 		.goal-title { gap: 46px; }
 		.goal-progress { grid-template-columns: minmax(0, 1fr) 76px; }
-		.exercise-section .exercise-grid { margin-inline-end: -48px; }
 	}
 	.exercise-section {
-		margin: 32px 0 0 19px;
+		margin: 32px 0 0;
 	}
 	.exercise-section + .exercise-section { margin-top: 47px; }
-	.exercise-section h2 { color: #030812; font: 700 26px/1.2 'Noto Sans KR', Pretendard, sans-serif; letter-spacing: -.01em; }
+	.exercise-section h2 { color: #030812; font: 700 var(--odi-font-26, 26px)/1.2 'Noto Sans KR', Pretendard, sans-serif; letter-spacing: -.01em; }
 	.exercise-grid {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: min(364px, 90%);
+		grid-auto-columns: min(364px, calc((100% - 48px) / 4));
 		gap: 16px;
 		overflow-x: auto;
 		scrollbar-width: thin;
 		mask-image: linear-gradient(to right, #000 calc(100% - 45px), transparent 100%);
 	}
 	.exercise-grid :global(.practice-card) { min-height: 174px; }
+	.mission-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 12px;
+		padding: 14px 0;
+		border-bottom: 1px solid #e0e4ec;
+	}
+	.mission-row strong { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 	.history summary {
 		display: flex;
 		gap: 20px;
@@ -512,9 +525,115 @@
 	}
 	.history p,
 	.history blockquote {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
-	@media (max-width: 1050px) {
+	.exercise-section:has(:global(.carousel-controls[data-at-end='true'])) .exercise-grid { mask-image: none; }
+	@media (min-width: 901px) {
+		.practice-workspace { padding-top: clamp(22px, 3.33dvh, 36px); }
+	}
+	@container practice (1000px <= width <= 1300px) {
+		.practice-heading { margin-bottom: 20px; }
+		.practice-heading h1 { font-size: var(--odi-font-42, clamp(28px, 3.1cqw, 37px)); }
+		.practice-heading p { margin-top: 6px; font-size: var(--odi-font-20, 16px); }
+		.practice-overview { gap: 12px; margin-bottom: 22px; }
+		.surface.practice-recommendations,
+		.surface.my-progress { min-height: 190px; padding: 14px; border-radius: 12px; }
+		.carousel-heading { margin-bottom: 10px; }
+		.carousel-heading h2 { min-width: 0; margin-bottom: 0; }
+		.practice-overview h2 { font-size: var(--odi-font-24, 18px); gap: 8px; }
+		.recommendation-badge { width: 40px; height: 22px; font-size: var(--odi-font-14, 11px); }
+		.recommendation-badge img { width: 14px; height: 14px; }
+		.practice-recommendation-grid {
+			grid-auto-columns: calc((100% - 10px) / 2);
+			gap: 10px;
+			width: 100%;
+			padding-inline-end: 0;
+			overflow-anchor: none;
+		}
+		.practice-recommendations::after { display: none; }
+		.practice-recommendation {
+			grid-template-columns: 34px minmax(0, 1fr);
+			min-height: 125px;
+			gap: 12px;
+			padding: 10px 12px;
+		}
+		.practice-recommendation img { width: 34px; height: 34px; }
+		.practice-recommendation h3 { font-size: var(--odi-font-22, 16px); }
+		.practice-recommendation p { min-height: 36px; font-size: var(--odi-font-18, 14px); }
+		.recommendation-action { gap: 5px; margin-top: 12px; }
+		.recommendation-category, .recommendation-difficulty {
+			min-width: 0;
+			min-height: 26px;
+			padding: 4px 7px;
+			font-size: var(--odi-font-16, 12px);
+		}
+		.recommendation-action :global(.button) { width: auto; min-height: 32px; padding: 4px 7px; }
+		.recommendation-action :global(.text-button) { font-size: var(--odi-font-18, 14px); }
+		.my-progress h2 { font-size: var(--odi-font-22, 17px); gap: 6px; margin-bottom: 16px; }
+		.my-progress .week-heading { font-size: var(--odi-font-18, 13px); }
+		.progress-history-link { min-height: 24px; }
+		.progress-history-link img { width: 8px; height: 13px; }
+		.practice-week { margin-bottom: 18px; }
+		.practice-week li { gap: 6px; font-size: var(--odi-font-16, 12px); }
+		.practice-week i { width: min(28px, 100%); }
+		.practice-week i img { width: 15px; height: 15px; }
+		.practice-week-totals {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, .6fr);
+			gap: 4px;
+			padding: 14px 4px 0;
+		}
+		.my-progress strong { font-size: var(--odi-font-20, 15px); overflow-wrap: anywhere; }
+		.my-progress small { font-size: var(--odi-font-16, 12px); margin-bottom: 5px; }
+		.exercise-section { margin: 22px 0 0; }
+		.exercise-section + .exercise-section { margin-top: 28px; }
+		.exercise-section h2 { font-size: var(--odi-font-26, 19px); }
+		.exercise-grid {
+			grid-auto-columns: calc((100% - 33px) / 4);
+			gap: 11px;
+			mask-image: none;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: 2px;
+		}
+		.exercise-grid :global(.practice-card) { min-height: 124px; scroll-snap-align: start; }
+		.surface.practice-goal {
+			position: static;
+			min-height: 98px;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+			margin: 8px 0 18px;
+			padding: 12px 18px;
+		}
+		.goal-title { gap: 16px; }
+		.goal-title h2 { margin-bottom: 6px; font-size: var(--odi-font-26, 19px); }
+		.goal-title p { font-size: var(--odi-font-22, 15px); }
+		.goal-icon { width: 56px; height: 56px; }
+		.goal-icon span { width: 32px; height: 32px; }
+		.goal-progress { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 16px; }
+		.goal-progress p { font-size: var(--odi-font-22, 14px); }
+		.goal-progress strong { font-size: var(--odi-font-22, 16px); }
+	}
+	@container practice (1300px < width <= 1504px) {
+		.practice-recommendations::after { display: none; }
+		.exercise-grid { mask-image: none; }
+	}
+	@container practice (width < 1000px) {
+		.practice-overview { grid-template-columns: minmax(0, 1fr); }
+		.carousel-heading { margin-bottom: 12px; }
+		.carousel-heading h2 { margin-bottom: 0; }
+		.practice-recommendation-grid { width: 100%; padding-inline-end: 0; grid-auto-columns: min(100%, 460px); }
+		.practice-recommendations::after { display: none; }
+		.practice-recommendation { gap: 14px; }
+		.recommendation-action { margin-top: 14px; }
+		.exercise-grid { mask-image: none; grid-auto-columns: min(100%, 364px); }
+		.practice-recommendation-grid { overflow-anchor: none; }
+		.exercise-grid { scroll-snap-type: x proximity; scroll-padding-inline: 2px; }
+		.exercise-grid :global(.practice-card) { scroll-snap-align: start; }
+		.surface.practice-goal { position: static; }
+	}
+	@container practice (700px <= width < 1000px) {
+		.practice-recommendation-grid { grid-auto-columns: calc((100% - 16px) / 2); }
+		.exercise-grid { grid-auto-columns: clamp(280px, calc((100% - 32px) / 3), 364px); }
+	}
+	@container practice (max-width: 750px) {
 		.practice-overview {
 			grid-template-columns: 1fr;
 		}
@@ -523,39 +642,39 @@
 	@media (max-height: 800px) {
 		.surface.practice-goal { position: static; }
 	}
-	@media (max-width: 750px) {
+	@container practice (max-width: 690px) {
 		.surface.practice-goal { grid-template-columns: 1fr; margin-left: 0; padding: 16px; }
-		.goal-icon { width: 54px; height: 54px; font-size: 34px; }
+		.goal-icon { width: 54px; height: 54px; font-size: var(--odi-font-44, 34px); }
 		.goal-icon span { width: 30px; height: 30px; }
 		.exercise-section { margin-left: 0; }
 		.exercise-grid { mask-image: none; }
 		.history summary {
 			flex-wrap: wrap;
-			font-size: 13px;
+			font-size: var(--odi-font-16, 13px);
 		}
 	}
-	@media (max-width: 480px) {
-		.practice-overview h2 { font-size: 20px; gap: 8px; word-break: keep-all; }
+	@container practice (max-width: 480px) {
+		.practice-overview h2 { font-size: var(--odi-font-24, 20px); gap: 8px; word-break: keep-all; }
 		.practice-recommendation {
 			grid-template-columns: 36px minmax(0, 1fr);
 			gap: 12px;
 			padding: 12px;
 		}
 		.practice-recommendation img { width: 36px; height: 36px; }
-		.practice-recommendation h3 { font-size: 20px; word-break: keep-all; overflow-wrap: anywhere; }
+		.practice-recommendation h3 { font-size: var(--odi-font-22, 20px); word-break: keep-all; overflow-wrap: anywhere; }
 		.practice-recommendation p {
 			display: block;
 			min-height: 0;
-			font-size: 16px;
+			font-size: var(--odi-font-18, 16px);
 			overflow: visible;
 			-webkit-line-clamp: unset;
 			line-clamp: unset;
 		}
 		.practice-recommendations::after { width: 18px; }
 		.recommendation-action { margin-top: 16px; }
-		.my-progress .week-heading { font-size: 16px; }
+		.my-progress .week-heading { font-size: var(--odi-font-18, 16px); }
 		.practice-week-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-inline: 0; }
-		.my-progress strong { font-size: 18px; }
-		.my-progress small { font-size: 14px; }
+		.my-progress strong { font-size: var(--odi-font-20, 18px); }
+		.my-progress small { font-size: var(--odi-font-16, 14px); }
 	}
 </style>

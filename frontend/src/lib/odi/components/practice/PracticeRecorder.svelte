@@ -210,6 +210,7 @@
 	.recorder {
 		border-color: #b5baff !important;
 		margin: 24px 0;
+		overflow-wrap: anywhere;
 	}
 	.recording-stage {
 		text-align: center;
@@ -223,7 +224,7 @@
 		place-items: center;
 		background: #ecefff;
 		color: #8b97c9;
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		margin: 0 auto 14px;
 		transition: transform 0.2s;
 	}
@@ -236,11 +237,11 @@
 		.pulse, .pulse.live { transform: none; transition: none; }
 	}
 	.recording-stage strong {
-		font-size: 38px;
+		font-size: var(--odi-font-38, 38px);
 		color: #050632;
 	}
 	.recording-stage p {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		color: #727c91;
 	}
 	progress {
@@ -267,7 +268,7 @@
 		margin: 24px 0;
 	}
 	.result h2 {
-		font-size: 36px;
+		font-size: var(--odi-font-36, 36px);
 		margin-top: 12px;
 	}
 	.result blockquote {
@@ -276,6 +277,6 @@
 		color: #69728b;
 	}
 	label {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 </style>

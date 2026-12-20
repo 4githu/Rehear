@@ -4,6 +4,7 @@
 	import { goto } from "$app/navigation";
 
 	import "$lib/odi/styles/globals.css";
+	import { observeTypography } from '$lib/odi/styles/observeTypography';
 
 	import Button from "$lib/odi/components/common/Button.svelte";
 	import AuthField from "$lib/odi/components/login/AuthField.svelte";
@@ -77,7 +78,7 @@
 	}
 </script>
 
-<main class="login-page">
+<main class="login-page odi-independent-typography" use:observeTypography>
 	<section class="login-card">
 		<div class="title-group">
 			<p class="page-label text-caption-main">Welcome Back</p>
@@ -129,7 +130,7 @@
 <style>
 	.login-page {
 		min-height: 100vh;
-		padding: 36px 48px;
+		padding: 36px clamp(20px, 3vw, 51px);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -137,8 +138,9 @@
 	}
 
 	.login-card {
-		width: 536px;
-		padding: 48px;
+		width: min(536px, 100%);
+		min-width: 0;
+		padding: clamp(16px, 4vw, 48px);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-8);
@@ -187,4 +189,12 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
+	@media (min-width: 901px) {
+		.login-page {
+			padding-inline: 5%;
+			background: linear-gradient(to right, var(--surface) 5%, var(--background) 5% 95%, var(--surface) 95%);
+		}
+	}
+	.login-page :global(.google-auth) { font-size: var(--odi-font-14, 14px); }
+	.login-page :global(.google-auth + p[role="alert"]) { font-size: var(--odi-font-13, 13px); }
 </style>

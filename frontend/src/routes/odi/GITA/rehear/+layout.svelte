@@ -9,9 +9,11 @@
 	<title>Re:hear Session Setup</title>
 </svelte:head>
 
-<div class="rehear-app">
-	<Sidebar />
-	<main class="rehear-main">
-		{@render children()}
-	</main>
+<div class="rehear-legacy">
+	<div class="rehear-app">
+		<Sidebar />
+		<main class="rehear-main">
+			{@render children()}
+		</main>
+	</div>
 </div>

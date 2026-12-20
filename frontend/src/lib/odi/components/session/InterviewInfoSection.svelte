@@ -196,7 +196,7 @@
 
 	.field > p {
 		font-family: '42dot Sans', var(--font-family);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.5;
 		color: #030812;

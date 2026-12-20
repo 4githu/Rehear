@@ -65,7 +65,7 @@
 		border-radius: var(--radius-full);
 		background: var(--surface);
 		color: #616678;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -80,7 +80,7 @@
 
 	.step p {
 		color: #616678;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
@@ -111,11 +111,15 @@
 		.step {
 			flex: 1;
 		}
-		.step p { font-size: 14px; white-space: normal; }
+		.step p { font-size: var(--odi-font-18, 14px); white-space: normal; }
 
 		.line {
 			flex: 0 0 10px;
 			margin: 18px 4px 0;
 		}
+	}
+	@media (max-height: 850px), (max-width: 760px) {
+		.stepper { min-height: 0; padding-block: 16px; }
+		.step { gap: 8px; }
 	}
 </style>

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import '$lib/odi/styles/typography.css';
+  import { observeTypography } from '$lib/odi/styles/observeTypography';
   import { API_BASE } from '$lib/config/api';
   type KeyName = 'AZURE_SPEECH_KEY' | 'AZURE_SPEECH_REGION' | 'AZURE_SPEECH_ENDPOINT' | 'TYPESAFE_API_KEY' | 'OPENAI_API_KEY' | 'TYPECAST_API_KEY';
   type VoiceMap = Record<string, string>;
@@ -109,7 +111,7 @@
   let regionAtLoad = $state('');
 </script>
 <svelte:head><title>서비스 연결 설정 | Re:hear</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
-<main>
+<main class="odi-independent-typography" use:observeTypography>
   <header><a href="/odi" class="brand">Re:hear</a><span>운영 설정</span></header>
   <section>
     <h1>서비스 연결 설정</h1>
@@ -167,16 +169,23 @@
   </section>
 </main>
 <style>
-  .voice-settings h2 { margin: 0; font-size: 17px; }
+  .voice-settings h2 { margin: 0; font-size: var(--odi-font-17,17px); }
   .voice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 16px; }
   .voice-group { min-width: 0; padding: 0; margin: 0; display: grid; align-content: start; gap: 12px; }
-  .voice-group h3 { margin: 0; font-size: 15px; color: #353d75; }
+  .voice-group h3 { margin: 0; font-size: var(--odi-font-15,15px); color: #353d75; }
   .voice-row { min-width: 0; display: grid; gap: 6px; padding: 12px; border: 1px solid #e4e6ef; border-radius: 8px; }
-  .voice-row label { font-size: 13px; color: #454c60; overflow-wrap: anywhere; }
+  .voice-row label { font-size: var(--odi-font-13,13px); color: #454c60; overflow-wrap: anywhere; }
   .voice-row small { display: block; margin-top: 4px; color: #626b7d; }
-  .voice-row input { min-width: 0; font-size: 13px; }
+  .voice-row input { min-width: 0; font-size: var(--odi-font-13,13px); }
   .voice-settings details { margin-top: 16px; }
   .voice-settings details .voice-row { margin-top: 8px; }
   @media (max-width: 650px) { .voice-grid { grid-template-columns: minmax(0,1fr); } }
-  :global(body){margin:0;background:#f6f7fb;color:#141832;font-family:Pretendard,'Noto Sans KR',sans-serif}main{min-height:100vh}header{height:64px;display:flex;align-items:center;gap:16px;padding:0 max(24px,calc((100vw - 880px)/2));background:#090c36;color:#c5c9f4;font-size:14px}.brand{font-size:22px;font-weight:700;color:#fff;text-decoration:none}section{max-width:760px;margin:0 auto;padding:48px 24px 80px}h1{font-size:30px;margin:0 0 8px}.intro{color:#626b7d;margin:0 0 28px}.notice{background:#eeefff;border-radius:12px;padding:18px 20px;color:#353d75;margin-bottom:24px}.notice p{margin:6px 0 0;line-height:1.5}form{background:white;border:1px solid #e4e6ef;border-radius:16px;padding:8px 24px}.field{padding:22px 0;border-bottom:1px solid #e9eaf0}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.heading label{font-weight:700;font-size:17px}.heading span{font-size:12px;color:#737b8c;background:#f0f1f4;border-radius:20px;padding:5px 9px}.heading span.active{color:#3158bd;background:#eaf0ff}.field p{font-size:14px;color:#6b7282;margin:7px 0 12px;line-height:1.5}.field .detail{margin:8px 0 0;font-size:13px}input{box-sizing:border-box;width:100%;height:46px;border:1px solid #cfd5e2;border-radius:8px;padding:0 12px;font-size:15px;color:#20243a}select{width:100%;height:46px;border:1px solid #cfd5e2;border-radius:8px;padding:0 12px;background:#fff;font-size:15px;color:#20243a}.provider-label{display:block;margin:16px 0 8px;font-size:14px;font-weight:600}input:focus,select:focus{outline:2px solid #807dfe;outline-offset:1px}.actions{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0}.actions p{margin:0;font-size:14px;color:#454c60}button,.login{border:0;border-radius:8px;background:#3532db;color:white;padding:13px 22px;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;text-decoration:none}button:disabled{opacity:.5}.secondary{margin-top:16px}.login{display:inline-block;margin-top:16px}@media(max-width:550px){section{padding:32px 16px 60px}form{padding:4px 16px}.actions{align-items:stretch;flex-direction:column}.actions button{width:100%}}
+  :global(body){margin:0;background:#f6f7fb;color:#141832;font-family:Pretendard,'Noto Sans KR',sans-serif}main{min-height:100vh}header{height:64px;display:flex;align-items:center;gap:16px;padding:0 max(24px,calc((100% - 880px)/2));background:#090c36;color:#c5c9f4;font-size:var(--odi-font-14,14px)}.brand{font-size:var(--odi-font-22,22px);font-weight:700;color:#fff;text-decoration:none}section{max-width:760px;margin:0 auto;padding:48px 24px 80px}h1{font-size:var(--odi-font-30,30px);margin:0 0 8px}.intro{color:#626b7d;margin:0 0 28px}.notice{background:#eeefff;border-radius:12px;padding:18px 20px;color:#353d75;margin-bottom:24px}.notice p{margin:6px 0 0;line-height:1.5}form{background:white;border:1px solid #e4e6ef;border-radius:16px;padding:8px 24px}.field{padding:22px 0;border-bottom:1px solid #e9eaf0}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.heading label{font-weight:700;font-size:var(--odi-font-17,17px)}.heading span{font-size:var(--odi-font-12,12px);color:#737b8c;background:#f0f1f4;border-radius:20px;padding:5px 9px}.heading span.active{color:#3158bd;background:#eaf0ff}.field p{font-size:var(--odi-font-14,14px);color:#6b7282;margin:7px 0 12px;line-height:1.5}.field .detail{margin:8px 0 0;font-size:var(--odi-font-13,13px)}input{box-sizing:border-box;width:100%;height:46px;border:1px solid #cfd5e2;border-radius:8px;padding:0 12px;font-size:var(--odi-font-15,15px);color:#20243a}select{width:100%;height:46px;border:1px solid #cfd5e2;border-radius:8px;padding:0 12px;background:#fff;font-size:var(--odi-font-15,15px);color:#20243a}.provider-label{display:block;margin:16px 0 8px;font-size:var(--odi-font-14,14px);font-weight:600}input:focus,select:focus{outline:2px solid #807dfe;outline-offset:1px}.actions{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0}.actions p{margin:0;font-size:var(--odi-font-14,14px);color:#454c60}button,.login{border:0;border-radius:8px;background:#3532db;color:white;padding:13px 22px;font-size:var(--odi-font-15,15px);font-weight:700;white-space:nowrap;cursor:pointer;text-decoration:none}button:disabled{opacity:.5}.secondary{margin-top:16px}.login{display:inline-block;margin-top:16px}@media(max-width:550px){section{padding:32px 16px 60px}form{padding:4px 16px}.actions{align-items:stretch;flex-direction:column}.actions button{width:100%}}
+  main {
+    --settings-gutter: clamp(20px, 3vw, 51px);
+    padding-inline: var(--settings-gutter);
+    background: linear-gradient(to right, #fff var(--settings-gutter), #f6f7fb var(--settings-gutter) calc(100% - var(--settings-gutter)), #fff calc(100% - var(--settings-gutter)));
+  }
+  @media (min-width: 901px) { main { --settings-gutter: 5%; } }
+  @media (max-width: 900px) { section { padding-inline: 0; } }
 </style>

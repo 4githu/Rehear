@@ -260,7 +260,7 @@
 	.save-error {
 		margin: auto 0;
 		color: var(--accent);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	@media (max-width: 1180px) {
@@ -271,7 +271,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.page-actions {
 			align-items: stretch;

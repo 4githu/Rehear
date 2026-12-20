@@ -40,7 +40,9 @@
 		return () => controller.abort();
 	});
 	const files = $derived.by(() => {
-		const { slide, paper, script, script_content } = row.template.files;
+		const templateFiles = row.template.files;
+		if (!templateFiles) return [];
+		const { slide, paper, script, script_content } = templateFiles;
 		return [
 			{ id: 'slide', name: slide?.original_name, uploaded: slide?.uploaded_at, icon: figmaPdf },
 			{ id: 'script', name: script?.original_name || (script_content ? copy($locale, '발표 스크립트') : null), uploaded: script?.uploaded_at, icon: figmaDescription },
@@ -126,13 +128,14 @@
 		margin: 0 28px 30px;
 	}
 	dialog header p {
-		font: 500 18px/1.35 Pretendard, sans-serif;
+		overflow-wrap: anywhere;
+		font: 500 var(--odi-font-18, 18px)/1.35 Pretendard, sans-serif;
 		color: var(--primary);
 		letter-spacing: -.01em;
 	}
 	dialog header h2 {
 		margin: 3px 0 0;
-		font: 700 24px/1.35 Pretendard, sans-serif;
+		font: 700 var(--odi-font-24, 24px)/1.35 Pretendard, sans-serif;
 		letter-spacing: -.01em;
 		color: #030812;
 	}
@@ -150,18 +153,18 @@
 		border-color: #caced9;
 		box-shadow: 0 2px 10px rgb(5 6 50 / 8%);
 	}
-	.details h3 { margin: 0 6px 12px; font: 700 16px/1.35 'Noto Sans KR', Pretendard, sans-serif; letter-spacing: -.01em; color: #030812; }
+	.details h3 { margin: 0 6px 12px; font: 700 var(--odi-font-16, 16px)/1.35 'Noto Sans KR', Pretendard, sans-serif; letter-spacing: -.01em; color: #030812; }
 	.details ul { display: grid; gap: 16px; max-height: 160px; overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 0; list-style: none; }
 	.details li { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 10px 19px; border: 1px solid #caced9; border-radius: 8px; }
 	.details li img { width: 36px; height: 36px; }
 	.details li div { min-width: 0; }
-	.details li strong { font: 700 14px/1.35 Pretendard, sans-serif; color: #353841; letter-spacing: -.01em; overflow-wrap: anywhere; }
-	.details li time { display: block; color: #616678; font: 500 12px/1.35 Pretendard, sans-serif; letter-spacing: -.03em; }
-	.details li.empty { color: #616678; font-size: 14px; }
-	.details dl { display: grid; gap: 12px; margin: 0 6px; padding-top: 9px; font: 500 16px/1.2 '42dot Sans', Pretendard, sans-serif; letter-spacing: -.01em; }
+	.details li strong { font: 700 var(--odi-font-14, 14px)/1.35 Pretendard, sans-serif; color: #353841; letter-spacing: -.01em; overflow-wrap: anywhere; }
+	.details li time { display: block; color: #616678; font: 500 var(--odi-font-12, 12px)/1.35 Pretendard, sans-serif; letter-spacing: -.03em; }
+	.details li.empty { color: #616678; font-size: var(--odi-font-14, 14px); }
+	.details dl { display: grid; gap: 12px; margin: 0 6px; padding-top: 9px; font: 500 var(--odi-font-16, 16px)/1.2 '42dot Sans', Pretendard, sans-serif; letter-spacing: -.01em; }
 	.details dl div { display: grid; grid-template-columns: 56px 1fr; align-items: center; min-height: 26px; gap: 8px; }
 	.details dt { color: #616678; border-right: 1px solid #81838f; }
-	.details dd { margin: 0; text-align: center; overflow-wrap: anywhere; font: 700 16px/1.35 Pretendard, sans-serif; color: #353841; }
+	.details dd { margin: 0; text-align: center; overflow-wrap: anywhere; font: 700 var(--odi-font-16, 16px)/1.35 Pretendard, sans-serif; color: #353841; }
 	.modal-actions {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -170,9 +173,17 @@
 	.edit-action { grid-column: 1 / -1; }
 	.edit-action :global(.button) { background: #d9e0ff; }
 	.modal-actions :global(.button.secondary) { color: #616678; border-color: #caced9; }
-	.modal-actions :global(.text-button) { font: 500 18px/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	.modal-actions :global(.text-button) { font: 500 var(--odi-font-18, 18px)/1.2 Pretendard, sans-serif; letter-spacing: -.01em; }
+	@media (min-width: 901px) {
+		dialog {
+			--overlay-gutter: calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.05);
+			inset-inline-start: calc(var(--odi-overlay-sidebar, 0px) + var(--overlay-gutter));
+			inset-inline-end: var(--overlay-gutter);
+			width: min(560px, calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.9));
+		}
+	}
 	@media (min-width: 950px) {
-		dialog { transform: translateX(12px); min-height: 500px; padding-bottom: 19px; }
+		dialog { min-height: 500px; padding-bottom: 19px; }
 	}
 	@media (max-width: 510px) {
 		dialog { padding: 30px 16px 16px; }
@@ -181,6 +192,6 @@
 	}
 	@media (max-width: 420px) {
 		.modal-actions :global(.button) { gap: 6px; padding-inline: 8px; }
-		.modal-actions :global(.text-button) { font-size: 16px; word-break: keep-all; }
+		.modal-actions :global(.text-button) { font-size: var(--odi-font-18, 16px); word-break: keep-all; }
 	}
 </style>

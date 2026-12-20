@@ -127,7 +127,7 @@
 <style>
 	.login-page {
 		min-height: 100vh;
-		padding: 36px clamp(12px, 4vw, 48px);
+		padding: 36px var(--odi-page-padding-inline);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -186,4 +186,11 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
+	@media (max-height: 700px), (max-width: 560px) {
+		.login-page { padding-block: 24px; align-items: flex-start; }
+		.login-card { gap: 20px; }
+		.error-message { overflow-wrap: anywhere; }
+	}
+	.login-page :global(.google-auth) { font-size: var(--odi-font-14, 14px); }
+	.login-page :global(.google-auth + p[role="alert"]) { font-size: var(--odi-font-13, 13px); }
 </style>

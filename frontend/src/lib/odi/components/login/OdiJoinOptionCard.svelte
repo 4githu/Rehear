@@ -105,7 +105,7 @@
 
 	.text-group strong {
 		color: inherit;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 		line-height: 1.4;
 		letter-spacing: -0.01em;
@@ -113,7 +113,7 @@
 
 	.text-group p {
 		color: #616678;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-medium);
 		line-height: 1.4;
 		letter-spacing: -0.01em;

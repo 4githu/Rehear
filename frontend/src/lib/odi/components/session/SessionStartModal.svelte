@@ -208,7 +208,7 @@
 
 	color:#030812;
 
-	font-size:24px;
+	font-size:var(--odi-font-24, 24px);
 	line-height:1.35;
 	letter-spacing:-0.01em;
 
@@ -218,7 +218,7 @@
 .modal-description{
 
 	color:#616678;
-	font-size:16px;
+	font-size:var(--odi-font-16, 16px);
 	font-weight:500;
 	line-height:1.35;
 	letter-spacing:-0.01em;
@@ -258,7 +258,7 @@
 	color:var(--primary);
 
 	font-weight:500;
-	font-size:18px;
+	font-size:var(--odi-font-18, 18px);
 	line-height:1.2;
 	letter-spacing:-0.01em;
 
@@ -268,6 +268,15 @@
 .load-button:hover{
 
 	background:var(--blue-light-hover);
+}
+
+@media (min-width: 901px) {
+	.popup-card {
+		--overlay-gutter: calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.05);
+		inset-inline-start: calc(var(--odi-overlay-sidebar, 0px) + var(--overlay-gutter));
+		inset-inline-end: var(--overlay-gutter);
+		width: min(560px, calc((100% - var(--odi-overlay-sidebar, 0px)) * 0.9));
+	}
 }
 
 @media (max-width: 720px) {

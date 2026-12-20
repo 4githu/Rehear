@@ -104,7 +104,7 @@
 	}
 
 	.button .text-body {
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 400;
 		line-height: 1.3;
 		letter-spacing: -0.01em;
@@ -156,7 +156,7 @@
 
 	.card .text-body-active {
 		font-family: inherit;
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: 500;
 		line-height: 1.5;
 		letter-spacing: -0.01em;
@@ -172,7 +172,7 @@
 
 	.card .description {
 		font-family: inherit;
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: 500;
 		line-height: 1.35;
 		letter-spacing: -0.01em;
