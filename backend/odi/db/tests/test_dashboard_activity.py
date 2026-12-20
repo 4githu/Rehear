@@ -1,5 +1,6 @@
 import pytest
 import io
+import sqlite3
 import wave
 from uuid import uuid4
 from fastapi import FastAPI
@@ -34,22 +35,139 @@ def sign_in(client, user_id):
 
 def test_xp_rewards_completion_once_and_keeps_earned_points(dashboard):
     sign_in(dashboard, "one")
+
     def xp():
         return dashboard.get("/db/me").json()["user"]["experience"]
+
     assert xp() == {"total_xp": 0, "level": 1, "current_exp": 0, "next_level_exp": 300}
-    report_ids = [db.create_session_with_snapshot("one", {"type": "presentation"}, feedback={"score": {"overall_score": 80}}) for _ in range(3)]
+    feedback = {"score": {"overall_score": 80}}
+    presentation = db.create_session_with_snapshot("one", {"type": "presentation"}, feedback=feedback)
+    assert xp()["total_xp"] == 100
+    db.create_session_with_snapshot("one", {"type": "interview"}, feedback=feedback)
+    running = db.create_session_with_snapshot("one", {"type": "interview"}, state="running")
+    missing_feedback = db.create_session_with_snapshot("one", {"type": "interview"})
+    db.create_session_with_snapshot("one", {"type": "presentation"})
+    for state in ("failed", "cancelled"):
+        db.create_session_with_snapshot("one", {"type": "interview"}, feedback=feedback, state=state)
+    db.create_session_with_snapshot("one", {"type": "other"}, feedback=feedback)
+    assert xp() == {"total_xp": 200, "level": 1, "current_exp": 200, "next_level_exp": 300}
+
+    for _ in range(2):
+        db.finish_session(running, feedback)
     with db.get_conn() as conn:
-        conn.execute("UPDATE sessions SET feedback=feedback WHERE session_id=?", (report_ids[0],))
+        conn.execute("UPDATE sessions SET feedback=feedback WHERE session_id=?", (presentation,))
         conn.execute("INSERT INTO practice_attempts(attempt_id,user_id,metric_id,state,duration_seconds,created_at) VALUES('xp-attempt','one','speech_rate','queued',20,?)", (db.utc_now(),))
         conn.execute("UPDATE practice_attempts SET state='failed' WHERE attempt_id='xp-attempt'")
     assert xp() == {"total_xp": 300, "level": 2, "current_exp": 0, "next_level_exp": 300}
+
+    for _ in range(2):
+        db.finish_session(missing_feedback, feedback)
+    assert xp()["total_xp"] == 400
     with db.get_conn() as conn:
         for _ in range(2):
-            conn.execute("UPDATE practice_attempts SET state='completed', score=60 WHERE attempt_id='xp-attempt'")
-    db.delete_session(report_ids[0], user_id="one")
-    assert xp() == {"total_xp": 330, "level": 2, "current_exp": 30, "next_level_exp": 300}
+            conn.execute("UPDATE practice_attempts SET state='completed', score=0 WHERE attempt_id='xp-attempt'")
+        conn.execute("INSERT INTO practice_attempts(attempt_id,user_id,metric_id,state,score,duration_seconds,created_at) VALUES('xp-insert','one','speech_rate','completed',60,20,?)", (db.utc_now(),))
+    db.delete_session(presentation, user_id="one")
+    assert xp() == {"total_xp": 460, "level": 2, "current_exp": 160, "next_level_exp": 300}
+
     sign_in(dashboard, "other")
-    assert xp()["total_xp"] == 0
+    assert xp() == {"total_xp": 0, "level": 1, "current_exp": 0, "next_level_exp": 300}
+    db.create_session_with_snapshot("other", {"type": "interview"}, feedback=feedback)
+    assert xp()["total_xp"] == 100
+    sign_in(dashboard, "one")
+    assert xp()["total_xp"] == 460
+
+
+def test_xp_migration_backfills_interviews_and_preserves_earned_points(tmp_path, monkeypatch):
+    path = tmp_path / "legacy.db"
+    schema = db.BASE_DIR / "schema.sql"
+    db.init_db(schema, path)
+    db.create_user("one", {"profile": {"nickname": "one"}}, auth_id="auth-one", db_path=path)
+    db.create_user("other", {}, db_path=path)
+    feedback = {"score": {"overall_score": 80}}
+
+    # Restore the presentation-only rules to reproduce a previously initialized database.
+    with db.get_conn(path) as conn:
+        conn.executescript("""
+            DROP TRIGGER xp_report_insert;
+            DROP TRIGGER xp_report_update;
+            CREATE TRIGGER xp_report_insert AFTER INSERT ON sessions
+            WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type')='presentation'
+            BEGIN
+                INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
+            END;
+            CREATE TRIGGER xp_report_update AFTER UPDATE OF state, feedback ON sessions
+            WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type')='presentation'
+            BEGIN
+                INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
+            END;
+        """)
+    presentation = db.create_session_with_snapshot("one", {"type": "presentation"}, feedback=feedback, db_path=path)
+    interview = db.create_session_with_snapshot("one", {"type": "interview"}, feedback=feedback, db_path=path)
+    running = db.create_session_with_snapshot("one", {"type": "interview"}, state="running", db_path=path)
+    missing_feedback = db.create_session_with_snapshot("one", {"type": "interview"}, db_path=path)
+    with db.get_conn(path) as conn:
+        # Avoid calling APIs that would run the current migration while seeding legacy data.
+        conn.execute("DELETE FROM sessions WHERE session_id=?", (presentation,))
+        conn.execute("INSERT INTO practice_attempts(attempt_id,user_id,metric_id,state,score,duration_seconds,created_at) VALUES('legacy-attempt','one','speech_rate','completed',0,20,?)", (db.utc_now(),))
+        conn.execute("INSERT INTO presentation_answer_audio(evc_session_id,owner_user_id,question_index,question_id,audio_wav,odi_session_id) VALUES('legacy-audio','one',0,'q1',?,?)", (b"audio", interview))
+        conn.execute("INSERT INTO practice_incidents(incident_id,user_id,source_session_id,evc_session_id,source_step,idempotency_key,created_at) VALUES('legacy-incident','one',?,'legacy-evc',1,'legacy-key',?)", (interview, db.utc_now()))
+        audio_before = tuple(conn.execute("SELECT * FROM presentation_answer_audio").fetchone())
+        incident_before = tuple(conn.execute("SELECT * FROM practice_incidents").fetchone())
+
+    def ledger_points():
+        with db.get_conn(path) as conn:
+            return conn.execute("SELECT SUM(points) FROM account_xp_events WHERE user_id='one'").fetchone()[0]
+
+    assert ledger_points() == 130
+
+    # An interrupted trigger replacement must preserve both legacy triggers and the ledger.
+    original_get_conn = db.get_conn
+
+    def deny_trigger_creation(*args, **kwargs):
+        conn = original_get_conn(*args, **kwargs)
+
+        def authorizer(action, name, _table, _database, _source):
+            if action == sqlite3.SQLITE_CREATE_TRIGGER and name == "xp_report_update":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        conn.set_authorizer(authorizer)
+        return conn
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db, "get_conn", deny_trigger_creation)
+        with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+            db.ensure_report_schema(path)
+    assert ledger_points() == 130
+
+    db.create_session_with_snapshot("one", {"type": "presentation"}, feedback=feedback, db_path=path)
+    running_presentation = db.create_session_with_snapshot("one", {"type": "presentation"}, state="running", db_path=path)
+    db.finish_session(running_presentation, feedback, db_path=path)
+    db.create_session_with_snapshot("one", {"type": "interview"}, feedback=feedback, db_path=path)
+    assert ledger_points() == 330
+
+    # The first real account read backfills both interviews, even after the interrupted migration.
+    assert db.get_user_by_auth_id("auth-one", path)["experience"] == {
+        "total_xp": 530, "level": 2, "current_exp": 230, "next_level_exp": 300,
+    }
+    for _ in range(2):
+        db.init_db(schema, path)
+    assert ledger_points() == 530
+
+    for _ in range(2):
+        db.finish_session(running, feedback, db_path=path)
+        db.finish_session(missing_feedback, feedback, db_path=path)
+    db.create_session_with_snapshot("one", {"type": "interview"}, feedback=feedback, db_path=path)
+    db.init_db(schema, path)
+    assert db.get_user("one", path)["experience"] == {
+        "total_xp": 830, "level": 3, "current_exp": 230, "next_level_exp": 300,
+    }
+    assert db.get_user("other", path)["experience"]["total_xp"] == 0
+    with db.get_conn(path) as conn:
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert tuple(conn.execute("SELECT * FROM presentation_answer_audio").fetchone()) == audio_before
+        assert tuple(conn.execute("SELECT * FROM practice_incidents").fetchone()) == incident_before
 
 
 def test_latest_report_missions_follow_completed_practice_and_keep_history(dashboard):

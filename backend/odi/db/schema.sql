@@ -260,6 +260,8 @@ CREATE TABLE IF NOT EXISTS presentation_answer_audio (
 );
 CREATE INDEX IF NOT EXISTS idx_answer_audio_report ON presentation_answer_audio(odi_session_id);
 
+-- Preserve earned XP across item deletion; one ledger entry per originating action.
+BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS account_xp_events (
     user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     source_type TEXT NOT NULL CHECK(source_type IN ('report','practice')),
@@ -269,17 +271,22 @@ CREATE TABLE IF NOT EXISTS account_xp_events (
 );
 
 INSERT OR IGNORE INTO account_xp_events
-    SELECT user_id, 'report', session_id, 100 FROM sessions WHERE state='completed' AND feedback IS NOT NULL AND json_extract(template,'$.type')='presentation';
+    SELECT user_id, 'report', session_id, 100 FROM sessions
+    WHERE state='completed' AND feedback IS NOT NULL AND json_extract(template,'$.type') IN ('presentation','interview');
 INSERT OR IGNORE INTO account_xp_events
-    SELECT user_id, 'practice', attempt_id, 30 FROM practice_attempts WHERE state='completed' AND score IS NOT NULL;
+    SELECT user_id, 'practice', attempt_id, 30 FROM practice_attempts
+    WHERE state='completed' AND score IS NOT NULL;
 
-CREATE TRIGGER IF NOT EXISTS xp_report_insert AFTER INSERT ON sessions
-WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type')='presentation'
+-- Replace legacy presentation-only triggers and install the new rules atomically.
+DROP TRIGGER IF EXISTS xp_report_insert;
+DROP TRIGGER IF EXISTS xp_report_update;
+CREATE TRIGGER xp_report_insert AFTER INSERT ON sessions
+WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type') IN ('presentation','interview')
 BEGIN
     INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
 END;
-CREATE TRIGGER IF NOT EXISTS xp_report_update AFTER UPDATE OF state, feedback ON sessions
-WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type')='presentation'
+CREATE TRIGGER xp_report_update AFTER UPDATE OF state, feedback ON sessions
+WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type') IN ('presentation','interview')
 BEGIN
     INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
 END;
@@ -293,6 +300,7 @@ WHEN NEW.state='completed' AND NEW.score IS NOT NULL
 BEGIN
     INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'practice', NEW.attempt_id, 30);
 END;
+COMMIT;
 -- A run is an explicit learning journey; legacy attempts remain unlinked.
 CREATE TABLE IF NOT EXISTS practice_runs (
     run_id TEXT PRIMARY KEY,
