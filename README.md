@@ -258,3 +258,72 @@ Rehear-integration/
 - [검증 기록](VALIDATION.md)
 
 ## 배포
+
+### 1. 저장소 클론 후 직접 실행·배포하기
+
+#### 사전 요구 사항
+- Python 3.12+
+- Node.js 22+ (`npm`)
+- 외부 API 키 (운영 시 `/secret-settings` 또는 환경변수로 설정): OpenAI, Azure Speech, Typecast, Firebase 프로젝트 설정
+
+#### 백엔드 실행 (FastAPI)
+
+```bash
+git clone https://github.com/4githu/Rehear.git
+cd Rehear/backend
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 데이터·DB 경로 지정 (저장소 외부 경로 권장)
+export REHEAR_DATA_ROOT="$PWD/.local-data"
+export REHEAR_ODI_DB_PATH="$REHEAR_DATA_ROOT/db/odi.db"
+mkdir -p "$REHEAR_DATA_ROOT/db" "$REHEAR_DATA_ROOT/storage/odi"
+
+uvicorn main:app --host 127.0.0.1 --port 8181
+```
+
+#### 프런트엔드 빌드·실행 (SvelteKit Node 어댑터)
+
+```bash
+cd Rehear/frontend
+npm ci
+
+# Firebase 공개 설정 환경변수 주입 후 Node 서버 빌드
+# (PUBLIC_FIREBASE_API_KEY, PUBLIC_FIREBASE_AUTH_DOMAIN, PUBLIC_FIREBASE_DATABASE_URL,
+#  PUBLIC_FIREBASE_PROJECT_ID, PUBLIC_FIREBASE_STORAGE_BUCKET,
+#  PUBLIC_FIREBASE_MESSAGING_SENDER_ID, PUBLIC_FIREBASE_APP_ID)
+BUILD_TARGET=node npm run build
+
+SUSHI_HOST=127.0.0.1 SUSHI_PORT=5181 SUSHI_ORIGIN=https://rehear.kr node build-node/index.js
+```
+
+> 운영진 API 키 설정(`/secret-settings`)을 활성화하려면 `python ops/operator_access.py --data-root <DATA_ROOT>`로 초기 운영 비밀번호를 1회 등록합니다. 상세 운영 절차는 [ops/README.md](ops/README.md)를 참고하세요.
+
+### 2. 현재 운영 인프라 아키텍처
+
+현재 Re:hear는 **Mac mini 홈서버 + Cloudflare Tunnel + Caddy Blue/Green 슬롯 + 스테이징 승인 게이트** 구조로 운영됩니다.
+
+```mermaid
+flowchart LR
+    User["사용자 / Quest XR"] --> CF["Cloudflare Tunnel"]
+    CF -->|"rehear.kr"| Caddy["Caddy Ingress :5180"]
+    CF -->|"rehear.chobab.app"| Caddy
+
+    Caddy -->|"운영 트래픽"| Prod["Active Slot (A 또는 B)<br/>SvelteKit + FastAPI"]
+    Caddy -->|"/approve"| Gate["승인 게이트 :5189<br/>(상시 초경량)"]
+    Caddy -->|"스테이징 대기 시"| Stage["Staging Slot (유휴 슬롯)<br/>격리 DB 스냅샷"]
+    Caddy -->|"/auth, /api"| Auth["공통 인증 백엔드 :8000"]
+
+    Prod --> ProdData["영구 데이터<br/>odi.db · storage · secrets"]
+    Stage --> StageData["격리 스테이징 데이터<br/>DB 백업 복사 · APFS 클론"]
+```
+
+- **불변 릴리스 & 데이터 분리**: 각 커밋 SHA별 빌드 결과는 저장소 외부 런타임 디렉터리에 불변 릴리스로 저장되고, DB·미디어·API 키는 릴리스 외부 영구 경로에 유지됩니다.
+- **스테이징 우선 배포 & 승인 승격**:
+  1. `main`에 PR이 병합되고 GitHub Actions(`Isolated validation`)가 통과하면 `ops/deploy.py poll`이 새 릴리스를 빌드해 **유휴 슬롯**에 격리된 스테이징 데이터로 띄우고 `https://rehear.chobab.app/`에 연결합니다.
+  2. 팀원이 `https://rehear.chobab.app/`에서 화면·API를 검증한 뒤, `https://rehear.chobab.app/approve`에서 운영 비밀번호로 승인하면 `rehear.kr`이 새 슬롯으로 무중단 전환됩니다.
+  3. 본섭 전환이 끝나면 이전 슬롯과 스테이징 슬롯을 종료해 평상시에는 본섭 1개 슬롯 + 초경량 승인 게이트만 유지합니다.
+- **향후 계획**: SQLite(`odi.db`) → PostgreSQL 이전 준비를 진행 중이며, 전환 완료 후 클라우드 환경 이전 여부를 최종 검토합니다.
+

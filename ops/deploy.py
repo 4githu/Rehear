@@ -1,8 +1,10 @@
-"""Mac home deployment. Only successful push CI on the current main can deploy.
+"""Mac home deployment with staging gate on rehear.chobab.app and production on rehear.kr.
 
-Builds run without runtime secrets. Data stays outside immutable releases. The
-legacy Sushi service forwards ODI requests to one selected backend. Rollback
-changes code, never restores an old database over newer user data.
+Only successful push CI on the current main can deploy.
+- poll: builds new main and deploys it to staging (rehear.chobab.app) with isolated staging data.
+- promote: promotes staging to production (rehear.kr) and stops staging to save resources.
+- stop-staging: stops staging (and optionally rejects the revision) to save resources.
+- rollback: rolls production back to the previous release.
 """
 from __future__ import annotations
 import argparse, contextlib, fcntl, hashlib, json, os, plistlib, re, shutil
@@ -11,6 +13,7 @@ from pathlib import Path
 
 SHA = re.compile(r'[0-9a-f]{40}')
 PREFIXES = ('/odi/db', '/odi/files', '/odi/coaching', '/odi/xreal_rehear')
+GATE_PORT = 5189
 
 
 class Deferred(RuntimeError):
@@ -62,6 +65,17 @@ def checked_main(cfg):
     return sha
 
 
+def commit_summary(cfg, sha):
+    try:
+        data = gh(cfg, f"repos/{cfg['repo']}/commits/{sha}")
+        msg = (data.get('commit', {}).get('message') or '').splitlines()[0]
+        author = data.get('commit', {}).get('author', {}).get('name') or ''
+        date = data.get('commit', {}).get('author', {}).get('date') or ''
+        return {'message': msg, 'author': author, 'date': date}
+    except Exception:
+        return {}
+
+
 def request(url, *, host=None, timeout=10):
     headers = {'Host': host} if host else {}
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as response:
@@ -108,7 +122,6 @@ def prepare(cfg, sha):
     if marker.is_file():
         return json.loads(marker.read_text())
     if release.exists():
-        # Only an incomplete, explicitly named source revision can be replaced.
         if not SHA.fullmatch(release.name) or release.is_symlink():
             raise RuntimeError('Invalid release directory')
         shutil.rmtree(release)
@@ -145,10 +158,14 @@ def service_name(role, slot=None):
     return 'app.rehear.' + role + ('.' + slot if slot else '')
 
 
-def stop(label):
+def stop(label, *, remove_plist=False):
     target = f'gui/{os.getuid()}/{label}'
     if run(['/bin/launchctl', 'print', target], check=False).returncode == 0:
-        run(['/bin/launchctl', 'bootout', target])
+        run(['/bin/launchctl', 'bootout', target], check=False)
+    if remove_plist:
+        plist = Path.home() / 'Library/LaunchAgents' / (label + '.plist')
+        if plist.exists():
+            plist.unlink()
 
 
 def wait_closed(port, timeout=90):
@@ -184,19 +201,81 @@ def install_plist(cfg, label, arguments, *, interval=None):
     start_plist(path)
 
 
-def caddy_text(cfg, active, maintenance=False):
+def caddy_text(cfg, active, maintenance=False, staging=None):
     sha = active['sha'] if active else 'legacy'
     backend = active['backend_port'] if active else 8000
     frontend = active['frontend_port'] if active else 5173
     paths = ' '.join(p + ' ' + p + '/*' for p in PREFIXES)
     api = ('respond "Rehear is updating; retry shortly" 503' if maintenance
            else f'reverse_proxy 127.0.0.1:{backend} {{\n            header_up X-Forwarded-Proto https\n            header_up X-Sushi-Proto https\n        }}')
+
+    if staging:
+        st_sha = staging['sha']
+        st_backend = staging['backend_port']
+        st_frontend = staging['frontend_port']
+        staging_block = f'''    @staging host rehear.chobab.app
+    handle @staging {{
+        header X-Rehear-Revision "{st_sha}"
+        header X-Rehear-Env "staging"
+        @st_approve path /approve /approve/*
+        handle @st_approve {{
+            reverse_proxy 127.0.0.1:{GATE_PORT}
+        }}
+        @st_private path /_ops /_ops/*
+        handle @st_private {{
+            respond "Not found" 404
+        }}
+        handle /_rehear/deployment {{
+            header Content-Type application/json
+            header Cache-Control no-store
+            respond `{{"revision":"{st_sha}","mode":"staging"}}` 200
+        }}
+        @st_odi path {paths}
+        handle @st_odi {{
+            reverse_proxy 127.0.0.1:{st_backend} {{
+                header_up X-Forwarded-Proto https
+                header_up X-Sushi-Proto https
+            }}
+        }}
+        @st_auth path /auth /auth/* /api /api/* /pronunciation /pronunciation/*
+        handle @st_auth {{
+            reverse_proxy 127.0.0.1:8000 {{
+                header_up X-Forwarded-Proto https
+                header_up X-Sushi-Proto https
+            }}
+        }}
+        @st_docs path /openapi.json /docs /docs/* /redoc
+        handle @st_docs {{
+            reverse_proxy 127.0.0.1:{st_backend}
+        }}
+        handle {{
+            reverse_proxy 127.0.0.1:{st_frontend} {{
+                header_up X-Forwarded-Proto https
+                header_up X-Sushi-Proto https
+            }}
+        }}
+    }}'''
+    else:
+        staging_block = f'''    @staging host rehear.chobab.app
+    handle @staging {{
+        header X-Rehear-Env "staging-idle"
+        handle /_rehear/deployment {{
+            header Content-Type application/json
+            header Cache-Control no-store
+            respond `{{"revision":null,"mode":"idle"}}` 200
+        }}
+        handle {{
+            reverse_proxy 127.0.0.1:{GATE_PORT}
+        }}
+    }}'''
+
     return f'''{{
     admin 127.0.0.1:2018
     auto_https off
 }}
 http://:5180 {{
     bind 127.0.0.1
+{staging_block}
     header X-Rehear-Revision "{sha}"
     @private path /_ops /_ops/*
     handle @private {{
@@ -222,7 +301,7 @@ http://:5180 {{
     handle @docs {{
         reverse_proxy 127.0.0.1:{backend}
     }}
-    @rehear host rehear.kr rehear.chobab.app
+    @rehear host rehear.kr
     handle @rehear {{
         reverse_proxy 127.0.0.1:{frontend} {{
             header_up X-Forwarded-Proto https
@@ -236,10 +315,10 @@ http://:5180 {{
 '''
 
 
-def proxy(cfg, active, maintenance=False):
+def proxy(cfg, active, maintenance=False, staging=None):
     home = Path(cfg['home'])
     new = home / 'Caddyfile.next'
-    new.write_text(caddy_text(cfg, active, maintenance))
+    new.write_text(caddy_text(cfg, active, maintenance, staging=staging))
     run([cfg['caddy'], 'validate', '--config', new, '--adapter', 'caddyfile'])
     os.replace(new, home / 'Caddyfile')
     if run(['/bin/launchctl', 'print', f'gui/{os.getuid()}/app.rehear.ingress'], check=False).returncode:
@@ -247,6 +326,43 @@ def proxy(cfg, active, maintenance=False):
         wait_http('http://127.0.0.1:5180/_rehear/deployment', host='rehear.kr')
     else:
         run([cfg['caddy'], 'reload', '--address', '127.0.0.1:2018', '--config', home / 'Caddyfile', '--adapter', 'caddyfile'])
+
+
+def prepare_staging_data(cfg):
+    home = Path(cfg['home'])
+    prod = home / 'data'
+    staging = home / 'staging-data'
+    if staging.exists():
+        shutil.rmtree(staging)
+    (staging / 'db').mkdir(parents=True, mode=0o755)
+    (staging / 'storage').mkdir(parents=True, mode=0o755)
+    with sqlite3.connect(f"file:{prod / 'db/odi.db'}?mode=ro", uri=True) as src, sqlite3.connect(staging / 'db/odi.db') as dst:
+        src.backup(dst)
+    media_src = prod / 'storage/odi'
+    media_dst = staging / 'storage/odi'
+    if media_src.exists():
+        # APFS copy-on-write clone on macOS: instant and zero extra disk until modified.
+        res = run(['/bin/cp', '-cR', str(media_src), str(media_dst)], check=False)
+        if res.returncode != 0:
+            shutil.copytree(media_src, media_dst)
+    else:
+        media_dst.mkdir(parents=True, exist_ok=True)
+    sec_src = prod / 'operator-secrets'
+    sec_dst = staging / 'operator-secrets'
+    if sec_src.is_dir():
+        sec_dst.mkdir(mode=0o700, exist_ok=True)
+        for fname in ('access.json', 'providers.json'):
+            f = sec_src / fname
+            if f.is_file():
+                shutil.copy2(f, sec_dst / fname)
+                os.chmod(sec_dst / fname, 0o600)
+    return staging
+
+
+def cleanup_staging_data(cfg):
+    staging = Path(cfg['home']) / 'staging-data'
+    if staging.exists():
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 def data_snapshot(cfg, label, *, source=None):
@@ -275,7 +391,10 @@ def data_snapshot(cfg, label, *, source=None):
 
 def read_state(home):
     path = Path(home) / 'state.json'
-    return json.loads(path.read_text()) if path.is_file() else {'active': None, 'previous': None, 'rejected': []}
+    state = json.loads(path.read_text()) if path.is_file() else {'active': None, 'previous': None, 'staging': None, 'rejected': []}
+    state.setdefault('staging', None)
+    state.setdefault('rejected', [])
+    return state
 
 
 def check_idle(active):
@@ -286,10 +405,12 @@ def check_idle(active):
             raise Deferred('Active Rehear presentation or analysis; keeping current release')
 
 
-def launch_release(cfg, release, slot):
+def launch_release(cfg, release, slot, *, data_root=None, origin='https://rehear.kr', mode='production'):
     home = Path(cfg['home'])
     active = {**release, 'slot': slot, 'backend_port': 8181 if slot == 'a' else 8182,
-              'frontend_port': 5181 if slot == 'a' else 5182}
+              'frontend_port': 5181 if slot == 'a' else 5182,
+              'data_root': str(data_root or (home / 'data')),
+              'origin': origin, 'mode': mode}
     atomic_json(home / f'slot-{slot}.json', active)
     for role in ('backend', 'frontend'):
         install_plist(cfg, service_name(role, slot), [cfg['base_python'], home / 'bin/runtime.py', role, slot, home / 'config.json'])
@@ -303,31 +424,30 @@ def launch_release(cfg, release, slot):
 def stop_release(active):
     if active:
         for role in ('backend', 'frontend'):
-            stop(service_name(role, active['slot']))
+            stop(service_name(role, active['slot']), remove_plist=True)
         if active.get('backend_port'):
             wait_closed(active['backend_port'])
 
 
-def smoke(cfg, active):
-    _, body = request('http://127.0.0.1:5180/_rehear/deployment', host='rehear.kr')
+def smoke(cfg, active, *, host='rehear.kr'):
+    _, body = request('http://127.0.0.1:5180/_rehear/deployment', host=host)
     if json.loads(body)['revision'] != active['sha']:
         raise RuntimeError('Ingress revision mismatch')
-    status, body = request('http://127.0.0.1:5180/', host='rehear.kr')
+    status, body = request('http://127.0.0.1:5180/', host=host)
     if status != 200 or b'<html' not in body.lower():
         raise RuntimeError('Frontend smoke failed')
-    status, body = request('http://127.0.0.1:5180/odi/db/health', host='rehear.kr')
+    status, body = request('http://127.0.0.1:5180/odi/db/health', host=host)
     if status != 200 or json.loads(body).get('status') != 'ok':
         raise RuntimeError('ODI smoke failed')
 
 
 def prune_generated_artifacts(cfg):
-    """Bound generated release/snapshot storage; preserve active, previous and initial data."""
+    """Bound generated release/snapshot storage; preserve active, previous, staging and initial data."""
     home = Path(cfg['home']); state = read_state(home)
-    protected = {r['sha'] for r in (state.get('active'), state.get('previous')) if r}
+    protected = {r['sha'] for r in (state.get('active'), state.get('previous'), state.get('staging')) if r}
     releases = sorted((p for p in (home / 'releases').iterdir()
                        if p.is_dir() and not p.is_symlink() and SHA.fullmatch(p.name)),
                       key=lambda p: p.stat().st_mtime, reverse=True)
-    # Preserve the newest candidate as well as both rollback slots.
     keep = protected | {p.name for p in releases[:1]}
     for release in releases:
         if release.name not in keep:
@@ -340,34 +460,86 @@ def prune_generated_artifacts(cfg):
         shutil.rmtree(backup)
 
 
+def stage(cfg, release):
+    home = Path(cfg['home']); state = read_state(home)
+    old_active = state['active']
+    old_staging = state.get('staging')
+    slot = 'b' if old_active and old_active['slot'] == 'a' else 'a'
+    if old_staging:
+        stop_release(old_staging)
+    staging_data = prepare_staging_data(cfg)
+    staged = None
+    try:
+        staged = launch_release(cfg, release, slot, data_root=staging_data,
+                                origin='https://rehear.chobab.app', mode='staging')
+        staged['commit'] = commit_summary(cfg, release['sha'])
+        staged['staged_at'] = time.time()
+        proxy(cfg, old_active, staging=staged)
+        smoke(cfg, staged, host='rehear.chobab.app')
+    except BaseException:
+        stop_release(staged or {'slot': slot, 'backend_port': 8181 if slot == 'a' else 8182})
+        proxy(cfg, old_active, staging=None)
+        cleanup_staging_data(cfg)
+        raise
+    state['staging'] = staged
+    atomic_json(home / 'state.json', state)
+    atomic_json(home / 'last-result.json', {'status': 'staged', 'sha': staged['sha'], 'at': time.time()})
+    print('STAGED', staged['sha'], flush=True)
+    return staged
+
+
+def stop_staging(cfg, *, reject=False):
+    home = Path(cfg['home']); state = read_state(home)
+    staged = state.get('staging')
+    if staged:
+        stop_release(staged)
+        if reject:
+            rejected = set(state.get('rejected', []))
+            rejected.add(staged['sha'])
+            state['rejected'] = sorted(rejected)
+    cleanup_staging_data(cfg)
+    state['staging'] = None
+    proxy(cfg, state.get('active'), staging=None)
+    atomic_json(home / 'state.json', state)
+    atomic_json(home / 'last-result.json', {'status': 'staging_stopped', 'at': time.time()})
+    print('STAGING_STOPPED', flush=True)
+
+
 def activate(cfg, release, *, rollback=False):
     home = Path(cfg['home']); state = read_state(home); old = state['active']
+    if state.get('staging'):
+        stop_release(state['staging'])
+        cleanup_staging_data(cfg)
     check_idle(old)
-    proxy(cfg, old, maintenance=True)
+    proxy(cfg, old, maintenance=True, staging=None)
     try:
         time.sleep(.25)
         check_idle(old)
     except BaseException:
-        proxy(cfg, old); raise
+        proxy(cfg, old, staging=None); raise
     new = None
     slot = 'b' if old and old['slot'] == 'a' else 'a'
     try:
         stop_release(old)
         data_snapshot(cfg, release['sha'][:10])
         new = launch_release(cfg, release, slot)
-        proxy(cfg, new)
-        smoke(cfg, new)
+        new['commit'] = commit_summary(cfg, release['sha'])
+        new['deployed_at'] = time.time()
+        proxy(cfg, new, staging=None)
+        smoke(cfg, new, host='rehear.kr')
     except BaseException:
         stop_release(new or {'slot': slot, 'backend_port': 8181 if slot == 'a' else 8182})
         if old:
             restored = launch_release(cfg, old, old['slot'])
-            proxy(cfg, restored)
+            proxy(cfg, restored, staging=None)
         raise
     rejected = set(state.get('rejected', []))
     if rollback and old:
         rejected.add(old['sha'])
-    atomic_json(home / 'state.json', {'active': new, 'previous': old, 'rejected': sorted(rejected)})
-    for name in ('deploy.py', 'runtime.py'):
+    else:
+        rejected.discard(new['sha'])
+    atomic_json(home / 'state.json', {'active': new, 'previous': old, 'staging': None, 'rejected': sorted(rejected)})
+    for name in ('deploy.py', 'runtime.py', 'staging_gate.py'):
         source = Path(new['path']) / 'ops' / name
         if source.is_file():
             target = home / 'bin' / name
@@ -377,7 +549,6 @@ def activate(cfg, release, *, rollback=False):
     try:
         prune_generated_artifacts(cfg)
     except OSError:
-        # Storage cleanup must not turn a healthy release into a failed deployment.
         print('Generated storage cleanup deferred', flush=True)
     print('DEPLOYED', new['sha'], flush=True)
     return new
@@ -386,8 +557,9 @@ def activate(cfg, release, *, rollback=False):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', required=True)
-    parser.add_argument('action', choices=['prepare', 'deploy', 'poll', 'rollback', 'status'])
+    parser.add_argument('action', choices=['prepare', 'stage', 'promote', 'stop-staging', 'deploy', 'poll', 'rollback', 'status'])
     parser.add_argument('--retry', action='store_true')
+    parser.add_argument('--reject', action='store_true')
     args = parser.parse_args(); cfg = json.loads(Path(args.config).read_text()); home = Path(cfg['home'])
     with (home / 'deploy.lock').open('a') as lock:
         try:
@@ -398,6 +570,14 @@ def main():
         try:
             if args.action == 'status':
                 print(json.dumps(state)); return
+            if args.action == 'stop-staging':
+                stop_staging(cfg, reject=args.reject); return
+            if args.action == 'promote':
+                staged = state.get('staging')
+                if not staged:
+                    raise RuntimeError('No staging release waiting for promotion')
+                release = {'sha': staged['sha'], 'path': staged['path'], 'python': staged['python']}
+                activate(cfg, release); return
             if args.action == 'rollback':
                 if not state['previous']:
                     raise RuntimeError('No previous independent release')
@@ -409,14 +589,19 @@ def main():
                 print('PREPARED', prepare(cfg, sha)['sha']); return
             if state['active'] and state['active']['sha'] == sha:
                 return
+            if args.action in ('poll', 'stage') and state.get('staging') and state['staging']['sha'] == sha:
+                return
             if sha in state.get('rejected', []) and not args.retry:
-                raise Deferred('Main revision previously rolled back; waiting for a new main')
+                raise Deferred('Main revision previously rejected/rolled back; waiting for a new main')
             if not state['active']:
                 raise Deferred('Initial data cutover must be completed by the operator first')
             release = prepare(cfg, sha)
             if checked_main(cfg) != sha:
                 raise Deferred('Main changed while building; next poll will build the new revision')
-            activate(cfg, release)
+            if args.action in ('poll', 'stage'):
+                stage(cfg, release)
+            else:
+                activate(cfg, release)
         except Deferred as exc:
             atomic_json(home / 'last-result.json', {'status': 'deferred', 'reason': str(exc), 'at': time.time()})
             print('DEFERRED', str(exc), flush=True)

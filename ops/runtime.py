@@ -13,11 +13,13 @@ def main():
     home = Path(cfg['home'])
     release = json.loads((home / f'slot-{slot}.json').read_text())
     root = Path(release['path'])
+    data_root = Path(release.get('data_root') or (home / 'data'))
+    origin = release.get('origin') or 'https://rehear.kr'
     env = clean_env()
     if role == 'backend':
         env.update(json.loads((home / 'backend.json').read_text()))
-        env.update(REHEAR_ODI_DB_PATH=str(home / 'data/db/odi.db'),
-                   REHEAR_DATA_ROOT=str(home / 'data'), REHEAR_REVISION=release['sha'])
+        env.update(REHEAR_ODI_DB_PATH=str(data_root / 'db/odi.db'),
+                   REHEAR_DATA_ROOT=str(data_root), REHEAR_REVISION=release['sha'])
         os.chdir(root / 'backend')
         python = release['python']
         os.execve(python, [python, '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1',
@@ -25,7 +27,7 @@ def main():
     elif role == 'frontend':
         env.update(json.loads((home / 'frontend.json').read_text()))
         env.update(SUSHI_HOST='127.0.0.1', SUSHI_PORT=str(release['frontend_port']),
-                   SUSHI_ORIGIN='https://rehear.kr')
+                   SUSHI_ORIGIN=origin)
         os.chdir(root / 'frontend')
         os.execve(cfg['node'], [cfg['node'], 'build-node/index.js'], env)
     else:
