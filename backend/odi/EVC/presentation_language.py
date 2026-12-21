@@ -45,7 +45,7 @@ def localize_report(report):
                           "개선 필요": "Needs improvement"}.get(report.score.grade, report.score.grade)
     card = report.score_card
     for key in ("engagement", "clarity", "credibility"):
-        setattr(card.descriptions, key, _summary(key.capitalize(), getattr(card.scores, key)))
+        setattr(card.descriptions, key, _english(getattr(card.descriptions, key), _summary(key.capitalize(), getattr(card.scores, key))))
     detail = report.detail_analysis
     metrics = detail.content_metrics + detail.delivery_metrics
     for metric in metrics:
@@ -55,12 +55,14 @@ def localize_report(report):
             metric.reason = ("The speech recognizer did not provide pronunciation scores."
                              if metric.id == "pronunciation" else _summary(name, None))
             metric.coaching = None
-        else:
+        elif metric.coaching is not None:
             metric.coaching = _english(metric.coaching, tip)
     for training in report.recommended_trainings:
         name, tip = METRICS.get(training.id.removeprefix("training-"),
                                 ("Presentation", "Rehearse this section again."))
-        training.title, training.description, training.type = name + " practice", tip, "VR practice"
+        training.title = _english(training.title, name + " practice")
+        training.description = _english(training.description, tip)
+        training.type = _english(training.type, "VR practice")
     for event in [*report.timeline, *report.audience_analysis.events]:
         label = "Strong moment" if event.type == "positive" else "Moment to review"
         if hasattr(event, "title"):
@@ -71,7 +73,8 @@ def localize_report(report):
     for item in report.evidence:
         item.evaluation_summary = _english(item.evaluation_summary, f"Review the transcript for slide {item.slide}.")
     if report.qa_feedback:
-        report.qa_feedback.summary = "Review your answers below. Scores are shown only when supported by evidence."
+        assessed = sum(question.assessment_status == "evaluated" for question in report.qa_feedback.questions)
+        report.qa_feedback.summary = _english(report.qa_feedback.summary, f"{assessed} of {len(report.qa_feedback.questions)} answers assessed. Scores are shown only when supported by evidence.")
     insight = report.ai_insight
     insight.title = _english(insight.title, "Presentation overview")
     insight.description = _english(insight.description, f"Overall score: {report.score.overall_score}/100. Review the highlighted segments below.")

@@ -43,6 +43,7 @@
 	let resendAfter = $state(0);
 	let now = $state(Date.now());
 	let savedEmail = $state("");
+	let appleAvailable = $state(false);
 	const needsVerification = $derived(verified === false);
 
 	const passwordValid = $derived(newPassword.length === 0 || /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/.test(newPassword));
@@ -54,6 +55,9 @@
 
 	// Capture the authenticated profile once when opening this editable form.
 	onMount(() => {
+		void fetch(`${API}/auth/apple/status`, { credentials: 'include' })
+			.then(async (response) => { appleAvailable = response.ok && (await response.json()).available === true; })
+			.catch(() => { appleAvailable = false; });
 		name = currentName;
 		email = currentEmail;
 		savedEmail = currentEmail;
@@ -320,6 +324,12 @@
 			</div>
 		</section>
 
+		{#if appleAvailable}
+			<section class="section">
+				<h3 class="text-title-small">{$locale === 'en' ? 'Linked sign-in methods' : '연결된 로그인'}</h3>
+				<Button variant="outline" href={`${API}/auth/apple/start?link=true`}>{$locale === 'en' ? 'Link Apple account' : 'Apple 계정 연결'}</Button>
+			</section>
+		{/if}
 		<section class="section danger-section">
 			<h3 class="text-title-small">{tr($siteLocale, "계정 관리")}</h3>
 
@@ -438,14 +448,14 @@
 
 	.danger-box strong {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-bold);
 	}
 
 	.danger-box p {
 		margin-top: var(--space-1);
 		color: var(--text-secondary);
-		font-size: 16px;
+		font-size: var(--odi-font-16, 16px);
 		font-weight: var(--font-medium);
 	}
 
@@ -462,6 +472,15 @@
 		min-width: 0;
 	}
 
+	@container modal-panel (max-width: 680px) {
+		.account-modal { padding: var(--space-6); }
+		.grid, .danger-box, .delete-control {
+			grid-template-columns: 1fr;
+			align-items: stretch;
+			width: 100%;
+		}
+		.section-actions :global(.button), .danger-box :global(.button) { width: 100% !important; }
+	}
 	@media (max-width: 780px) {
 		.account-modal {
 			padding: var(--space-6);
@@ -479,5 +498,9 @@
 		.danger-box :global(.button) {
 			width: 100% !important;
 		}
+	}
+	@media (max-height: 850px), (max-width: 780px) {
+		.account-modal { min-height: 0; max-height: none; overflow: visible; padding: 24px; }
+		.message, .error-message { overflow-wrap: anywhere; }
 	}
 </style>

@@ -22,7 +22,7 @@
 			</div>
 		</div>
 		<p class="metric-number">
-			<strong>{score ?? '--'}</strong><small>/100</small><span
+			{#if score != null}<strong>{score}</strong><small>/100</small>{/if}<span
 				>{score == null ? tr($siteLocale, "미측정") : tr($siteLocale, scoreGrade(score))}</span
 			>
 		</p>
@@ -38,31 +38,31 @@
 		min-width: 0;
 		border: 1px solid #eceef3;
 		border-radius: 16px;
-		background: #fff;
-		box-shadow: 0 2px 10px rgba(5, 6, 50, 0.08);
+		background: #e1e1e2;
+		box-shadow: -4px -4px 10px rgb(0 0 0 / 6%), 4px 4px 4px rgb(0 0 0 / 8%);
 	}
 
 	.metric-card {
 		min-height: 307px;
-		padding: 33px 38px 44px 44px;
+		padding: clamp(16px, 1.8vw, 34px) clamp(16px, 1.9vw, 36px) clamp(16px, 1.8vw, 34px) clamp(16px, 2.3vw, 44px);
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		gap: 28px;
+		gap: clamp(10px, 1.9vw, 35px);
 	}
 
 	.metric-icon {
-		width: 167px;
-		height: 167px;
-		flex: 0 0 167px;
+		width: clamp(50px, 41%, 167px);
+		aspect-ratio: 1;
+		flex: 0 0 auto;
 		display: grid;
 		place-items: center;
 		background: transparent;
 	}
 
 	.metric-icon img {
-		width: 167px;
-		height: 167px;
+		width: 100%;
+		height: 100%;
 		object-fit: contain;
 	}
 
@@ -70,7 +70,7 @@
 		min-width: 0;
 		display: grid;
 		gap: 8px;
-		width: 210px;
+		width: min(210px, 100%);
 	}
 
 	.metric-title {
@@ -80,53 +80,52 @@
 	}
 
 	.metric-title h3 {
-		font-size: 32px;
-		font-weight: 600;
+		font: 600 var(--odi-font-32, clamp(18px, 1.7vw, 32px))/1.35 Pretendard, sans-serif;
+		overflow-wrap: anywhere;
 	}
 
 	.metric-title small {
 		display: block;
-		margin-top: 2px;
-		color: #030812;
-		font-size: 20px;
-		font-weight: 400;
+		margin-top: 0;
+		color: #000;
+		font: 400 var(--odi-font-20, 20px)/1.35 Pretendard, sans-serif;
 	}
 
 	.metric-number {
 		display: flex;
 		align-items: flex-end;
+		flex-wrap: wrap;
 		gap: 4px;
 		color: #636363;
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 	}
 
 	.metric-number strong {
 		margin-right: 2px;
-		color: #111325;
-		font-size: 64px;
-		font-weight: 600;
+		color: #000;
+		font: 600 var(--odi-font-64, clamp(30px, 4vw, 64px))/1.35 Pretendard, sans-serif;
 	}
 
 	.metric-number small {
-		padding-bottom: 12px;
-		font-size: 20px;
+		padding-bottom: 20px;
+		font-size: var(--odi-font-20, 20px);
 	}
 
 	.metric-number span {
-		align-self: center;
+		align-self: flex-end;
+		margin-bottom: 10px;
 		margin-left: 8px;
 		padding: 6px 15px;
 		border-radius: 14px;
 		background: #d9e0ff;
 		color: #03f;
-		font-size: 20px;
-		white-space: nowrap;
+		font-size: var(--odi-font-20, clamp(13px, 1vw, 20px));
 	}
 
 	.metric-copy > p:last-child {
-		color: var(--text-secondary);
-		font-size: 20px;
-		line-height: 1.5;
+		color: #575757;
+		font-size: var(--odi-font-20, clamp(14px, 1.1vw, 20px));
+		line-height: 1.35;
 		word-break: keep-all;
 	}
 
@@ -134,5 +133,18 @@
 		.metric-card {
 			flex-direction: column;
 		}
+	}
+	@container (min-width: 1000px) and (max-width: 1450px) {
+		.metric-card {
+			min-height: clamp(218px, 20.1cqw, 292px);
+			padding: clamp(16px, 1.65cqw, 24px);
+			gap: 12px;
+		}
+		.metric-icon { width: clamp(56px, 32%, 130px); }
+		.metric-title h3 { font-size: var(--odi-font-32, clamp(18px, 2cqw, 28px)); }
+		.metric-title small { font-size: var(--odi-font-20, 16px); }
+		.metric-number strong { font-size: var(--odi-font-64, clamp(38px, 4.1cqw, 58px)); }
+		.metric-number small { padding-bottom: 10px; font-size: var(--odi-font-20, 15px); }
+		.metric-number span { margin: 0 0 5px; padding: 4px 8px; font-size: var(--odi-font-20, 14px); }
 	}
 </style>

@@ -105,7 +105,8 @@
 
 <style>
   .rehear-demo-page {
-    padding: 2rem;
+    padding-block: 2rem;
+		padding-inline: var(--odi-page-padding-inline);
     display: grid;
     gap: 2rem;
   }
@@ -129,7 +130,7 @@
   }
 
   h2 {
-    font-size: 1.2rem;
+    font-size: calc(var(--odi-font-16, 1rem) * 1.2);
     margin-bottom: 0.75rem;
     color: var(--text-primary);
   }

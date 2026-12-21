@@ -20,6 +20,7 @@ export function summarizeSession(session: OdiSession) {
 		templateId: session.template_id,
 		title: String(env.title || env.position || env.company_name || '제목 없는 세션'),
 		type: session.template?.type === 'interview' ? '면접' : '발표',
+		place: typeof env.place === 'string' ? env.place : '',
 		score,
 		evc,
 		seconds: Math.max(
@@ -47,6 +48,19 @@ export function summarizeHistory(rows: SessionSummary[]) {
 		best: scores.length ? Math.max(...scores) : null,
 		seconds: rows.reduce((sum, r) => sum + r.seconds, 0)
 	};
+}
+export function summarizeWeek(sessions: OdiSession[], now = Date.now()) {
+	const day = 86_400_000;
+	const koreaOffset = 9 * 3_600_000;
+	const koreaDate = new Date(now + koreaOffset);
+	const daysSinceMonday = (koreaDate.getUTCDay() + 6) % 7;
+	const monday = Date.UTC(koreaDate.getUTCFullYear(), koreaDate.getUTCMonth(), koreaDate.getUTCDate())
+		- daysSinceMonday * day - koreaOffset;
+	const completed = sessions.filter((session) => {
+		const ended = Date.parse(session.ended_at ?? session.created_at);
+		return session.state === 'completed' && ended >= monday && ended <= now;
+	});
+	return { count: completed.length, average: summarizeHistory(completed.map(summarizeSession)).average };
 }
 export function groupSessions(rows: SessionSummary[]) {
 	const groups = new Map<string, SessionSummary[]>();
@@ -76,7 +90,8 @@ export const availableTrainingIds = [
 	'vocabulary_expression',
 	'speech_rate',
 	'filler_words',
-	'time_management'
+	'time_management',
+	'qa_answer_structure'
 ];
 export const trainingNames: Record<string, string> = {
 	message_clarity: '메시지 명확성',
@@ -86,7 +101,8 @@ export const trainingNames: Record<string, string> = {
 	vocabulary_expression: '어휘와 표현',
 	speech_rate: '발화 속도',
 	filler_words: '습관어 줄이기',
-	time_management: '시간 운영'
+	time_management: '시간 운영',
+	qa_answer_structure: 'Q&A 답변 구조 강화'
 };
 export function recommendations(latest?: { feedback?: unknown }) {
 	const details = (latest?.feedback as any)?.detail_analysis;

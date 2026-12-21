@@ -61,6 +61,7 @@ def normalize_contract_setting(value: str | float | int) -> float:
         "mid": 0.50,
         "medium": 0.50,
         "중간": 0.50,
+        "보통": 0.50,
         "high": 0.75,
         "높음": 0.75,
     }
@@ -215,6 +216,7 @@ def normalize_segment_context(
     slide_reference: bool,
     event_signals: str | None,
     client_time_s: float,
+    audience_gaze_ratio: float | None = None,
 ) -> SegmentContext:
     if slides:
         if current_slide_index < 0 or current_slide_index >= len(slides):
@@ -234,6 +236,7 @@ def normalize_segment_context(
         utterance_position=utterance_position,
         language=language,
         gaze_delivery_score=gaze_delivery_score,
+        audience_gaze_ratio=audience_gaze_ratio,
         slide_reference=slide_reference or utterance_position == "slide_transition",
         event_signals=signals,
         client_time_s=client_time_s,

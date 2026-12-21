@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	summarizeSession,
 	summarizeHistory,
+	summarizeWeek,
 	groupSessions,
 	grade,
 	recommendations
@@ -38,6 +39,20 @@ describe('session summaries', () => {
 			['t1', 2, 20],
 			['t2', 1, null]
 		]));
+	it('counts completed sessions in the current Korean week and averages measured scores', () => {
+		const dated = (id: string, date: string, score: number | null, state: OdiSession['state'] = 'completed') => ({
+			...record(id, score), ended_at: date, state
+		});
+		const sessions = [
+			dated('previous', '2026-07-12T14:59:59Z', 100),
+			dated('monday', '2026-07-12T15:00:00Z', 80),
+			dated('unmeasured', '2026-07-15T00:00:00Z', null),
+			dated('finished', '2026-07-16T00:00:00Z', 90),
+			dated('failed', '2026-07-16T00:00:00Z', 100, 'failed'),
+			dated('future', '2026-07-19T00:00:00Z', 100)
+		];
+		expect(summarizeWeek(sessions, Date.parse('2026-07-17T00:00:00Z'))).toEqual({ count: 3, average: 85 });
+	});
 	it('excludes unmeasurable training recommendations', () => {
 		const r = record('a');
 		(r.feedback as any).detail_analysis = {

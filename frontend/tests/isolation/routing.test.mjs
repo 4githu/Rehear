@@ -7,6 +7,9 @@ for (const name of screens) {
   assert.equal(legacyLocation(`/odi/${name}/example`, '?x=1&x=2'), `/${name}/example?x=1&x=2`);
 }
 assert.equal(rootRoute('/rehear-register'), '/odi/register');
+assert.equal(rootRoute('/login/reset'), null);
+assert.equal(rootRoute('/login/reset/'), null);
+assert.equal(legacyLocation('/odi/login/reset', '?next=%2F'), '/login/reset?next=%2F');
 assert.equal(legacyLocation('/odi/register', '?next=%2F'), '/rehear-register?next=%2F');
 assert.equal(legacyLocation('/odi/', '?x=1'), '/?x=1');
 for (const p of ['/odi/db/users', '/odi/coaching/x', '/odi/files/read', '/odi/xreal_rehear/x', '/odi/unknown', '/api/auth/session']) assert.equal(legacyLocation(p, '?x=1'), null);

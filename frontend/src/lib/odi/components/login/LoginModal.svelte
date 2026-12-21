@@ -14,10 +14,12 @@
 
 	let {
 		onClose,
-		onLoginSuccess
+		onLoginSuccess,
+		authPlacement = "viewport"
 	}: {
 		onClose?: () => void;
 		onLoginSuccess?: () => void;
+		authPlacement?: "viewport" | "content";
 	} = $props();
 
 	let email = $state("");
@@ -88,7 +90,7 @@
 	}
 </script>
 
-<Modal width="536px" minHeight="520px" labelledby={titleId} {onClose}>
+<Modal {authPlacement} labelledby={titleId} {onClose}>
 	<div class="login-modal">
 		<div class="title-group">
 			<p class="page-label text-caption-main">Welcome Back</p>
@@ -142,19 +144,19 @@
 <style>
 	.login-modal {
 		width: 100%;
-		min-height: 520px;
-		padding: 48px;
+		min-height: 100%;
+		padding: calc(24 * var(--auth-unit)) calc(48 * var(--auth-unit));
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-8);
+		gap: calc(8 * var(--auth-unit));
 		background: var(--surface);
-		border-radius: var(--radius-md);
+		border-radius: inherit;
 	}
 
 	.title-group {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: calc(8 * var(--auth-unit));
 		text-align: center;
 	}
 
@@ -166,15 +168,51 @@
 		color: var(--text-secondary);
 	}
 
+	.login-modal > :global(.google-auth) {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: max(calc(38 * var(--auth-unit)), var(--auth-target-floor));
+		padding: 0 calc(12 * var(--auth-unit));
+		margin: calc(16 * var(--auth-unit)) 0;
+		border-width: calc(1 * var(--auth-unit));
+		border-radius: calc(9 * var(--auth-unit));
+		font-size: var(--odi-font-14, 14px);
+	}
+	.login-modal > :global(p[role='alert']) { font-size: var(--odi-font-13, 13px); }
+
 	.form {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-5);
+		gap: calc(16 * var(--auth-unit));
+	}
+
+	.form :global(.field) { gap: calc(8 * var(--auth-unit)); }
+	.form :global(.field-label) { gap: calc(4 * var(--auth-unit)); }
+	.form :global(.input-shell) {
+		height: max(calc(50 * var(--auth-unit)), var(--auth-target-floor));
+		padding: 0 calc(11 * var(--auth-unit)) 0 calc(20 * var(--auth-unit));
+		gap: calc(12 * var(--auth-unit));
+		border-width: calc(1 * var(--auth-unit));
+		border-radius: calc(8 * var(--auth-unit));
+	}
+	.form :global(.field-icon) {
+		width: calc(24 * var(--auth-unit));
+		height: calc(24 * var(--auth-unit));
+	}
+	.form :global(.visibility-button) {
+		width: max(calc(24 * var(--auth-unit)), var(--auth-target-floor));
+		height: max(calc(24 * var(--auth-unit)), var(--auth-target-floor));
+	}
+	.form :global(.visibility-button img) {
+		width: calc(22 * var(--auth-unit));
+		height: calc(22 * var(--auth-unit));
 	}
 
 	.error-message {
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius-sm);
+		padding: calc(12 * var(--auth-unit)) calc(16 * var(--auth-unit));
+		border-radius: calc(8 * var(--auth-unit));
+		overflow-wrap: anywhere;
 		background: var(--accent-light);
 		color: var(--accent);
 	}
@@ -183,17 +221,29 @@
 		margin-top: auto;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-3);
+		gap: calc(12 * var(--auth-unit));
+	}
+
+	.actions :global(.button) {
+		min-height: max(calc(50 * var(--auth-unit)), var(--auth-target-floor));
+		padding: calc(10 * var(--auth-unit)) calc(16 * var(--auth-unit));
+		gap: calc(10 * var(--auth-unit));
+		border-width: calc(1 * var(--auth-unit));
+		border-radius: calc(8 * var(--auth-unit));
 	}
 
 	.reset-link {
 		align-self: center;
+		min-height: var(--auth-target-floor);
 		padding: 0;
 		border: 0;
 		background: transparent;
 		color: var(--primary);
 		text-decoration: underline;
-		text-underline-offset: 3px;
+		text-underline-offset: calc(3 * var(--auth-unit));
 		cursor: pointer;
+	}
+	@media (max-width: 560px) {
+		.login-modal { padding-inline: calc(24 * var(--auth-unit)); }
 	}
 </style>

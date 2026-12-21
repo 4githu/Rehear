@@ -4,13 +4,14 @@
     "https://github.com/4githu/Rehear/releases/download/quest-v2/Rehear_Bora_Jev_V2.apk";
 
   import logo from "$lib/odi/icons/LOGO.svg";
-  let { expanded = false }: { expanded?: boolean } = $props();
+  let { expanded = false, compact = false }: { expanded?: boolean; compact?: boolean } = $props();
 </script>
 
-<div class="download-wrap">
+<div class="download-wrap" class:compact>
   <a
     class="quest-download"
     class:expanded
+    class:compact
     href={apk}
     data-sveltekit-reload
     rel="noreferrer"
@@ -40,6 +41,10 @@
   }
   .download-wrap:has(.expanded) {
     width: 100%;
+  }
+  .download-wrap.compact {
+    width: min(320px, 100%);
+    min-width: 0;
   }
   .quest-download:focus-visible {
     outline: 3px solid #03f;
@@ -115,24 +120,43 @@
   a.expanded {
     width: 100%;
   }
+  a.compact {
+    width: 100%;
+    min-height: 50px;
+    padding: 5px 8px;
+    gap: 8px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .compact .brand { width: 34px; height: 34px; border-radius: 8px; }
+  .compact .brand img { width: 21px; height: 25px; }
+  .compact .info { min-width: 0; }
+  .compact .info strong { font-size: 15px; }
+  .compact .info span { font-size: 11px; margin-top: 2px; }
+  .compact .get { padding: 8px 10px; font-size: 13px; white-space: nowrap; }
+  .compact .get svg { width: 16px; height: 16px; }
   @container (max-width:420px) {
-    a.quest-download {
+    a.quest-download:not(.compact) {
       flex-wrap: wrap;
       gap: 12px;
       padding: 14px;
     }
-    .get {
+    a:not(.compact) .get {
       width: 100%;
     }
-    .brand {
+    a:not(.compact) .brand {
       width: 54px;
       height: 54px;
     }
-    .info strong {
+    a:not(.compact) .info strong {
       font-size: 21px;
     }
-    .info span {
+    a:not(.compact) .info span {
       font-size: 12px;
     }
+  }
+  @container (max-width: 260px) {
+    a.compact { flex-wrap: wrap; }
+    .compact .get { width: 100%; }
   }
 </style>

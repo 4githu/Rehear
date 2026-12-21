@@ -14,12 +14,14 @@
 	import RegisterCompleteStep from "$lib/odi/components/login/RegisterCompleteStep.svelte";
 	import { odiuser } from "$lib/odi/stores";
 	import { API_BASE as API } from '$lib/config/api';
+	import Arrow from '$lib/odi/icons/auth/next-step.svg';
 
-	const steps = ["기본 정보 입력", "이메일 인증", "계정 생성 완료"];
+	const steps = ["기본 정보 입력", "훈련 목표 설정", "계정 생성 완료"];
 
 	let currentStep = $state(0);
 	let loading = $state(false);
 	let errorMessage = $state("");
+	let termsUnavailable = $state(false);
 
 	let name = $state("");
 	let email = $state("");
@@ -174,25 +176,23 @@
 		goto("/join");
 	}
 
-	function openTerm(type: "all" | "service" | "privacy" | "marketing") {
-		console.log("open term", type);
+	function openTerm() {
+		termsUnavailable = true;
 	}
 </script>
 
 <main class="register-page">
 	<header class="page-header">
-		<p class="page-label text-caption-main">Account Setup</p>
-
 		<div class="title-group">
 			<h1 class="text-title-main">{tr($siteLocale, "계정 생성하기")}</h1>
 			<p class="subtitle text-caption-main">{tr($siteLocale, "계정을 생성하고 Re:hear를 시작해보세요")}</p>
 		</div>
 	</header>
 
-	<AuthStepper steps={steps} currentStep={currentStep} />
+	<AuthStepper {steps} currentStep={currentStep === 2 ? 2 : 0} />
 
 	{#if errorMessage}
-		<p class="error-message text-caption-main">{errorMessage}</p>
+		<p class="error-message text-caption-main" role="alert">{errorMessage}</p>
 	{/if}
 
 	<section class="register-content">
@@ -207,10 +207,17 @@
 				bind:privacyAgreed
 				bind:marketingAgreed
 				{nameSuccess}
+				{emailValid}
+				{passwordValid}
 				{passwordError}
 				{passwordConfirmError}
 				onOpenTerm={openTerm}
 			/>
+			{#if termsUnavailable}
+				<p class="terms-status" role="status" data-api-gap="register-policy-text">
+					{$locale === 'en' ? 'The full policy text is currently unavailable.' : '약관 전문은 현재 제공되지 않아요.'}
+				</p>
+			{/if}
 		{:else if currentStep === 1}
 			<RegisterVerifyStep
 				{email}
@@ -224,13 +231,13 @@
 		{/if}
 	</section>
 
-	<footer class="page-actions">
+	<footer class="page-actions" class:form-actions={currentStep === 0}>
 		{#if currentStep === 0}
-			<Button variant="secondary" width="360px" onclick={() => goto("/login")}>
-				{tr($siteLocale, "이미 계정이 있어요")}
+			<Button variant="secondary" block onclick={() => goto("/login")}>
+				{copy($locale, "이전 단계")}
 			</Button>
 
-			<Button variant="primary" width="360px" disabled={!canSendCode} onclick={sendRegisterCode}>
+			<Button variant="primary" block trailingIcon={Arrow} disabled={!canSendCode} onclick={sendRegisterCode}>
 				{copy($locale, "다음 단계")}
 			</Button>
 		{:else if currentStep === 1}
@@ -252,38 +259,49 @@
 <style>
 	.register-page {
 		min-height: 100vh;
-		padding: 36px 48px 40px;
+		padding: 36px var(--odi-page-padding-inline) 40px;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-6);
 		background: var(--surface);
 	}
 
 	.page-header {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-6);
-	}
-
-	.page-label {
-		color: var(--primary);
+		margin: 0 0 16px;
 	}
 
 	.title-group {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: 8px;
+	}
+
+	.title-group h1 {
+		font-family: 'Noto Sans KR', var(--font-family);
+		color: #030812;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		translate: 0 1px;
 	}
 
 	.subtitle {
-		color: var(--text-secondary);
+		font-family: 'Noto Sans KR', var(--font-family);
+		color: #616678;
+		font-weight: 500;
+		line-height: 1.45;
+		letter-spacing: -0.01em;
 	}
 
 	.register-content {
 		width: 100%;
+		max-width: 1225px;
+		margin: 43px auto 0;
 	}
 
 	.error-message {
+		width: min(100%, 1223px);
+		margin-inline: auto;
 		padding: var(--space-4) var(--space-5);
 		border: 1px solid var(--accent-light-active);
 		border-radius: var(--radius-sm);
@@ -292,20 +310,46 @@
 	}
 
 	.page-actions {
-		margin-top: auto;
+		width: min(100%, 1223px);
+		margin: 39px auto 0;
 		display: flex;
 		justify-content: flex-end;
 		gap: var(--space-4);
-		padding: var(--space-4) 0 2px;
-		background: var(--surface);
-		position: sticky;
-		bottom: 0;
-		z-index: 2;
+	}
+	.form-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.page-actions :global(.block.secondary),
+	.page-actions :global(.primary:disabled) {
+		background: #caced9;
+		border-color: transparent;
+		color: #fff;
+	}
+	.page-actions :global(.block.secondary:hover) { background: #9ca4b8; }
+	.page-actions :global(.text-button) { font-weight: 400; line-height: 1.2; letter-spacing: -0.01em; }
+	.page-actions :global(.button .icon) { filter: brightness(0) invert(1); }
+	.terms-status {
+		padding: var(--space-4);
+		color: var(--text-secondary);
+		background: var(--blue-light);
+		border-radius: var(--radius-sm);
+	}
+
+	@media (min-width: 1550px) {
+		.title-group h1 { min-height: 55px; }
 	}
 
 	@media (max-width: 760px) {
-		.register-page { padding: 24px 16px; }
+		.register-page { padding-block: 24px; }
+		.subtitle { word-break: keep-all; overflow-wrap: anywhere; }
 		.page-actions { flex-direction: column-reverse; }
+		.form-actions { grid-template-columns: minmax(0, 1fr); }
 		.page-actions :global(.button) { width: 100% !important; }
+	}
+	@media (max-height: 850px), (max-width: 760px) {
+		.register-content { margin-top: 24px; }
+		.page-actions { margin-top: 24px; }
+		.error-message { overflow-wrap: anywhere; }
 	}
 </style>

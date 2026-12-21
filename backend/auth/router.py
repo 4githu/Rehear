@@ -4,9 +4,14 @@ from . import JMT
 from . import sushihash
 from pydantic import BaseModel, ConfigDict
 from fastapi import Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 import sqlite3
 import json
+import logging
+import secrets
+import time
+
+from . import apple
 
 from fastapi import Request
 
@@ -14,6 +19,7 @@ router = APIRouter(
     prefix="/auth",
     tags=["auth"]
 )
+logger = logging.getLogger(__name__)
 
 class LoginRequest(BaseModel):
     email: str
@@ -96,6 +102,67 @@ def _is_secure_request(request: Request) -> bool:
         return json.loads(request.headers.get("cf-visitor", "{}")).get("scheme") == "https" or request.url.scheme == "https"
     except (TypeError, json.JSONDecodeError):
         return request.url.scheme == "https"
+
+
+@router.get("/apple/status")
+def apple_status(request: Request):
+    return {"available": apple.AppleConfig.from_env() is not None and _is_secure_request(request)}
+
+
+@router.get("/apple/start")
+def apple_start(request: Request, link: bool = False):
+    config = apple.AppleConfig.from_env()
+    if config is None or not _is_secure_request(request):
+        raise HTTPException(status_code=503, detail="Apple login unavailable")
+    account_id = current_account_id(request) if link else None
+    url, cookie = apple.start(config, account_id)
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(apple.STATE_COOKIE, cookie, max_age=apple.STATE_LIFETIME,
+                        httponly=True, secure=True, samesite="none", path="/auth/apple/callback")
+    return response
+
+
+@router.post("/apple/callback")
+async def apple_callback(request: Request):
+    config = apple.AppleConfig.from_env()
+    response = RedirectResponse("/?apple_error=login_failed", status_code=303)
+    try:
+        if config is None or not _is_secure_request(request):
+            return response
+        form = await request.form()
+        state = apple.verify_state(request.cookies.get(apple.STATE_COOKIE, ""), str(form.get("state", "")))
+        if form.get("error") or not form.get("code"):
+            return response
+        account_id = state["account_id"]
+        if account_id is not None and current_account_id(request) != account_id:
+            return response
+        from starlette.concurrency import run_in_threadpool
+
+        claims = await run_in_threadpool(apple.exchange, config, str(form["code"]), state["nonce"])
+        email = str(claims.get("email") or "").strip().lower() if claims.get("email_verified") in (True, "true") else None
+        name = "Apple 사용자"
+        if form.get("user"):
+            try:
+                names = json.loads(str(form["user"])).get("name", {})
+                name = " ".join(str(names.get(part) or "").strip() for part in ("firstName", "lastName")).strip()[:100] or name
+            except (ValueError, AttributeError):
+                pass
+        password_hash = await run_in_threadpool(sushihash.make_hash, secrets.token_urlsafe(32))
+        status, user = await run_in_threadpool(
+            service.userdb.resolve_apple_identity, claims["sub"], email, name,
+            password_hash, int(time.time()), account_id,
+        )
+        if status == "ok":
+            response = RedirectResponse("/", status_code=303)
+            set_mainauth_cookie(response, request, user)
+        else:
+            response = RedirectResponse(f"/?apple_error={status}", status_code=303)
+        return response
+    except Exception as error:
+        logger.warning("Apple sign-in could not complete (%s)", type(error).__name__)
+        return response
+    finally:
+        response.delete_cookie(apple.STATE_COOKIE, path="/auth/apple/callback", secure=True, httponly=True, samesite="none")
 
 
 @router.post("/login")

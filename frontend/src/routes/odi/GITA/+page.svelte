@@ -157,10 +157,20 @@
 
 <style>
 	.page {
-		padding: var(--space-8);
+		padding-block: var(--space-8);
+		padding-inline: var(--odi-page-padding-inline);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-12);
+	}
+
+	.page :global(.slider) {
+		--slider-inline-start: 16px;
+		--slider-inline-end: 16px;
+	}
+
+	.page :global(.slider:not(.with-value) .slider-scale) {
+		padding-inline: 16px;
 	}
 
 	section {

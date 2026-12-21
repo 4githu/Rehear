@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
 
 export function load() {
-	throw redirect(307, '/rehear/presentation/setup');
+	throw redirect(307, '/GITA/rehear/presentation/setup');
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
+	import UploadBackground from '$lib/odi/assets/session-tip-upload.webp';
+	import AudienceBackground from '$lib/odi/assets/session-tip-audience.webp';
 
 	type Tip = {
 		title?: string;
@@ -10,17 +12,19 @@
 	let {
 		title,
 		description,
+		variant = 'audience',
 		tips = []
 	}: {
 		title: string;
 		description: string;
+		variant?: 'audience' | 'upload';
 		tips?: Tip[];
 	} = $props();
 </script>
 
-<SurfaceCard padding="43px 36px" minHeight="609px">
-	<aside class="tip-content">
-		<div class="background-shape"></div>
+<SurfaceCard padding="0" minHeight="609px">
+	<aside class="tip-content" class:upload={variant === 'upload'}>
+		<div class="background-shape" style:--illustration={'url(' + (variant === 'upload' ? UploadBackground : AudienceBackground) + ')'}></div>
 
 		<div class="content">
 			<h2 class="text-title-middle">
@@ -72,14 +76,23 @@
 
 		display: flex;
 		flex-direction: column;
+		padding: 43px 36px;
+	}
+
+	.content h2 {
+		color: #030812;
+		line-height: 1.2;
 	}
 
 	.main-description {
 		width: 100%;
 
-		margin-top: clamp(20px, 2.2vw, 36px);
+		margin-top: 22px;
 
 		color: #4522c4;
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 500;
+		letter-spacing: -0.01em;
 
 		line-height: 135%;
 	}
@@ -87,20 +100,24 @@
 	.tip-list {
 		display: flex;
 		flex-direction: column;
-		gap: clamp(20px, 2.2vw, 36px);
+		gap: 18px;
 
-		margin-top: clamp(36px, 5vw, 72px);
+		margin-top: 44px;
+	}
+
+	.upload .tip-list {
+		gap: 32px;
 	}
 
 	.tip-item {
 		display: flex;
 		align-items: flex-start;
-		gap: var(--space-5);
+		gap: 18px;
 	}
 
 	.tip-icon {
-		width: 36px;
-		height: 36px;
+		width: 26px;
+		height: 22px;
 
 		display: flex;
 		align-items: center;
@@ -110,10 +127,21 @@
 
 		border-radius: var(--radius-full);
 
-		background: rgba(128, 125, 254, 0.15);
+		background: transparent;
+	}
+
+	.upload .tip-icon {
+		width: 36px;
+		height: 36px;
+		background: rgb(128 125 254 / 15%);
 	}
 
 	.tip-icon img {
+		width: 18px;
+		height: 18px;
+	}
+
+	.upload .tip-icon img {
 		width: 22px;
 		height: 22px;
 	}
@@ -128,30 +156,45 @@
 	}
 
 	.tip-title {
-		color: var(--text-primary);
-		font-weight: var(--font-bold);
+		color: #030812;
+		font-size: var(--odi-font-16, 16px);
+		font-weight: 700;
 		line-height: 135%;
+		letter-spacing: -0.01em;
 	}
 
 	.tip-description {
-		color: var(--text-secondary);
+		color: #616678;
+		font-weight: 500;
+		font-size: var(--odi-font-16, 16px);
 		line-height: 135%;
+		letter-spacing: -0.01em;
 	}
 
 	.background-shape {
 		position: absolute;
-		right: -40px;
-		bottom: -90px;
+		inset: 0;
+		background: linear-gradient(to bottom, #fff 50%, rgb(255 255 255 / 30%)), var(--illustration) center bottom / cover no-repeat;
+	}
 
-		width: 390px;
-		height: 260px;
+	.upload .background-shape {
+		inset: auto 0 -33px auto;
+		width: max(100%, 445px);
+		aspect-ratio: 445 / 790;
+		background: linear-gradient(to bottom, #fff 50%, rgb(255 255 255 / 30%)), var(--illustration) center / cover no-repeat;
+	}
 
-		border-radius: 50% 50% 0 0;
+	@media (max-width: 640px) {
+		.content {
+			padding: 24px;
+		}
 
-		background:
-			radial-gradient(circle at 20% 48%, rgba(128, 125, 254, 0.2) 0 12%, transparent 13%),
-			radial-gradient(circle at 42% 55%, rgba(128, 125, 254, 0.16) 0 9%, transparent 10%),
-			radial-gradient(circle at 67% 62%, rgba(128, 125, 254, 0.14) 0 7%, transparent 8%),
-			linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(128, 125, 254, 0.16) 100%);
+		.tip-list {
+			margin-top: 28px;
+		}
+
+		.tip-item {
+			gap: 12px;
+		}
 	}
 </style>

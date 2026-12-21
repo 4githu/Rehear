@@ -5,6 +5,7 @@
 	import { onDestroy } from "svelte";
 
 	import "$lib/odi/styles/globals.css";
+	import { observeTypography } from '$lib/odi/styles/observeTypography';
 
 	import Button from "$lib/odi/components/common/Button.svelte";
 	import AuthStepper from "$lib/odi/components/login/AuthStepper.svelte";
@@ -191,7 +192,7 @@
 	}
 </script>
 
-<main class="register-page">
+<main class="register-page odi-independent-typography" use:observeTypography>
 	<header class="page-header">
 		<p class="page-label text-caption-main">Account Setup</p>
 
@@ -267,7 +268,7 @@
  .student-profile {margin-top:20px;padding:16px;border:1px solid #d8dce1;border-radius:8px;} .student-profile label {display:flex;gap:8px;margin:12px 0;align-items:center;} .student-profile input:not([type=checkbox]) {border:1px solid #d8dce1;padding:8px;min-width:0;}
 	.register-page {
 		min-height: 100vh;
-		padding: 36px 48px 40px;
+		padding: 36px clamp(20px, 3vw, 51px) 40px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
@@ -313,14 +314,18 @@
 		gap: var(--space-4);
 		padding: var(--space-4) 0 2px;
 		background: var(--surface);
-		position: sticky;
-		bottom: 0;
-		z-index: 2;
 	}
 
-	@media (max-width: 760px) {
-		.register-page { padding: 24px 16px; }
+	@media (min-width: 901px) {
+		.register-page { padding-inline: 5%; }
+	}
+	@media (max-width: 900px) {
 		.page-actions { flex-direction: column-reverse; }
 		.page-actions :global(.button) { width: 100% !important; }
 	}
+	@media (max-width: 760px) {
+		.register-page { padding-block: 24px; }
+	}
+	.register-page :global(.google-auth) { font-size: var(--odi-font-14, 14px); }
+	.register-page :global(.google-auth + p[role="alert"]) { font-size: var(--odi-font-13, 13px); }
 </style>

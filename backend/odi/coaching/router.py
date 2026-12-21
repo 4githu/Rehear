@@ -12,13 +12,14 @@ from fastapi import (
     Form,
     HTTPException,
     Request,
+    Response,
     UploadFile,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from odi.db import odidb as db
 from odi.db.router import get_user_id_from_jwt
 from odi.files.service import path_from_storage_path, STORAGE_ROOT, load_pdf_backend
-from .service import AVAILABLE, CATALOG, check_script, analyze_attempt, progress
+from .service import AVAILABLE, CATALOG, PRACTICE_AXES, PRACTICE_DIFFICULTIES, check_script, analyze_attempt, progress, recommended_missions, practice_available
 
 router = APIRouter(prefix="/coaching", tags=["coaching"])
 
@@ -79,6 +80,11 @@ def practice_list(request: Request):
                 (user,),
             )
         ]
+        reports = [dict(row) for row in conn.execute(
+            """SELECT session_id, feedback, CASE WHEN julianday(json_extract(feedback,'$.generation.generated_at')) IS NOT NULL
+                       THEN json_extract(feedback,'$.generation.generated_at') ELSE COALESCE(ended_at,created_at) END AS mission_start
+               FROM sessions WHERE user_id=? AND state='completed' AND feedback IS NOT NULL
+               ORDER BY julianday(mission_start) DESC, session_id DESC""", (user,))]
     for row in rows:
         row["feedback"] = json.loads(row["feedback"]) if row["feedback"] else None
     return {
@@ -88,19 +94,99 @@ def practice_list(request: Request):
                 "title": title,
                 "group": group,
                 "task": task,
-                "available": i in AVAILABLE,
+                "available": practice_available(i),
+                "execution_mode": "xr" if i == "gaze" else "web",
+                "axis": PRACTICE_AXES.get(i),
+                "difficulty": PRACTICE_DIFFICULTIES.get(i),
             }
             for i, title, group, task in CATALOG
         ],
         "attempts": rows,
         "progress": progress(rows),
+        "missions": recommended_missions(reports, rows),
     }
 
 
 class PracticeRunRequest(BaseModel):
     metric_id: str
     source_session_id: str | None = None
+    source_question_index: int | None = Field(default=None, ge=0)
     origin: str = "manual"
+
+
+class PracticeIncidentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_session_id: str = Field(min_length=1, max_length=200)
+    source_step: int = Field(ge=1, strict=True)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+def incident_sources(conn, user, session_id, step):
+    return conn.execute(
+        """SELECT segment.evc_session_id, segment.analysis_origin
+           FROM sessions AS session
+           JOIN presentation_reports AS report ON report.odi_session_id=session.session_id
+           JOIN presentation_segments AS segment ON segment.evc_session_id=report.evc_session_id
+           WHERE session.session_id=? AND session.user_id=? AND session.state='completed'
+           AND segment.owner_user_id=session.user_id AND segment.step=?
+           AND (report.expires_at IS NULL OR julianday(report.expires_at)>julianday('now'))
+           AND (segment.expires_at IS NULL OR julianday(segment.expires_at)>julianday('now'))""",
+        (session_id, user, step),
+    ).fetchall()
+
+
+def incident_response(conn, row):
+    sources = incident_sources(conn, row["user_id"], row["source_session_id"], row["source_step"])
+    source = next((item for item in sources if item["evc_session_id"] == row["evc_session_id"]), None)
+    available = source is not None and source["analysis_origin"] == "evc_live"
+    return {
+        "incident_id": row["incident_id"],
+        "source_status": "available" if available else "unavailable",
+        "unavailable_reason": None if available else ("source_segment_missing" if source is None else "source_origin_unknown"),
+        "source": {"source_session_id": row["source_session_id"], "evc_session_id": row["evc_session_id"],
+                   "source_step": row["source_step"]},
+    }
+
+
+@router.post("/practice/incidents", status_code=201)
+def create_practice_incident(payload: PracticeIncidentRequest, request: Request, response: Response):
+    user = str(get_user_id_from_jwt(request))
+    db.ensure_report_schema()
+    with db.get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute("SELECT * FROM practice_incidents WHERE user_id=? AND idempotency_key=?",
+                                (user, payload.idempotency_key)).fetchone()
+        if existing:
+            if (existing["source_session_id"], existing["source_step"]) != (payload.source_session_id, payload.source_step):
+                raise HTTPException(409, "같은 요청 ID에 다른 발표 구간을 사용할 수 없습니다.")
+            response.status_code = 200
+            return incident_response(conn, existing)
+        sources = incident_sources(conn, user, payload.source_session_id, payload.source_step)
+        if len(sources) != 1:
+            raise HTTPException(404, "원본 발표 구간을 찾을 수 없습니다.")
+        source = sources[0]
+        if source["analysis_origin"] != "evc_live":
+            raise HTTPException(422, "원본 발표 구간의 분석 출처를 확인할 수 없습니다.")
+        incident_id = str(uuid4())
+        conn.execute("""INSERT INTO practice_incidents(incident_id,user_id,source_session_id,evc_session_id,
+                        source_step,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?)""",
+                     (incident_id, user, payload.source_session_id, source["evc_session_id"], payload.source_step,
+                      payload.idempotency_key, db.utc_now()))
+        row = conn.execute("SELECT * FROM practice_incidents WHERE incident_id=?", (incident_id,)).fetchone()
+        return incident_response(conn, row)
+
+
+@router.get("/practice/incidents/{incident_id}")
+def get_practice_incident(incident_id: str, request: Request):
+    user = str(get_user_id_from_jwt(request))
+    db.ensure_report_schema()
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT * FROM practice_incidents WHERE incident_id=? AND user_id=?",
+                           (incident_id, user)).fetchone()
+        if row is None:
+            raise HTTPException(404, "훈련 참조 기록을 찾을 수 없습니다.")
+        return incident_response(conn, row)
 
 
 class FollowUpRequest(BaseModel):
@@ -128,10 +214,12 @@ def list_practice_runs(request: Request, limit: int = 50, offset: int = 0):
 def create_practice_run(payload: PracticeRunRequest, request: Request):
     user = str(get_user_id_from_jwt(request))
     db.ensure_report_schema()
-    if payload.metric_id not in AVAILABLE:
+    if not practice_available(payload.metric_id):
         raise HTTPException(422, "지원하지 않는 훈련입니다.")
     if payload.origin != "manual":
         raise HTTPException(422, "검증되지 않은 추천 출처입니다.")
+    if payload.source_question_index is not None and (payload.metric_id != "qa_answer_structure" or not payload.source_session_id):
+        raise HTTPException(422, "원본 리포트의 Q&A 질문이 필요합니다.")
     run_id = str(uuid4())
     with db.get_conn() as conn:
         if payload.source_session_id and not conn.execute(
@@ -139,11 +227,30 @@ def create_practice_run(payload: PracticeRunRequest, request: Request):
             (payload.source_session_id, user),
         ).fetchone():
             raise HTTPException(404, "원본 세션을 찾을 수 없습니다.")
+        question = None
+        if payload.source_question_index is not None:
+            try:
+                choices = [q for q in db.owned_report_questions(conn, user, payload.source_session_id) if q["index"] == payload.source_question_index]
+                if len(choices) != 1:
+                    raise LookupError("질문을 찾을 수 없습니다.")
+                question = choices[0]
+            except LookupError as error:
+                raise HTTPException(404, str(error)) from error
         conn.execute(
-            "INSERT INTO practice_runs(run_id,user_id,metric_id,source_session_id,origin,created_at) VALUES(?,?,?,?,?,?)",
-            (run_id, user, payload.metric_id, payload.source_session_id, payload.origin, db.utc_now()),
+            "INSERT INTO practice_runs(run_id,user_id,metric_id,source_session_id,origin,created_at,source_question_index,source_question_key) VALUES(?,?,?,?,?,?,?,?)",
+            (run_id, user, payload.metric_id, payload.source_session_id, payload.origin, db.utc_now(), payload.source_question_index, question["key"] if question else None),
         )
-    return {"run_id": run_id, "metric_id": payload.metric_id, "source_session_id": payload.source_session_id, "origin": payload.origin}
+    return {"run_id": run_id, "metric_id": payload.metric_id, "source_session_id": payload.source_session_id, "origin": payload.origin, "source_question": question}
+
+
+def run_source_question(conn, row):
+    if not row["source_question_key"] or not row["source_session_id"]:
+        return None
+    try:
+        return next((question for question in db.owned_report_questions(conn, row["user_id"], row["source_session_id"])
+                     if question["key"] == row["source_question_key"] and question["index"] == row["source_question_index"]), None)
+    except LookupError:
+        return None
 
 
 @router.get("/practice/runs/{run_id}")
@@ -154,6 +261,7 @@ def get_practice_run(run_id: UUID, request: Request):
         row = conn.execute("SELECT * FROM practice_runs WHERE run_id=? AND user_id=?", (str(run_id), user)).fetchone()
         if row is None:
             raise HTTPException(404, "연습 흐름을 찾을 수 없습니다.")
+        source_question = run_source_question(conn, row)
         stages = [dict(r) for r in conn.execute(
             "SELECT s.stage,a.attempt_id,a.state,a.score,a.target_seconds,a.duration_seconds,a.completed_at FROM practice_run_stages s JOIN practice_attempts a ON s.attempt_id=a.attempt_id WHERE s.run_id=? AND a.user_id=? ORDER BY CASE s.stage WHEN 'baseline' THEN 1 WHEN 'guided_practice' THEN 2 WHEN 'independent_retry' THEN 3 ELSE 4 END",
             (str(run_id), user),
@@ -166,7 +274,7 @@ def get_practice_run(run_id: UUID, request: Request):
             "SELECT f.stage,f.attempt_id FROM practice_run_failed_attempts f JOIN practice_attempts a ON a.attempt_id=f.attempt_id WHERE f.run_id=? AND a.user_id=? ORDER BY a.created_at,f.attempt_id",
             (str(run_id), user),
         )]
-    return {**dict(row), "stages": stages, "failed_stage_attempts": failed, "follow_up_sessions": followups}
+    return {**dict(row), "source_question": source_question, "stages": stages, "failed_stage_attempts": failed, "follow_up_sessions": followups}
 
 
 @router.post("/practice/runs/{run_id}/followups")
@@ -213,7 +321,7 @@ async def practice_attempt(
 ):
     user = str(get_user_id_from_jwt(request))
     db.ensure_report_schema()
-    if metric_id not in AVAILABLE or target_seconds not in (30, 60, 120, 180):
+    if not practice_available(metric_id) or target_seconds not in (30, 60, 120, 180):
         raise HTTPException(422, "지원하지 않는 훈련입니다.")
     if (run_id is None) != (stage is None) or (stage is not None and stage not in STAGES):
         raise HTTPException(422, "연습 흐름과 단계가 올바르지 않습니다.")
@@ -237,16 +345,24 @@ async def practice_attempt(
                 raise ValueError()
     except Exception:
         raise HTTPException(422, "1초 이상 3분 이내의 모노 WAV 녹음을 보내 주세요.")
+    if metric_id == "pronunciation" and duration > 30:
+        raise HTTPException(422, "발음 훈련은 30초 이내로 읽어 주세요.")
     key = str(attempt_id)
     request_hash = hashlib.sha256(data).hexdigest()
+    question_text = None
     with db.get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if run_id is not None:
-            run = conn.execute("SELECT metric_id FROM practice_runs WHERE run_id=? AND user_id=?", (str(run_id), user)).fetchone()
+            run = conn.execute("SELECT * FROM practice_runs WHERE run_id=? AND user_id=?", (str(run_id), user)).fetchone()
             if run is None:
                 raise HTTPException(404, "연습 흐름을 찾을 수 없습니다.")
             if run["metric_id"] != metric_id:
                 raise HTTPException(409, "연습 흐름의 역량이 다릅니다.")
+            if run["source_question_key"]:
+                source_question = run_source_question(conn, run)
+                if source_question is None:
+                    raise HTTPException(409, "원본 질문을 더 이상 확인할 수 없습니다.")
+                question_text = source_question["text"]
         prior = conn.execute(
             "SELECT * FROM practice_attempts WHERE attempt_id=?", (key,)
         ).fetchone()
@@ -308,6 +424,6 @@ async def practice_attempt(
                 else:
                     conn.execute("INSERT INTO practice_run_stages(run_id,stage,attempt_id) VALUES(?,?,?)", (str(run_id), stage, key))
     background_tasks.add_task(
-        analyze_attempt, key, data, metric_id, duration, target_seconds, language == "en"
+        analyze_attempt, key, data, metric_id, duration, target_seconds, question_text, english=language == "en"
     )
     return {"attempt_id": key, "state": "queued"}

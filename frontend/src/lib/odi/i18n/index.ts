@@ -2,8 +2,8 @@ import { writable } from 'svelte/store';
 
 export type Locale = 'ko' | 'en';
 export const translations = {
-  ko: { language: '언어', newSession: '새 세션', home: '홈', templates: '템플릿', reports: '리포트', practice: '내 연습', signIn: '로그인', signInHint: '로그인이 필요해요', user: '사용자', level: '새싹 보이스', closeSidebar: '사이드바 접기', openSidebar: '사이드바 열기', closeMenu: '메뉴 닫기' },
-  en: { language: 'Language', newSession: 'New session', home: 'Home', templates: 'Templates', reports: 'Reports', practice: 'My practice', signIn: 'Sign in', signInHint: 'Sign in to get started', user: 'User', level: 'Sprout Voice', closeSidebar: 'Collapse sidebar', openSidebar: 'Open sidebar', closeMenu: 'Close menu' }
+  ko: { language: '언어', newSession: 'New Session', home: 'home', templates: 'Favorites', reports: 'Report', practice: 'My Practice', signIn: '로그인', signInHint: '로그인이 필요해요', user: '사용자', level: '새싹 보이스', closeSidebar: '사이드바 접기', openSidebar: '사이드바 열기', closeMenu: '메뉴 닫기' },
+  en: { language: 'Language', newSession: 'New Session', home: 'home', templates: 'Favorites', reports: 'Report', practice: 'My Practice', signIn: 'Sign in', signInHint: 'Sign in to get started', user: 'User', level: 'Sprout Voice', closeSidebar: 'Collapse sidebar', openSidebar: 'Open sidebar', closeMenu: 'Close menu' }
 } as const;
 export type MessageKey = keyof typeof translations.ko;
 const localeStore = writable<Locale>('ko');

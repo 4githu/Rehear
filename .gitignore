@@ -23,6 +23,19 @@ media/
 project.inlang/cache/
 **/newrepo
 
+# Local development plans, design review captures, and verification evidence
+/docs/rehear-*-plan.md
+/docs/rehear-remaining-issues-checklist.md
+/docs/rehear-remaining-issues-validation.md
+/docs/rehear-apple-and-policy-handoff.md
+/docs/rehear-web-unity-handoff.md
+/docs/rehear-screen-review.md
+/docs/api-gaps.md
+/docs/api-gap-51.html
+/docs/api-gap-51-assets/
+/docs/final-validation.md
+/verification/
+
 # Assets belonging to the original shared site's other products
 /frontend/src/lib/server/assets/
 /frontend/static/docs/

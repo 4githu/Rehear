@@ -61,8 +61,8 @@ assert provider.evaluate({}) == "ok"
 assert calls[0]["model"] == "gpt-6-luna"
 assert calls[0]["reasoning_effort"] == "none"
 '''
-    env = {'PATH': os.environ.get('PATH', ''), 'OPENAI_API_KEY': 'synthetic',
-           'OPENAI_EVC_MODEL': 'gpt-6-luna', 'OPENAI_EVC_REASONING_EFFORT': 'none'}
+    env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP') if name in os.environ}
+    env.update(OPENAI_API_KEY='synthetic', OPENAI_EVC_MODEL='gpt-6-luna', OPENAI_EVC_REASONING_EFFORT='none')
     subprocess.run([sys.executable, '-c', script], env=env, check=True)
 
 

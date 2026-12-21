@@ -29,7 +29,7 @@
 	} = $props();
 </script>
 
-<SurfaceCard padding="36px" minHeight="609px">
+<SurfaceCard padding="43px 36px 36px" minHeight="609px">
 	<div class="basic-info-content">
 		<CompanyInfoSection
 			bind:company
@@ -52,6 +52,21 @@
 	.basic-info-content {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-16);
+		gap: 81px;
+	}
+
+	@media (max-width: 1400px) {
+		.basic-info-content {
+			gap: 48px;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.basic-info-content {
+			gap: 32px;
+		}
+	}
+	@media (max-height: 850px) {
+		.basic-info-content { gap: 32px; }
 	}
 </style>

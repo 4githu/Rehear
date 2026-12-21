@@ -24,6 +24,7 @@
 	type="button"
 	class="session-type-card clickable"
 	class:selected
+	aria-pressed={selected}
 	onclick={onselect}
 >
 	{#if badge}
@@ -35,7 +36,7 @@
 				class="type-image"
 				src={image}
 				alt=""
-				decoding="async"
+				decoding="sync"
 			/>
 		</div>
 
@@ -54,10 +55,7 @@
 		</div>
 
 		<div class="arrow-button">
-			<img
-				src={grayright}
-				alt=""
-			/>
+			<span class="arrow-icon" style:--arrow={'url(' + JSON.stringify(grayright) + ')'} aria-hidden="true"></span>
 		</div>
 	</div>
 </button>
@@ -65,11 +63,13 @@
 <style>
 	.session-type-card {
 		position: relative;
+		isolation: isolate;
 		box-sizing: border-box;
-		width: 280px;
-		height: 304px;
+		width: 240px;
+		max-width: 100%;
+		min-height: 301px;
 
-		padding: 16px 20px 14px;
+		padding: 10px 14px 14px;
 
 		background: var(--surface);
 
@@ -93,17 +93,17 @@
 		border-radius: var(--radius-full);
 		background: var(--primary);
 		color: var(--text-on-primary);
-		font-size: 11px;
+		font-size: var(--odi-font-11, 11px);
 		font-weight: var(--font-bold);
 	}
 
 	.session-type-card:hover {
 		border-color: var(--primary);
-		background: var(--blue-light);
+		background: #dce1ff;
 	}
 
 	.session-type-card.selected {
-		background: var(--blue-light);
+		background: #dce1ff;
 
 		border-color: var(--primary);
 
@@ -118,63 +118,70 @@
 		flex-direction: column;
 		align-items: center;
 
-		gap: 10px;
+		gap: 0;
 	}
 
 	.image-wrap {
-		flex: 0 0 96px;
+		flex: 0 0 143px;
 		width: 100%;
-		height: 96px;
+		height: 143px;
 
 		display: flex;
 		align-items: center;
 		justify-content: center;
-
-		background: var(--surface);
 
 		transition: var(--transition-fast);
 	}
 
 	.session-type-card:hover .image-wrap,
 	.session-type-card.selected .image-wrap {
-		background: var(--blue-light);
+		background: transparent;
 	}
 
 	.type-image {
 		max-width: 100%;
-		width: 96px;
-		height: 96px;
+		width: 143px;
+		height: 143px;
+		mix-blend-mode: multiply;
 
 		object-fit: contain;
 	}
 
 	.text-group {
 		width: 100%;
-		min-height: 104px;
+		min-height: 95px;
 
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 
-		gap: 6px;
+		gap: 8px;
 
 		text-align: center;
 	}
 
 	.text-title-small {
 		margin: 0;
-		color: var(--text-primary);
+		color: #030812;
+		font-weight: 700;
+		line-height: 1.35;
+		letter-spacing: -0.01em;
 
 		transition: var(--transition-fast);
 	}
 
 	.description {
 		margin: 0;
-		color: var(--text-secondary);
+		max-width: 210px;
+		color: #616678;
+		font-size: var(--odi-font-16, 16px);
+		font-weight: 500;
 
-		line-height: 145%;
+		line-height: 135%;
+		letter-spacing: -0.01em;
 
 		white-space: pre-line;
+		word-break: keep-all;
 
 		transition: var(--transition-fast);
 	}
@@ -182,14 +189,14 @@
 	.meta {
 		margin: 0;
 		color: var(--primary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		font-weight: var(--font-medium);
 	}
 
 	.arrow-button {
-		flex: 0 0 28px;
-		width: 28px;
-		height: 28px;
+		flex: 0 0 36px;
+		width: 36px;
+		height: 36px;
 
 		display: flex;
 		align-items: center;
@@ -198,9 +205,10 @@
 		margin-top: 0;
 
 		border: 1px solid var(--cool-grey);
+		color: #616678;
 		border-radius: var(--radius-full);
 
-		background: var(--surface);
+		background: transparent;
 
 		transition:
 			border-color var(--transition-fast),
@@ -211,13 +219,14 @@
 	.session-type-card:hover .arrow-button,
 	.session-type-card.selected .arrow-button {
 		border-color: var(--primary);
+		color: var(--primary);
 	}
 
-	.arrow-button img {
-		width: 14px;
-		height: 14px;
-
-		object-fit: contain;
+	.arrow-icon {
+		width: 24px;
+		height: 24px;
+		mask: var(--arrow) center / contain no-repeat;
+		background: currentColor;
 	}
 
 	.session-type-card:active {

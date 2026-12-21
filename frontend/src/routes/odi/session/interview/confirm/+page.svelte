@@ -2,13 +2,18 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
 	import TemplateSaveBar from '$lib/odi/components/session/TemplateSaveBar.svelte';
-	import { goto } from '$app/navigation';
 
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
 	import SessionConfirmCard from '$lib/odi/components/session/SessionConfirmCard.svelte';
+	import interviewPreview from '$lib/odi/assets/session-interview-preview.webp';
+	import { goggle } from '$lib/odi/icons';
+	import sessiontime from '$lib/odi/icons/figma-ui/session-summary-voice.svg';
+	import audiencenum from '$lib/odi/icons/figma-ui/session-summary-audience.svg';
+	import audiencepersona from '$lib/odi/icons/figma-ui/session-summary-persona.svg';
+	import interviewFormat from '$lib/odi/icons/figma-ui/session-summary-interview.svg';
 
-	import { template, session } from '$lib/odi/stores';
+	import { template } from '$lib/odi/stores';
 	const draft = $derived($template?.type === 'interview' ? $template : null);
 	const applicationInfo = $derived({
 		company: draft?.environment.company_name ?? '',
@@ -16,13 +21,15 @@
 		position: draft?.environment.position ?? ''
 	});
 	const sessionSummary = $derived([
-		{ label: '면접 시간', value: `${draft?.environment.duration_minutes ?? 0}분` },
+		{ label: '면접 시간', icon: sessiontime, value: `${draft?.environment.duration_minutes ?? 0}분` },
 		{
 			label: '면접 형식',
+			icon: interviewFormat,
 			value: `${draft?.environment.interview_context ?? ''}, ${draft?.environment.interviewer_count ?? 0}명`
 		},
 		{
 			label: '면접관 페르소나',
+			icon: audiencenum,
 			value:
 				(
 					{ hr: '인사담당자', practical: '실무자', executive: '임원', mixed: '혼합' } as Record<
@@ -35,6 +42,7 @@
 		},
 		{
 			label: '면접 스타일',
+			icon: audiencepersona,
 			value:
 				(
 					{ friendly: '친근한', neutral: '일반적', critical: '비판적', pressure: '압박' } as Record<
@@ -46,24 +54,9 @@
 				''
 		}
 	]);
-	let busy = $state(false),
-		error = $state('');
-	async function startSession() {
-		if (busy || !draft) return;
-		busy = true;
-		error = '';
-		try {
-			await session.startFromCurrentTemplate();
-			await goto('/waitvr?mode=regular');
-		} catch (e) {
-			error = e instanceof Error ? e.message : '세션을 시작하지 못했습니다.';
-		} finally {
-			busy = false;
-		}
-	}
 </script>
 
-<section class="session-page">
+<main class="session-page setup-page interview-confirm">
 	<header class="page-header">
 		<p class="text-caption-main eyebrow">Session Setup</p>
 
@@ -71,14 +64,14 @@
 			<h1 class="text-title-main">Ready for Re:hear 🌟</h1>
 
 			<p class="text-caption-main description">
-				{tr($siteLocale, "모든 설정이 완료되었어요. 대기 중인 AI 면접관과 함께 실전 같은 면접 연습을 시작해보세요!")}
+				{$siteLocale === 'en' ? 'Save your interview settings for when VR interview practice becomes available.' : '면접 환경을 저장해 두고 VR 면접 연습이 출시되면 이용할 수 있습니다.'}
 			</p>
 		</div>
 	</header>
 
 	<SurfaceCard padding="11px" minHeight="111px">
 		<div class="application-card">
-			<p class="text-body-medium label">{tr($siteLocale, "지원 정보")}</p>
+			<p class="text-body-medium label">{tr($siteLocale, "면접 정보")}</p>
 
 			<div class="application-values">
 				<p>{applicationInfo.company}</p>
@@ -90,21 +83,20 @@
 		</div>
 	</SurfaceCard>
 
-	<SessionConfirmCard items={sessionSummary} />
+	<SessionConfirmCard previewImage={interviewPreview} previewAlt={copy($locale, "면접 세션 미리보기")} items={sessionSummary} />
 
 	<div class="start-area">
-		<a class="edit-environment" href="/session/interview">{copy($locale, "환경 수정하기")}</a>
-		<Button width="462px" onclick={startSession} disabled={busy || !draft}
-			>{busy ? tr($siteLocale, "세션 준비 중…") : tr($siteLocale, "이 환경으로 세션 시작")}</Button
+		<Button width="464px" size="lg" leadingIcon={goggle} iconSize={36} disabled={true}
+			>{$siteLocale === 'en' ? 'Coming soon' : '준비 중'}</Button
 		>
-		{#if error}<p role="alert">{error}</p>{/if}
 
 		<p class="text-body-medium start-helper">
-			{tr($siteLocale, "클릭하면 가상 면접 환경으로 이동하여 세션을 시작합니다.")}
+			{$siteLocale === 'en' ? 'VR interview practice is coming soon.' : 'VR 면접 연습은 준비 중입니다.'}
 		</p>
 	</div>
+	<a class="edit-environment" href="/session/interview">{copy($locale, "환경 수정하기")}</a>
 	<TemplateSaveBar />
-</section>
+</main>
 
 <style>
 	.edit-environment {
@@ -114,6 +106,12 @@
 		color: var(--primary);
 		text-decoration: none;
 		text-align: center;
+		align-self: center;
+		margin-top: 52px;
+	}
+
+	.interview-confirm :global(.surface-card:has(.confirm-card)) {
+		margin-top: 22px;
 	}
 	.session-page {
 		width: 100%;
@@ -176,7 +174,7 @@
 		color: var(--text-primary);
 
 		font-family: var(--font-family);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 		line-height: 140%;
 
@@ -192,22 +190,33 @@
 
 		gap: var(--space-4);
 
-		margin-top: var(--space-5);
+		margin-top: 49px;
 	}
 
 	.start-area :global(.button) {
 		max-width: 100%;
 	}
 
+	.start-area :global(.text-button-start) {
+		font-family: '42dot Sans', var(--font-family);
+		font-size: var(--odi-font-22, 22px);
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+	}
+
 	.start-helper {
-		color: var(--text-secondary);
+		color: #81838f;
 		text-align: center;
-		line-height: 1.45;
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 
 		.application-card {
@@ -218,7 +227,7 @@
 		.application-values {
 			align-items: flex-start;
 			justify-content: flex-start;
-			font-size: 18px;
+			font-size: var(--odi-font-22, 18px);
 			text-align: left;
 		}
 	}

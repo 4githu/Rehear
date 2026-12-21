@@ -1,18 +1,21 @@
 // src/lib/odi/stores/session.ts
 
 import { withTemplateMutation } from '../domain/templateMutation';
+import { audienceCountDefault, isAudienceCount } from '../domain/audienceCount';
+import { isSupportedPresentationPlace } from '../domain/presentationEnvironment';
 import { API_BASE as API } from '$lib/config/api';
 
 import { get, writable } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { odiuser, type JsonObject } from './odiuser';
-import { template } from './template';
+import { template, type OdiTemplate } from './template';
 import {
 	deletePresentationData,
 	publishPresentationData
 } from '$lib/odi/firebase/session-materials';
 
 export type PreSessionState = 'waiting' | 'running' | 'finished' | 'expired' | 'cancelled';
+type PinOrigin = 'initial' | 'regenerated';
 
 export type OdiPreSession = {
 	pin_code: string;
@@ -21,6 +24,7 @@ export type OdiPreSession = {
 	state: PreSessionState;
 	expires_at: string;
 	created_at: string;
+	template_snapshot?: OdiTemplate | null;
 	report_status?: 'not_started' | 'queued' | 'generating' | 'ready' | 'failed';
 	report_error?: string | null;
 	provisional_scores?: { source_segment_count: number; overall_score: number; engagement: number; clarity: number; credibility: number } | null;
@@ -40,6 +44,7 @@ export type OdiSession = {
 	created_at: string;
 	updated_at: string;
 	comparison?: JsonObject;
+	report_retry_pin?: string | null;
 };
 
 export type OdiFileBundle = {
@@ -63,6 +68,7 @@ export type SessionMediaInput = {
 
 type SessionStoreState = {
 	pin_code: string | null;
+	pinOrigin: PinOrigin;
 	pre_session: OdiPreSession | null;
 	current_session: OdiSession | null;
 	sessions: OdiSession[];
@@ -72,6 +78,7 @@ type SessionStoreState = {
 
 const initialState: SessionStoreState = {
 	pin_code: null,
+	pinOrigin: 'initial',
 	pre_session: null,
 	current_session: null,
 	sessions: [],
@@ -81,6 +88,28 @@ const initialState: SessionStoreState = {
 
 const store = writable<SessionStoreState>(initialState);
 let pollingGeneration = 0;
+const preparedPinKey = 'rehear.prepared-pin.v1';
+
+function rememberPreparedPin(userId: string, pin: string, origin: PinOrigin) {
+	try {
+		globalThis.sessionStorage?.setItem(preparedPinKey, JSON.stringify({ userId, pin, origin }));
+	} catch {
+		// The in-memory flow remains usable when browser storage is disabled.
+	}
+}
+
+function forgetPreparedPin() {
+	try { globalThis.sessionStorage?.removeItem(preparedPinKey); } catch {}
+}
+
+function readPreparedPin(): { userId: string; pin: string; origin: PinOrigin } | null {
+	try {
+		const saved = JSON.parse(globalThis.sessionStorage?.getItem(preparedPinKey) ?? 'null');
+		if (saved && typeof saved.userId === 'string' && typeof saved.pin === 'string' && /^\d{4}$/.test(saved.pin) &&
+			(saved.origin === 'initial' || saved.origin === 'regenerated')) return saved;
+	} catch {}
+	return null;
+}
 
 async function fetchJson(res: Response) {
 	const data = await res.json().catch(() => null);
@@ -137,6 +166,20 @@ export const session = {
 		store.set(initialState);
 		startRequestId = '';
 		startFingerprint = '';
+		forgetPreparedPin();
+	},
+
+	async restorePreparedPin() {
+		const saved = readPreparedPin();
+		if (!saved) return false;
+		const user = odiuser.get() ?? (await odiuser.checkAccess()).user;
+		if (!user || user.user_id !== saved.userId) {
+			forgetPreparedPin();
+			return false;
+		}
+		const preSession = await this.refreshPreSession(saved.pin);
+		store.update(state => ({ ...state, pinOrigin: saved.origin }));
+		return Boolean(preSession);
 	},
 
 	async saveCurrentTemplateForHandoff() {
@@ -144,11 +187,16 @@ export const session = {
 		return template.saveToRecent();
 	},
 
-	async startFromCurrentTemplate(expires_minutes = 30) {
+	async startFromCurrentTemplate(expires_minutes = 30, pinOrigin: PinOrigin = 'initial') {
 		return withTemplateMutation(async () => {
 			const { user } = await ensureSessionContext();
 
 			const draft = template.get();
+			if (draft?.type === 'interview') throw new Error('면접 VR 연습은 준비 중입니다.');
+			if (draft?.type === 'presentation' && !isSupportedPresentationPlace(draft.environment.place)) throw new Error('지원되는 발표 환경인 세미나실을 선택해 주세요.');
+			if (draft?.type === 'presentation' && !isAudienceCount(draft.audience?.audience_count === undefined ? audienceCountDefault : draft.audience.audience_count)) {
+				throw new Error('청중 규모를 4~10명으로 다시 선택해 주세요.');
+			}
 			const fingerprint = JSON.stringify(draft);
 			if (startFingerprint !== fingerprint) {
 				startRequestId = crypto.randomUUID();
@@ -178,8 +226,9 @@ export const session = {
 			}
 
 			const preparedTemplate = data.template?.template;
-			if (preparedTemplate?.type === 'presentation') {
+			if (draft?.type === 'presentation') {
 				try {
+					if (preparedTemplate?.type !== 'presentation') throw new Error('서버에서 준비된 발표 세션을 받지 못했습니다.');
 					await publishPresentationData(String(data.pin_code), preparedTemplate);
 				} catch (error) {
 					await this.updatePreSessionState(String(data.pin_code), 'cancelled').catch(
@@ -197,27 +246,40 @@ export const session = {
 			store.update((state) => ({
 				...state,
 				pin_code: data.pin_code,
+				pinOrigin,
 				pre_session: preSession,
 				current_session: null,
 				file_bundle: data.file_bundle ?? null
 			}));
+			rememberPreparedPin(user.user_id, String(data.pin_code), pinOrigin);
 
 			return preSession;
 		});
 	},
 
-	async startExperiencePresentation(expires_minutes = 30) {
+	async startExperiencePresentation(expires_minutes = 30, pinOrigin: PinOrigin = 'initial') {
 		const { currentTemplate } = await ensureSessionContext();
 		if (currentTemplate.type !== 'presentation' || !currentTemplate.files.slide?.storage_path) {
 			throw new Error('발표 자료와 청중 설정을 먼저 완료해주세요.');
 		}
 		// Experience uses the same immutable PIN and Firebase handoff as regular VR.
-		return this.startFromCurrentTemplate(expires_minutes);
+		return this.startFromCurrentTemplate(expires_minutes, pinOrigin);
+	},
+
+	async regeneratePin(experience: boolean) {
+		const previous = get(store).pre_session;
+		if (previous?.state === 'waiting') {
+			await this.updatePreSessionState(previous.pin_code, 'cancelled');
+			await deletePresentationData(previous.pin_code).catch(error => console.warn('취소한 Firebase 발표 데이터를 정리하지 못했습니다.', error));
+		}
+		this.clear();
+		return experience ? this.startExperiencePresentation(30, 'regenerated') : this.startFromCurrentTemplate(30, 'regenerated');
 	},
 
 	async refreshPreSession(pinCode?: string) {
 		const current = get(store);
 		const targetPin = pinCode ?? current.pin_code;
+		const generation = pollingGeneration;
 
 		if (!targetPin) {
 			throw new Error('조회할 pin_code가 없습니다.');
@@ -230,11 +292,14 @@ export const session = {
 		const data = await fetchJson(res);
 		const preSession = data.pre_session as OdiPreSession;
 
-		store.update((state) => ({
-			...state,
-			pin_code: preSession.pin_code,
-			pre_session: preSession
-		}));
+		if (generation === pollingGeneration) {
+			store.update((state) => ({
+				...state,
+				pin_code: preSession.pin_code,
+				pinOrigin: state.pin_code === preSession.pin_code ? state.pinOrigin : 'initial',
+				pre_session: preSession
+			}));
+		}
 
 		return preSession;
 	},
@@ -282,6 +347,15 @@ export const session = {
 				}
 
 				const preSession = await this.refreshPreSession(pinCode);
+				if (generation !== pollingGeneration) return null;
+
+				if (
+					preSession.report_status === 'failed' ||
+					preSession.state === 'expired' ||
+					preSession.state === 'cancelled'
+				) {
+					return preSession;
+				}
 
 				if (preSession.state === 'finished' && preSession.session_id) {
 					if (!handoffCleared) {
@@ -294,10 +368,6 @@ export const session = {
 					if (preSession.report_status !== 'queued' && preSession.report_status !== 'generating') {
 						return preSession;
 					}
-				}
-
-				if (preSession.state === 'expired' || preSession.state === 'cancelled') {
-					throw new Error(`pre_session 상태가 ${preSession.state}입니다.`);
 				}
 
 				await sleep(intervalMs);
@@ -379,13 +449,13 @@ export const session = {
 		return fetchJson(res);
 	},
 
-	async retryReport(pinCode: string, plannedSeconds = 0, qaSeconds = 0) {
+	async retryReport(pinCode: string, plannedSeconds = 0, qaSeconds = 0, requestId: string = crypto.randomUUID()) {
 		const res = await fetch(`${API}/odi/db/pre-sessions/${pinCode}/report/retry`, {
 			method: 'POST',
 			credentials: 'include',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
-				request_id: crypto.randomUUID(),
+				request_id: requestId,
 				planned_seconds: plannedSeconds,
 				qa_seconds: qaSeconds
 			})

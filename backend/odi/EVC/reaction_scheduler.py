@@ -248,16 +248,19 @@ class AudienceReactionScheduler:
         # partner must independently pass the same rear-seat/state/cooldown gates.
         partner = None
         if selection.action and selection.action.behavior_id == "ACT_08":
-            rear = sorted((l for l in self.listeners.values() if l.agent.profile.row == "rear"),
-                          key=lambda l: l.agent.agent_id)
             clip = next(c for c in self.catalog.actions if c.variation_id == selection.action.variation_id)
-            # Adjacent registry pairs (0,1), (2,3), ...; an odd tail stays unpaired.
-            rear_index = next((i for i, l in enumerate(rear) if l is listener), None)
-            if rear_index is not None and (rear_index ^ 1) < len(rear):
-                possible = rear[rear_index ^ 1]
-                if action_clip_matches(clip, possible.agent, context, candidates.event_signals,
-                        possible.agent.previous_dominant_axis, candidates.direction, now):
-                    partner = possible
+            possible = None
+            if agent.profile.seat_id is not None:
+                possible = self.listeners.get(agent.profile.conversation_partner_id)
+            else:
+                rear = sorted((l for l in self.listeners.values() if l.agent.profile.row == "rear"),
+                              key=lambda l: l.agent.agent_id)
+                rear_index = next((i for i, l in enumerate(rear) if l is listener), None)
+                if rear_index is not None and (rear_index ^ 1) < len(rear):
+                    possible = rear[rear_index ^ 1]
+            if possible and action_clip_matches(clip, possible.agent, context, candidates.event_signals,
+                    possible.agent.previous_dominant_axis, candidates.direction, now):
+                partner = possible
             if partner is None:
                 selection = replace(selection, action=None)
 

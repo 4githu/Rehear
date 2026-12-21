@@ -117,10 +117,13 @@ def bind_db(monkeypatch, path):
     template, pin = create_linked_pre_session(path)
     odidb.claim_pre_session(pin, db_path=path)
     # Existing repository injects db_path at these storage seams.
-    names = ["upsert_presentation_segment", "list_presentation_segments", "list_presentation_reactions",
+    names = ["upsert_presentation_segment", "list_presentation_segments", "list_owned_presentation_segments",
+        "list_presentation_reactions",
         "get_pre_session_by_pin", "get_template", "get_evc_session_id_by_pre_session_pin",
-        "start_report_job", "finish_linked_pre_session", "fail_report_job",
-        "save_presentation_qa", "get_presentation_qa"]
+        "claim_report_context", "get_linked_report_state", "finish_linked_pre_session", "fail_report_context",
+        "claim_report_reassessment", "finish_report_reassessment",
+        "save_presentation_qa", "get_presentation_qa", "save_pending_audio_recovery",
+        "get_pending_audio_recovery", "clear_pending_audio_recovery"]
     for name in names:
         original = getattr(odidb, name)
         def bound(*args, _fn=original, **kwargs):
@@ -162,6 +165,82 @@ def test_recovery_restores_qa_and_order(monkeypatch, tmp_path):
         assert [h.answer for h in result.report.qa_history] == ["합성 답변"] * 2
         assert [h.question_index for h in result.report.qa_history] == [0, 1]
         assert result.report.qa_feedback.questions[1].question == expected_questions[1]["question"]
+        assert result.report.qa_feedback.questions[0].source_steps == [1]
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("path", ["finish", "retry", "retry-after-disconnect", "retry-after-report-failure"])
+def test_report_can_use_transcript_after_answer_submission_is_cancelled(monkeypatch, tmp_path, path):
+    from fastapi import HTTPException
+    from odi.EVC import answer_service
+    from odi.EVC.report_schema import ReportFinishRequest
+    from odi.EVC.report_v2 import report_service
+    from odi.EVC.tests.test_answer_service import setup, wav
+
+    async def run():
+        template, pin = bind_db(monkeypatch, tmp_path / "cancelled-answer.db")
+        store, record, token = await setup(2)
+        record.owner_user_id, record.template_id, record.pre_session_pin = "owner", template, pin
+        record.step = 1
+        record.report_segments = [segment(1, .5, 5)]
+        odidb.upsert_presentation_segment(evc_session_id=str(record.session_id), step=1,
+            segment=record.report_segments[0].model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+        generating = asyncio.Event()
+
+        async def transcribe(_):
+            return "전사가 저장된 답변"
+
+        async def generate(*args, **kwargs):
+            generating.set()
+            await asyncio.Future()
+
+        monkeypatch.setattr(answer_service, "generate_questions", generate)
+        monkeypatch.setenv("EVC_REPORT_POLICY_MODE", "legacy")
+        monkeypatch.setattr(report_service, "provider_setting", lambda *_: "")
+        answer_args = dict(session_id=record.session_id, token=token, index=0, request_id=uuid4(),
+            audio=wav(), transcriber=transcribe, store=store, next_audience_id="audience_02")
+        answer = asyncio.create_task(answer_service.submit_answer(**answer_args))
+
+        async def finish():
+            if path == "finish":
+                return await report_service.finish_session_with_report(session_id=record.session_id, token=token,
+                    payload=ReportFinishRequest(request_id=uuid4()), store=store)
+            return await report_service.recover_pre_session_report(
+                pin_code=pin, owner_user_id="owner", request_id=uuid4(), store=store,
+            )
+
+        try:
+            await asyncio.wait_for(generating.wait(), timeout=5)
+            with pytest.raises(report_service.ReportGenerationInProgressError):
+                await finish()
+        finally:
+            answer.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await answer
+
+        if path == "retry-after-disconnect":
+            await store.delete_session(record.session_id, token)
+        if path == "retry-after-report-failure":
+            async def fail_report(*args, **kwargs):
+                raise RuntimeError("synthetic report failure")
+
+            with monkeypatch.context() as m:
+                m.setattr(report_service, "_generate_from_snapshot", fail_report)
+                with pytest.raises(RuntimeError, match="synthetic report failure"):
+                    await finish()
+            with pytest.raises(HTTPException) as error:
+                await asyncio.wait_for(answer_service.submit_answer(**answer_args), timeout=5)
+            assert error.value.status_code == 409
+
+        report = (await finish()).report
+        assert [(row.question, row.answer) for row in report.qa_feedback.questions] == [
+            ("기존 질문 1?", "전사가 저장된 답변"),
+        ]
+        if path == "retry":
+            with pytest.raises(HTTPException) as error:
+                await asyncio.wait_for(answer_service.submit_answer(**answer_args), timeout=5)
+            assert error.value.status_code == 409
+
     asyncio.run(run())
 
 
@@ -253,10 +332,12 @@ def test_migrated_case_and_measurement_inventory():
 
 def test_cli_delete_does_not_break_product(tmp_path):
     import shutil
+    import tempfile
     root = Path(__file__).resolve().parents[3]
     for name in ("rehear_ai", "odi", "auth"):
         shutil.copytree(root / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__", "*.db"))
-    env = {**os.environ, "PYTHONPATH": str(tmp_path), "PYTHONPYCACHEPREFIX": str(tmp_path / "bytecode")}
+    env = {**os.environ, "PYTHONPATH": str(tmp_path), "PYTHONPYCACHEPREFIX": str(tmp_path / "bytecode"),
+           "REHEAR_ODI_DB_PATH": str(tmp_path / "offline-odi.db"), "REHEAR_DATA_ROOT": str(tmp_path / "data")}
     code = "from rehear_ai.factory import create_engine; from odi.EVC import pipeline, answer_service; from odi.EVC.report_service import recover_pre_session_report"
     result = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True)
     assert result.returncode == 0, result.stderr.decode()
@@ -266,10 +347,46 @@ def test_cli_delete_does_not_break_product(tmp_path):
     paths = [str(p.relative_to(tmp_path)) for p in sorted((tmp_path / "odi/EVC/tests").glob("test_*.py"))
              if p.name not in excluded]
     plugin = tmp_path / "offline_product.py"
-    plugin.write_text("import socket\ndef blocked(*a, **kw): raise AssertionError('network forbidden')\n"
-                      "def pytest_sessionstart(session): socket.socket.connect=blocked; socket.create_connection=blocked\n")
-    products = subprocess.run([sys.executable, "-m", "pytest", "-p", "offline_product", "-q", *paths],
-        cwd=tmp_path, env={**env, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}, capture_output=True, text=True, timeout=60)
+    plugin.write_text("""import ipaddress
+import socket
+
+original_connect = socket.socket.connect
+original_connect_ex = socket.socket.connect_ex
+original_create = socket.create_connection
+
+def require_local(address):
+    # Windows asyncio creates its wakeup socket pair through loopback TCP.
+    if isinstance(address, tuple):
+        host = address[0]
+        if host == 'localhost':
+            return
+        try:
+            if ipaddress.ip_address(host).is_loopback:
+                return
+        except ValueError:
+            pass
+    raise AssertionError('external network forbidden')
+
+def connect(sock, address):
+    require_local(address)
+    return original_connect(sock, address)
+
+def connect_ex(sock, address):
+    require_local(address)
+    return original_connect_ex(sock, address)
+
+def create_connection(address, *args, **kwargs):
+    require_local(address)
+    return original_create(address, *args, **kwargs)
+
+def pytest_sessionstart(session):
+    socket.socket.connect = connect
+    socket.socket.connect_ex = connect_ex
+    socket.create_connection = create_connection
+""", encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix="r") as child_tmp:
+        products = subprocess.run([sys.executable, "-m", "pytest", "-p", "offline_product", "--basetemp", child_tmp, "-q", *paths],
+            cwd=tmp_path, env={**env, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}, capture_output=True, text=True, timeout=240)
     assert products.returncode == 0, products.stdout + products.stderr
     import re
     passed = re.search(r"(\d+) passed", products.stdout)
@@ -405,7 +522,9 @@ def test_initial_questions_persist_before_ready(monkeypatch, tmp_path):
         result = await generate_session_questions(**args)
         assert await generate_session_questions(**args) == result
         state = odidb.get_presentation_qa(str(record.session_id), owner_user_id="owner", pre_session_pin=pin)
-        assert state["questions"] == [q.model_dump(mode="json") for q in questions]
+        assert state["questions"] == [q.model_dump(mode="json") for q in result.questions]
+        for question in state["questions"]:
+            assert question["source_evidence"] == [{"step": 1, "quote": record.transcript_segments[0].text}]
         assert state["generation_request_id"] == str(args["request_id"]) and provider.calls == 1
     asyncio.run(run())
 
@@ -519,3 +638,176 @@ def test_qa_transaction_failure_restored_retry_and_retention(monkeypatch, tmp_pa
         assert odidb.get_presentation_qa(str(record.session_id), owner_user_id="owner", pre_session_pin=pin) is None
     asyncio.run(run())
 
+
+
+def test_completed_report_reassessment_is_owned_idempotent_and_preserves_valid_feedback(monkeypatch, tmp_path):
+    from collections import Counter
+    from odi.EVC.report_v2 import report_service as service
+    from odi.EVC.report_v2.report_draft import DraftQaAssessment, ValidatedReportDraft, validate_qa_assessments
+    from odi.EVC.tests.test_answer_service import setup, wav, Provider
+    from odi.EVC.answer_service import submit_answer
+    from odi.EVC.report_schema import ReportFinishRequest
+
+    async def run():
+        db = tmp_path / "reassessment.db"
+        template, pin = bind_db(monkeypatch, db)
+        store, record, token = await setup(2)
+        record.owner_user_id, record.template_id, record.pre_session_pin = "owner", template, pin
+        odidb.bind_pre_session_evc(pin, str(record.session_id), db_path=db)
+        record.report_segments = [segment(1, .5, 10)]
+        record.step = 1
+        odidb.upsert_presentation_segment(evc_session_id=str(record.session_id), step=1,
+            segment=record.report_segments[0].model_dump(mode="json"), owner_user_id="owner", pre_session_pin=pin)
+        replies = iter(["First answer with a genuine reason.", "Second recorded answer with evidence."])
+        async def transcribe(_):
+            return next(replies)
+        for i in range(2):
+            await submit_answer(session_id=record.session_id, token=token, index=i, request_id=uuid4(),
+                audio=wav(), transcriber=transcribe, provider=Provider(), store=store,
+                next_audience_id="audience_02" if i == 0 else "")
+        def validated(history):
+            items = [DraftQaAssessment(question_index=turn.question_index, answer_quote_index=0,
+                scores={"understanding": 75, "clarity": 75, "evidence": 50}, strength="Strong reason",
+                improvement="Add detail", suggested_answer=None) for turn in history]
+            assessed, states = validate_qa_assessments(items, history, Counter())
+            return ValidatedReportDraft((), {}, qa_assessments=assessed, qa_outcomes=states)
+        async def partial(*, qa_history, **_):
+            return validated(qa_history[:1])
+        async def failed_narrative(*args, **kwargs):
+            raise service.ReportInsightProviderError("failure")
+        monkeypatch.setenv("EVC_REPORT_POLICY_MODE", "active")
+        monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+        monkeypatch.setattr(service, "generate_policy_report", partial)
+        monkeypatch.setattr(service, "generate_report_insight", failed_narrative)
+        first = await service.finish_session_with_report(session_id=record.session_id, token=token,
+            store=store, payload=ReportFinishRequest(request_id=uuid4()))
+        assert first.report.evaluation.status == "partial"
+        assert first.report.evaluation.evaluated_questions == 1
+        previous = first.report.qa_feedback.questions[0].model_dump()
+        request = uuid4()
+        started, proceed = asyncio.Event(), asyncio.Event()
+        call_indices = []
+        async def targeted(*, history, **_):
+            call_indices.append([turn.question_index for turn in history])
+            started.set()
+            await proceed.wait()
+            return validated(history)
+        async def success(*args, **kwargs):
+            return AIInsight(title="Recovered title", description="Recovered narrative")
+        monkeypatch.setattr(service, "generate_targeted_qa", targeted)
+        monkeypatch.setattr(service, "generate_report_insight", success)
+        async def retry(req=request, owner="owner"):
+            return await service.recover_pre_session_report(pin_code=pin, owner_user_id=owner, request_id=req, store=store)
+        task = asyncio.create_task(retry())
+        await asyncio.wait_for(started.wait(), 5)
+        try:
+            assert odidb.get_session(first.persistent_session_id, db_path=db)["feedback"]["evaluation"]["status"] == "retrying"
+            assert odidb.get_pre_session_by_pin(pin, db_path=db)["report_status"] == "ready"
+            with pytest.raises(service.ReportGenerationInProgressError):
+                await retry(uuid4())
+            with pytest.raises(PermissionError):
+                await retry(uuid4(), "intruder")
+        finally:
+            proceed.set()
+        result = await task
+        assert result.persistent_session_id == first.persistent_session_id
+        assert result.report.evaluation.status == "complete"
+        assert result.report.qa_feedback.questions[0].model_dump() == previous
+        assert result.report.qa_feedback.questions[1].answer_quote in result.report.qa_feedback.questions[1].answer
+        assert result.report.score == first.report.score
+        assert result.report.ai_insight.title == "Recovered title"
+        again = await retry()
+        assert again.report == result.report
+        assert (await retry(uuid4())).report == result.report
+        assert call_indices == [[1]]
+        with odidb.get_conn(db) as conn:
+            assert conn.execute("SELECT count(*) FROM sessions").fetchone()[0] == 1
+            assert conn.execute("SELECT count(*) FROM presentation_reports").fetchone()[0] == 1
+    asyncio.run(run())
+
+
+def test_completed_report_with_expired_sources_becomes_unrecoverable(monkeypatch, tmp_path):
+    from odi.EVC.report_v2 import report_service as service
+    path = tmp_path / "expired-sources.db"
+    template, pin = bind_db(monkeypatch, path)
+    evc_id = str(uuid4())
+    odidb.bind_pre_session_evc(pin, evc_id, db_path=path)
+    identity = dict(pin_code=pin, evc_session_id=evc_id, owner_user_id="owner", template_id=template)
+    claim = odidb.claim_report_context(**identity, request_id="original", lease_seconds=120, snapshot={"version": 1})
+    feedback = aggregate_report(segments=[segment(1,.5,5)]).model_dump(mode="json")
+    saved = odidb.finish_linked_pre_session(pin_code=pin,user_id="owner",template_id=template,
+        evc_session_id=evc_id,report_request_id=claim["request_id"],report_lease_token=claim["lease_token"],feedback=feedback)
+    async def no_provider(*args, **kwargs):
+        pytest.fail("No provider call may be made after the sources expire")
+    monkeypatch.setattr(service, "generate_report_insight", no_provider)
+    monkeypatch.setattr(service, "generate_targeted_qa", no_provider)
+    result = asyncio.run(service.recover_pre_session_report(pin_code=pin,owner_user_id="owner",request_id=uuid4()))
+    assert result.persistent_session_id == saved
+    assert result.report.evaluation.status == "unrecoverable"
+    assert not result.report.evaluation.retryable
+    assert result.report.score.model_dump() == feedback["score"]
+
+
+def test_observed_qa_timeline_is_persisted_and_retry_safe(monkeypatch, tmp_path):
+    from fastapi import HTTPException
+    from pydantic import ValidationError
+    from odi.EVC.schema import QuestionAnswerTiming
+    from odi.EVC.tests.test_answer_service import setup, wav, Provider
+    from odi.EVC.answer_service import submit_answer
+    from odi.EVC.qa_persistence import restore_qa_state
+    from odi.EVC.report_v2 import report_service
+
+    def times(qs, qe, ans, end):
+        return QuestionAnswerTiming(question_start_sec=qs, question_end_sec=qe,
+            answer_start_sec=ans, answer_end_sec=end, question_audio_duration_sec=qe-qs)
+    with pytest.raises(ValidationError):
+        times(80, 90, 89, 100)
+    async def run():
+        path = tmp_path / "observed-qa.db"
+        template, pin = bind_db(monkeypatch, path)
+        store, record, token = await setup(2)
+        record.owner_user_id, record.template_id, record.pre_session_pin = "owner", template, pin
+        odidb.bind_pre_session_evc(pin, str(record.session_id), db_path=path)
+        record.step = 1
+        record.accepted_client_time_s = 100
+        record.report_segments = [segment(1, .5, 100)]
+        odidb.upsert_presentation_segment(evc_session_id=str(record.session_id), step=1,
+            segment=record.report_segments[0].model_dump(mode="json"),owner_user_id="owner",pre_session_pin=pin)
+        calls = []
+        async def stt(_):
+            calls.append(1)
+            return "Recorded evidence"
+        args = dict(session_id=record.session_id, token=token, audio=wav(), transcriber=stt, provider=Provider(), store=store)
+        request_id = uuid4()
+        timing = times(105, 117, 120, 138)
+        with pytest.raises(HTTPException) as early:
+            await submit_answer(**args, index=0, request_id=request_id, timing=times(90, 95, 100, 103), next_audience_id="audience_02")
+        assert early.value.status_code == 422
+        first = await submit_answer(**args,index=0,request_id=request_id,timing=timing,next_audience_id="audience_02")
+        assert await submit_answer(**args,index=0,request_id=request_id,timing=timing,next_audience_id="audience_02") == first
+        with pytest.raises(HTTPException) as changed:
+            await submit_answer(**args,index=0,request_id=request_id,timing=times(105,117,120,139),next_audience_id="audience_02")
+        assert changed.value.status_code == 409
+        with pytest.raises(HTTPException) as overlapping:
+            await submit_answer(**args,index=1,request_id=uuid4(),timing=times(137,141,142,150))
+        assert overlapping.value.status_code == 422
+        await submit_answer(**args,index=1,request_id=uuid4(),timing=times(144,150,151,162))
+        assert len(calls) == 2
+        record.qa_answers = {}
+        restore_qa_state(record)
+        assert record.qa_answers[0]["timing"] == timing.model_dump(mode="json")
+        monkeypatch.setattr(report_service, "provider_setting", lambda _: None)
+        result = await report_service.finish_session_with_report(session_id=record.session_id,token=token,
+            payload=report_service.ReportFinishRequest(request_id=uuid4()),store=store)
+        first, second = result.report.qa_feedback.questions
+        assert (first.question_start_sec, first.question_end_sec, first.answer_start_sec, first.answer_end_sec, first.time_sec) == (105,117,120,138,120)
+        assert first.question_audio_duration_sec == 12 and first.answer_duration_sec < 18
+        assert result.report.qa_feedback.answer_speed_score is None
+        assert result.report.qa_feedback.answer_speed_reason == "insufficient_timing_data"
+        assert result.report.score.presenter_percentile_reason == "insufficient_comparison_data"
+        assert second.answer_start_sec == second.time_sec == 151
+        raw = odidb.get_session(result.persistent_session_id, db_path=path)["feedback"]
+        assert raw["qa_feedback"]["questions"][0]["answer_end_sec"] == 138
+        legacy = report_service._build_qa_feedback([report_service.QuestionAnswerEvidence(question_index=0,question="Old",answer="Record",answer_duration_sec=5)],100,None)
+        assert legacy.questions[0].time_sec == 100 and legacy.questions[0].answer_start_sec is None
+    asyncio.run(run())

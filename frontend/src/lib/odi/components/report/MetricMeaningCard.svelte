@@ -97,21 +97,21 @@
 	.eyebrow {
 		margin-bottom: 6px;
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 		font-weight: var(--font-bold);
 		letter-spacing: 0.08em;
 	}
 
 	h2 {
 		color: var(--brand-black);
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		font-weight: var(--font-bold);
 	}
 
 	.guide-copy {
 		max-width: 480px;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.5;
 		text-align: right;
 	}
@@ -166,13 +166,13 @@
 
 	h3 {
 		color: var(--brand-black);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-bold);
 	}
 
 	.metric-heading strong {
 		color: var(--primary);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		white-space: nowrap;
 	}
 
@@ -180,7 +180,7 @@
 	.criteria,
 	.result {
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		line-height: 1.55;
 		word-break: keep-all;
 	}
@@ -201,7 +201,7 @@
 		display: block;
 		margin-bottom: 4px;
 		color: var(--brand-black);
-		font-size: 13px;
+		font-size: var(--odi-font-13, 13px);
 	}
 
 	@container (max-width: 860px) {

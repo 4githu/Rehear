@@ -70,7 +70,7 @@
 		border-radius: var(--radius-sm);
 		background: #fff8df;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	.generation-notice strong {

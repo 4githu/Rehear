@@ -3,6 +3,7 @@ import io
 import json
 import re
 import threading
+import time
 import wave
 
 import azure.cognitiveservices.speech as sdk
@@ -12,17 +13,19 @@ from fastapi import HTTPException
 _recognition_lock = threading.Lock()
 
 
-def recognize(data, key, region, *, detailed=False, language="ko-KR"):
+def recognize(data, key, region, *, detailed=False, language="ko-KR", timeout_s=None):
     # Shared by presentation segments and Q&A; protect the F0 resource across threads.
-    if not _recognition_lock.acquire(timeout=30):
+    deadline = time.monotonic() + timeout_s if timeout_s is not None else None
+    lock_timeout = min(30, timeout_s) if timeout_s is not None else 30
+    if not _recognition_lock.acquire(timeout=lock_timeout):
         raise HTTPException(429, "Azure recognition is busy; retry shortly")
     try:
-        return _recognize(data, key, region, detailed=detailed, language=language)
+        return _recognize(data, key, region, detailed=detailed, language=language, deadline=deadline)
     finally:
         _recognition_lock.release()
 
 
-def _recognize(data, key, region, *, detailed=False, language="ko-KR"):
+def _recognize(data, key, region, *, detailed=False, language="ko-KR", deadline=None):
     if not re.fullmatch(r"[a-z0-9]+", region):
         raise HTTPException(503, "Invalid Azure region")
     with wave.open(io.BytesIO(data), "rb") as wav:
@@ -68,7 +71,8 @@ def _recognize(data, key, region, *, detailed=False, language="ko-KR"):
         for offset in range(0, len(pcm), 8192):
             stream.write(pcm[offset:offset + 8192])
         stream.close()
-        if not done.wait(max(60, duration + 60)):
+        wait_seconds = max(0.0, deadline - time.monotonic()) if deadline is not None else max(60, duration + 60)
+        if not done.wait(wait_seconds):
             raise HTTPException(504, "Azure STT timed out")
         if failures:
             raise HTTPException(502, "Azure STT failed: " + failures[0])

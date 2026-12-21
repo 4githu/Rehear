@@ -112,7 +112,7 @@
 		border-radius: var(--radius-sm);
 		background: #fff8df;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	.generation-notice strong {
@@ -139,20 +139,20 @@
 		border-radius: var(--radius-full);
 		background: var(--brand-dark);
 		color: var(--lime);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		font-weight: var(--font-bold);
 	}
 
 	.section-heading p {
 		margin-bottom: 2px;
 		color: var(--primary);
-		font-size: 12px;
+		font-size: var(--odi-font-12, 12px);
 		font-weight: var(--font-bold);
 	}
 
 	.section-heading h2 {
 		color: var(--brand-black);
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		font-weight: var(--font-bold);
 	}
 
@@ -192,7 +192,7 @@
 
 	@container (max-width: 520px) {
 		.section-heading h2 {
-			font-size: 20px;
+			font-size: var(--odi-font-24, 20px);
 		}
 
 		.key-result-card,

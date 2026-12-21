@@ -57,7 +57,7 @@
 		border-radius: var(--radius-full);
 
 		background: var(--surface);
-		border: 1px solid var(--border);
+		border: 1px solid #caced9;
 
 		transition:
 			background var(--transition-fast),
@@ -72,9 +72,12 @@
 	}
 
 	.step-number {
-		font-size: 20px;
-		font-weight: var(--font-medium);
-		color: var(--text-secondary);
+		font-family: var(--font-family);
+		font-size: var(--odi-font-20, 20px);
+		font-weight: 500;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		color: #616678;
 
 		transition: color var(--transition-fast);
 	}
@@ -85,17 +88,26 @@
 
 	.label {
 		max-width: 100%;
-		line-height: 1.35;
+		min-height: 24px;
+		font-size: var(--odi-font-18, 18px);
+		line-height: 1.33;
+		letter-spacing: -0.01em;
 		word-break: keep-all;
 		text-align: center;
 		transition: color var(--transition-fast);
 	}
 
 	.label.inactive {
-		color: var(--text-secondary);
+		font-family: '42dot Sans', var(--font-family);
+		font-weight: 500;
+		line-height: 1.35;
+		color: #616678;
 	}
 
 	.label.active {
-		color: var(--brand-black);
+		font-family: 'Noto Sans KR', var(--font-family);
+		font-weight: 700;
+		line-height: 1.2;
+		color: #030812;
 	}
 </style>

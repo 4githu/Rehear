@@ -3,6 +3,38 @@
    typography.css
    ========================================================== */
 
+@font-face {
+	font-family: 'Pretendard';
+	src: url('/fonts/PretendardVariable.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 45 930;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Noto Sans KR';
+	src: url('/fonts/NotoSansKR-Variable.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: '42dot Sans';
+	src: url('/fonts/42dotSans-Variable.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 300 800;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Archivo Black';
+	src: url('/fonts/ArchivoBlack-Regular.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
 :root {
 	/* ======================================================
 	   Font Family
@@ -212,4 +244,83 @@
 	font-weight: var(--font-medium);
 
 	line-height: var(--line-height-auto);
+}
+
+/* Penpot sizes use the content box after the approved blank gutters.
+   A missing unit lets each declaration use its existing reflow size. */
+:where(.odi-typography-layout > :not(.sidebar, .sidebar-open, .sidebar-backdrop), .odi-independent-typography) {
+	--odi-font-3: calc(3 * var(--odi-font-unit));
+	--odi-font-7-6: calc(7.6 * var(--odi-font-unit));
+	--odi-font-10: calc(10 * var(--odi-font-unit));
+	--odi-font-11: calc(11 * var(--odi-font-unit));
+	--odi-font-12: calc(12 * var(--odi-font-unit));
+	--odi-font-13: calc(13 * var(--odi-font-unit));
+	--odi-font-13-28: calc(13.28 * var(--odi-font-unit));
+	--odi-font-14: calc(14 * var(--odi-font-unit));
+	--odi-font-15: calc(15 * var(--odi-font-unit));
+	--odi-font-16: calc(16 * var(--odi-font-unit));
+	--odi-font-17: calc(17 * var(--odi-font-unit));
+	--odi-font-18: calc(18 * var(--odi-font-unit));
+	--odi-font-19: calc(19 * var(--odi-font-unit));
+	--odi-font-19-94: calc(19.94 * var(--odi-font-unit));
+	--odi-font-20: calc(20 * var(--odi-font-unit));
+	--odi-font-21-86: calc(21.86 * var(--odi-font-unit));
+	--odi-font-22: calc(22 * var(--odi-font-unit));
+	--odi-font-23: calc(23 * var(--odi-font-unit));
+	--odi-font-24: calc(24 * var(--odi-font-unit));
+	--odi-font-25: calc(25 * var(--odi-font-unit));
+	--odi-font-26: calc(26 * var(--odi-font-unit));
+	--odi-font-27: calc(27 * var(--odi-font-unit));
+	--odi-font-28: calc(28 * var(--odi-font-unit));
+	--odi-font-28-48: calc(28.48 * var(--odi-font-unit));
+	--odi-font-29: calc(29 * var(--odi-font-unit));
+	--odi-font-30: calc(30 * var(--odi-font-unit));
+	--odi-font-31: calc(31 * var(--odi-font-unit));
+	--odi-font-32: calc(32 * var(--odi-font-unit));
+	--odi-font-34: calc(34 * var(--odi-font-unit));
+	--odi-font-36: calc(36 * var(--odi-font-unit));
+	--odi-font-38: calc(38 * var(--odi-font-unit));
+	--odi-font-40: calc(40 * var(--odi-font-unit));
+	--odi-font-42: calc(42 * var(--odi-font-unit));
+	--odi-font-44: calc(44 * var(--odi-font-unit));
+	--odi-font-46: calc(46 * var(--odi-font-unit));
+	--odi-font-48: calc(48 * var(--odi-font-unit));
+	--odi-font-53: calc(53 * var(--odi-font-unit));
+	--odi-font-64: calc(64 * var(--odi-font-unit));
+	--odi-font-78: calc(78 * var(--odi-font-unit));
+	--odi-font-86: calc(86 * var(--odi-font-unit));
+	--odi-font-128: calc(128 * var(--odi-font-unit));
+	--odi-font-150: calc(150 * var(--odi-font-unit));
+	--odi-font-190: calc(190 * var(--odi-font-unit));
+	font-size: var(--odi-font-16, 1rem);
+}
+
+/* Initial render uses the layout formula until the actual content box is observed. */
+@media (min-width: 1066.667px) {
+	.odi-typography-layout:not(.sidebar-expanded),
+	.odi-independent-typography {
+		--odi-font-unit: calc(90vw / 1517.4);
+	}
+}
+
+@media (min-width: calc(1066.667px + clamp(198px, calc(90vw - 138.3333333dvh), 324px))) {
+	.odi-typography-layout.sidebar-expanded {
+		--odi-font-unit: calc((100vw - var(--sidebar-width)) * .9 / 1517.4);
+	}
+}
+
+/* Size names remain shared with the existing design-system text classes. */
+:where(.odi-typography-layout > :not(.sidebar, .sidebar-open, .sidebar-backdrop), .odi-independent-typography) {
+	--title-main-size: var(--odi-font-42, clamp(32px, 2.25vw, 42px));
+	--title-middle-size: var(--odi-font-26, clamp(22px, 1.55vw, 26px));
+	--title-small-size: var(--odi-font-20, clamp(18px, 1.25vw, 20px));
+	--title-xs-size: var(--odi-font-18, 18px);
+	--body-size: var(--odi-font-18, clamp(16px, 1.05vw, 18px));
+	--body-large-size: var(--odi-font-22, clamp(19px, 1.25vw, 22px));
+	--body-xl-size: var(--odi-font-32, clamp(26px, 1.8vw, 32px));
+	--button-size: var(--odi-font-18, clamp(16px, 1.05vw, 18px));
+	--button-start-size: var(--odi-font-22, clamp(18px, 1.25vw, 22px));
+	--caption-nav-size: var(--odi-font-14, 14px);
+	--caption-size: var(--odi-font-16, clamp(14px, 0.95vw, 16px));
+	--caption-main-size: var(--odi-font-20, clamp(17px, 1.15vw, 20px));
 }

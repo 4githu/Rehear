@@ -22,6 +22,7 @@ from odi.EVC.schema import (
     MtDtEvaluation,
     SmartStartOptions,
     SpeechMetrics,
+    SegmentContext,
 )
 from odi.EVC.session_store import SessionStore, session_store
 
@@ -74,6 +75,8 @@ def test_report_aggregation_builds_frontend_contract() -> None:
     assert report.duration.actual_seconds == 12
     assert report.generation.source_segment_count == 2
     assert report.score.percentile is None
+    assert report.score.presenter_percentile is None
+    assert report.score.presenter_percentile_reason == "insufficient_comparison_data"
     assert report.audience_analysis.graph[-1].time_sec == 12
     assert all(item.source_step in {1, 2} for item in report.timeline)
     assert [item.evidence_id for item in report.evidence] == ["segment-1", "segment-2"]
@@ -98,6 +101,16 @@ def test_report_aggregation_builds_frontend_contract() -> None:
     assert "average_scores" not in serialized["score_card"]
     assert "previous_session_delta" not in serialized["score"]
     assert report.recommended_trainings
+
+
+def test_report_timeline_preserves_measured_head_direction_and_missing_data():
+    measured = segment(1, 0.8, 5.0)
+    measured.context = SegmentContext(language="ko-KR", client_time_s=5, audience_gaze_ratio=0.625)
+    unknown = segment(2, -0.8, 10)
+    unknown.context = SegmentContext(language="ko-KR", client_time_s=10)
+    result = aggregate_report(segments=[measured, unknown])
+    assert result.generation.language == "ko-KR"
+    assert {item.source_step: item.audience_gaze_ratio for item in result.timeline} == {1: 0.625, 2: None}
 
 
 def test_detail_metric_catalog_is_complete_and_display_metadata_is_not_persisted() -> None:

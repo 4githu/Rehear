@@ -243,9 +243,10 @@
 		display: inline-flex;
 		flex-direction: column;
 		box-sizing: border-box;
-		width: 228px;
-		padding: 12px;
-		gap: 8px;
+		width: var(--nav-dropdown-width, 228px);
+		max-width: 100%;
+		padding: var(--nav-item-padding, 12px);
+		gap: var(--nav-item-gap, 8px);
 		border-radius: var(--radius-sm);
 		background: var(--purple-dark);
 		box-shadow: 0 14px 36px rgba(3, 4, 40, 0.32);
@@ -258,7 +259,7 @@
 		justify-content: space-between;
 		box-sizing: border-box;
 		width: 100%;
-		height: 50px;
+		height: var(--nav-row-height, 50px);
 		padding: 9px 8px;
 		color: var(--surface);
 		border-radius: var(--radius-sm);
@@ -273,12 +274,12 @@
 		display: flex;
 		align-items: center;
 		min-width: 0;
-		gap: 10px;
+		gap: var(--nav-item-gap, 10px);
 	}
 
 	.profile-icon {
-		width: 32px;
-		height: 32px;
+		width: var(--nav-avatar-size, 32px);
+		height: var(--nav-avatar-size, 32px);
 		flex-shrink: 0;
 	}
 
@@ -291,7 +292,7 @@
 	}
 
 	.info span {
-		max-width: 132px;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -302,7 +303,7 @@
 	}
 
 	.arrow {
-		font-size: 20px;
+		font-size: var(--nav-label-size, 20px);
 		line-height: 1;
 	}
 

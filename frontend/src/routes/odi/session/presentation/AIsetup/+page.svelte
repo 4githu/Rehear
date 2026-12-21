@@ -4,7 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 
-	import { template, type PresentationTemplate } from '$lib/odi/stores';
+	import { odiuser, template, type PresentationTemplate } from '$lib/odi/stores';
+	import { audienceCountDefault, isAudienceCount } from '$lib/odi/domain/audienceCount';
 	import ProgressStepper from '$lib/odi/components/session/ProgressStepper.svelte';
 	import Button from '$lib/odi/components/common/Button.svelte';
 	import TipCard from '$lib/odi/components/session/TipCard.svelte';
@@ -26,6 +27,7 @@
 
 	let personaType = $state('' as PersonaType);
 	let audienceSize = $state(0);
+	let previousInvalidAudience = $state<string | null>(null);
 	let expertiseLevel = $state(0);
 	let interestLevel = $state(0);
 
@@ -74,7 +76,12 @@
 		return '중간';
 	}
 
-	onMount(() => {
+	onMount(() => { void initialize(); });
+	async function initialize() {
+		if (!template.get()) {
+			await odiuser.requireUser();
+			template.loadFromRecent();
+		}
 		const draft = getPresentationDraft();
 		if (draft === null) {
 			void goto('/session/presentation/upload');
@@ -82,27 +89,30 @@
 		}
 
 		personaType = toPersonaType(draft.audience.audience_type);
-		audienceSize = draft.audience.audience_count || 6;
-		expertiseLevel = toLevelNumber(draft.audience.expertise_level) || 2;
-		interestLevel = toLevelNumber(draft.audience.interest_level) || 2;
+		const savedAudience = draft.audience.audience_count === undefined ? audienceCountDefault : draft.audience.audience_count;
+		if (isAudienceCount(savedAudience)) audienceSize = savedAudience;
+		else previousInvalidAudience = String(savedAudience);
+		expertiseLevel = toLevelNumber(draft.audience.expertise_level);
+		interestLevel = toLevelNumber(draft.audience.interest_level);
 
 		ready = true;
-	});
+	}
 
 	$effect(() => {
 		if (!ready) return;
 
 		template.patchAudience({
 			audience_type: toAudienceType(personaType),
-			audience_count: audienceSize,
+			...(isAudienceCount(audienceSize) ? { audience_count: audienceSize } : {}),
 			expertise_level: toLevelText(expertiseLevel),
 			interest_level: toLevelText(interestLevel)
 		});
 	});
 
-	const canNext = $derived(personaType !== '' && expertiseLevel >= 1 && interestLevel >= 1);
+	const canNext = $derived(personaType !== '' && isAudienceCount(audienceSize) && expertiseLevel >= 1 && interestLevel >= 1);
 
 	async function goNext() {
+		if (!canNext) return;
 		if (isSaving || !template.get()?.files.slide?.storage_path) {
 			await goto('/session/presentation/upload');
 			return;
@@ -124,7 +134,7 @@
 	}
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -137,6 +147,9 @@
 	</header>
 
 	<ProgressStepper {steps} currentStep={2} />
+	{#if previousInvalidAudience !== null && !isAudienceCount(audienceSize)}
+		<p class="save-error" role="alert">{copy($locale, '이전 청중 규모는 현재 회의실 지원 범위를 벗어납니다. 4~10명 중 다시 선택해 주세요.')} ({previousInvalidAudience})</p>
+	{/if}
 
 	<section class="content-grid">
 		<PresentationAISettingCard
@@ -247,7 +260,7 @@
 	.save-error {
 		margin: auto 0;
 		color: var(--accent);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	@media (max-width: 1180px) {
@@ -258,7 +271,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.page-actions {
 			align-items: stretch;

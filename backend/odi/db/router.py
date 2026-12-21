@@ -29,6 +29,7 @@ from odi.db.schema import (
     TemplateCreateRequest,
     TemplateUpdateRequest,
     UserCreateRequest,
+    WeeklyGoalRequest,
 )
 from odi.EVC.report_schema import ReportFinishResponse, ReportRecoveryRequest
 from odi.EVC.report_service import recover_pre_session_report
@@ -212,6 +213,21 @@ def join_odi(
         "user": user,
     }
 
+@router.get("/me/dashboard-activity")
+def dashboard_activity(request: Request) -> dict[str, Any]:
+    return odidb.get_dashboard_activity(get_user_id_from_jwt(request))
+
+
+@router.put("/me/weekly-goal")
+def update_my_weekly_goal(payload: WeeklyGoalRequest, request: Request) -> dict[str, Any]:
+    user_id = get_user_id_from_jwt(request)
+    try:
+        odidb.update_weekly_goal(user_id, payload.practice_frequency)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return {"user": odidb.get_user(user_id)}
+
+
 @router.get("/me")
 def get_me(request: Request) -> dict[str, Any]:
     user_id = get_user_id_from_jwt(request)
@@ -294,7 +310,10 @@ def update_user_config(
 def update_recent_template(
     user_id: str,
     payload: RecentTemplateUpdateRequest,
+    request: Request,
 ) -> dict[str, Any]:
+    if str(user_id) != str(get_user_id_from_jwt(request)):
+        raise HTTPException(status_code=403, detail="다른 사용자의 초안에는 접근할 수 없습니다.")
     try:
         odidb.update_recent_template(
             user_id=user_id,
@@ -330,6 +349,21 @@ def create_template(payload: TemplateCreateRequest, request: Request):
 @router.get("/templates/{template_id}")
 def get_template(template_id: str, request: Request):
     return {"template": owned_template(template_id, request)}
+
+
+@router.get("/templates/{template_id}/last-audience")
+def get_template_last_audience(template_id: str, request: Request) -> dict[str, int | None]:
+    from odi.EVC.audience_config import validate_audience_count
+
+    row = owned_template(template_id, request)
+    latest = odidb.get_latest_completed_session_by_template_id(template_id, user_id=str(row["owner_id"]))
+    snapshot = latest["template"] if latest else None
+    audience = snapshot.get("audience") if isinstance(snapshot, dict) else None
+    count = audience.get("audience_count") if isinstance(audience, dict) else None
+    try:
+        return {"audience_count": validate_audience_count(count)}
+    except ValueError:
+        return {"audience_count": None}
 
 
 @router.get("/users/{user_id}/templates")
@@ -415,10 +449,13 @@ def update_pre_session_state(
 ) -> dict[str, Any]:
     try:
         require_pre_session_owner(pin_code, get_user_id_from_jwt(request))
-        odidb.update_pre_session_state(
-            pin_code=pin_code,
-            state=payload.state,
-        )
+        if payload.state == "cancelled":
+            try:
+                odidb.cancel_waiting_pre_session(pin_code)
+            except ValueError as error:
+                raise HTTPException(409, "이미 시작된 VR 세션은 취소할 수 없습니다.") from error
+        else:
+            odidb.update_pre_session_state(pin_code=pin_code, state=payload.state)
     except HTTPException:
         raise
     except Exception as e:
@@ -584,6 +621,23 @@ def get_session(session_id: str, request: Request) -> dict[str, Any]:
     }
 
 
+@router.get("/sessions/{session_id}/qa-audio")
+def list_qa_audio(session_id: str, request: Request):
+    try:
+        return {"question_indices": odidb.report_answer_audio(get_user_id_from_jwt(request), session_id)}
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/sessions/{session_id}/qa-audio/{question_index}")
+def read_qa_audio(session_id: str, question_index: int, request: Request):
+    try:
+        audio = odidb.report_answer_audio(get_user_id_from_jwt(request), session_id, question_index)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+
+
 @router.put("/sessions/{session_id}/media")
 def update_session_media(
     session_id: str,
@@ -707,6 +761,23 @@ def delete_session(session_id: str, request: Request) -> dict[str, str]:
     return {
         "message": "session_deleted",
     }
+
+
+@router.get("/sessions/{session_id}/qa-bookmarks")
+def qa_bookmarks(session_id: str, request: Request) -> dict[str, Any]:
+    try:
+        return {"question_keys": odidb.list_question_bookmarks(get_user_id_from_jwt(request), session_id)}
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put("/sessions/{session_id}/qa-bookmarks/{question_index}")
+@router.delete("/sessions/{session_id}/qa-bookmarks/{question_index}")
+def update_qa_bookmark(session_id: str, question_index: int, request: Request) -> dict[str, Any]:
+    try:
+        return odidb.set_question_bookmark(get_user_id_from_jwt(request), session_id, question_index, request.method == "PUT")
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
 
 
 @router.get("/sessions/{session_id}/transcript")

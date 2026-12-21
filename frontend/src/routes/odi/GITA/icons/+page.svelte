@@ -163,7 +163,8 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 		gap: 20px;
-		padding: 24px;
+		padding-block: 24px;
+		padding-inline: var(--odi-page-padding-inline);
 	}
 
 	.card {

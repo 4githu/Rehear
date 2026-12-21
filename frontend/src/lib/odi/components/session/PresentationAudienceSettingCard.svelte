@@ -4,6 +4,7 @@
  import { locale, copy } from "$lib/odi/i18n";
 	import SurfaceCard from '$lib/odi/components/common/SurfaceCard.svelte';
 	import SessionSlider from '$lib/odi/components/session/SessionSlider.svelte';
+	import { audienceCountDefault, audienceCountMin, audienceCountMax, audienceCounts } from '$lib/odi/domain/audienceCount';
 	import SegmentedControl from '$lib/odi/components/session/SegmentedControl.svelte';
 
 	type AudienceType = 'general' | 'student' | 'judge' | 'mixed';
@@ -11,7 +12,7 @@
 
 	let {
 		audienceType = $bindable<AudienceType>('general'),
-		audienceSize = $bindable(20),
+		audienceSize = $bindable(audienceCountDefault),
 		expertiseLevel = $bindable<Level>('medium'),
 		interestLevel = $bindable<Level>('medium')
 	}: {
@@ -28,14 +29,7 @@
 		{ value: 'mixed', title: '혼합', subtitle: '다양한 청중', icon: 'group' }
 	] as const;
 
-	const audienceSizeTicks = [
-		{ value: 1, label: '1명' },
-		{ value: 10, label: '10명' },
-		{ value: 20, label: '20명' },
-		{ value: 30, label: '30명' },
-		{ value: 40, label: '40명' },
-		{ value: 50, label: '50명+' }
-	];
+	const audienceSizeTicks = audienceCounts.map(value => ({ value, label: `${value}명` }));
 
 	const levelItems = [
 		{ label: '낮음', value: 'low' },
@@ -49,25 +43,21 @@
 		if (type === 'general') {
 			expertiseLevel = 'low';
 			interestLevel = 'medium';
-			audienceSize = 20;
 		}
 
 		if (type === 'student') {
 			expertiseLevel = 'medium';
 			interestLevel = 'high';
-			audienceSize = 20;
 		}
 
 		if (type === 'judge') {
 			expertiseLevel = 'high';
 			interestLevel = 'medium';
-			audienceSize = 10;
 		}
 
 		if (type === 'mixed') {
 			expertiseLevel = 'medium';
 			interestLevel = 'medium';
-			audienceSize = 30;
 		}
 	}
 </script>
@@ -127,8 +117,8 @@
 
 				<SessionSlider
 					mode="node"
-					min={1}
-					max={50}
+					min={audienceCountMin}
+					max={audienceCountMax}
 					step={1}
 					majorTicks={audienceSizeTicks}
 					showCurrentTick
@@ -224,7 +214,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 24px;
+		font-size: var(--odi-font-24, 24px);
 		line-height: 1;
 	}
 

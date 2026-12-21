@@ -9,11 +9,19 @@ import { auth } from "$lib/stores/mainauth";
 
 export type JsonObject = Record<string, any>;
 
+export type OdiExperience = {
+  total_xp: number;
+  level: number;
+  current_exp: number;
+  next_level_exp: number;
+};
+
 export type OdiUser = {
   user_id: string;
   auth_id: string | null;
   recent_template: JsonObject | null;
   config: JsonObject;
+  experience?: OdiExperience;
   created_at: string;
   updated_at: string;
 };
@@ -137,6 +145,22 @@ export const odiuser = {
     throw new Error(get(locale) === "en" ? "Please sign in to continue." : "로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
   },
 
+  async refreshExperience() {
+    const owner = get(store);
+    if (!owner) return;
+
+    let user: OdiUser = { ...owner, experience: undefined };
+    try {
+      const response = await fetch(API + '/odi/db/me', { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.user?.user_id === owner.user_id) user = data.user;
+      }
+    } catch {}
+
+    if (get(store) === owner) store.set(user);
+  },
+
   async refresh(pathname: string = "") {
     const meRes = await fetch(`${API}/odi/db/me`, {
       credentials: "include"
@@ -247,6 +271,18 @@ export const odiuser = {
 
     const data = await fetchJson(res);
     store.set(data.user);
+    return data.user as OdiUser;
+  },
+
+  async updateWeeklyGoal(practice_frequency: 2 | 3 | 5) {
+    const owner = get(store)?.user_id;
+    if (!owner) throw new Error('ODI 유저가 없습니다.');
+    const response = await fetch(`${API}/odi/db/me/weekly-goal`, {
+      method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ practice_frequency })
+    });
+    const data = await fetchJson(response);
+    if (get(store)?.user_id === owner && data.user?.user_id === owner) store.set(data.user);
     return data.user as OdiUser;
   },
 

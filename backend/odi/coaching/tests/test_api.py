@@ -19,7 +19,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(routes, "get_user_id_from_jwt", lambda request: "u")
     calls = []
 
-    async def analyze(*args):
+    async def analyze(*args, english=False):
         calls.append(args[0])
 
     monkeypatch.setattr(routes, "analyze_attempt", analyze)
@@ -36,6 +36,23 @@ def wav(value=1):
         f.setframerate(16000)
         f.writeframes(bytes([value, 0]) * 16000)
     return output.getvalue()
+
+
+def test_practice_uses_requested_english_language(api, monkeypatch):
+    client, _ = api
+    languages = []
+
+    async def analyze(*args, english=False):
+        languages.append(english)
+
+    monkeypatch.setattr(routes, "analyze_attempt", analyze)
+    response = client.post(
+        "/coaching/practice/attempts",
+        data={"attempt_id": str(uuid4()), "metric_id": "speech_rate", "language": "en"},
+        files={"audio": ("a.wav", wav(), "audio/wav")},
+    )
+    assert response.status_code == 200
+    assert languages == [True]
 
 
 def test_audio_retry_does_not_duplicate_attempt_or_progress(api):
@@ -88,3 +105,19 @@ def test_manual_script_rejects_missing_source_before_ai(api):
         },
     )
     assert result.status_code == 422
+
+
+def test_qa_structure_is_available_with_actual_catalog_classification(api):
+    client, calls = api
+    catalog = {item["id"]: item for item in client.get("/coaching/practice").json()["catalog"]}
+    exercise = catalog["qa_answer_structure"]
+    assert (exercise["group"], exercise["axis"], exercise["difficulty"], exercise["available"]) == ("qa", "credibility", "normal", True)
+    assert "질문:" in exercise["task"]
+    assert catalog["filler_words"]["difficulty"] == "easy"
+    assert catalog["evidence_use"]["difficulty"] == "normal"
+    assert catalog["claim_evidence_link"]["difficulty"] == "hard"
+    assert catalog["gaze"]["execution_mode"] == "xr"
+    attempt_id = str(uuid4())
+    response = client.post("/coaching/practice/attempts", data={"attempt_id": attempt_id, "metric_id": exercise["id"]}, files={"audio": ("answer.wav", wav(), "audio/wav")})
+    assert response.status_code == 200
+    assert calls == [attempt_id]

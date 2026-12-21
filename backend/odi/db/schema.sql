@@ -72,6 +72,14 @@ CREATE INDEX IF NOT EXISTS idx_pre_sessions_expires_at ON pre_sessions(expires_a
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_template_id ON sessions(template_id);
 
+CREATE TABLE IF NOT EXISTS qa_bookmarks (
+    user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+    question_key TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY(user_id, session_id, question_key)
+);
+
 CREATE TABLE IF NOT EXISTS presentation_segments (
     evc_session_id TEXT NOT NULL,
     step INTEGER NOT NULL,
@@ -83,6 +91,14 @@ CREATE TABLE IF NOT EXISTS presentation_segments (
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (evc_session_id, step),
     CHECK (json_valid(segment_json))
+);
+
+CREATE TABLE IF NOT EXISTS presentation_audio_recoveries (
+    evc_session_id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    pre_session_pin TEXT NOT NULL,
+    recovery_json TEXT NOT NULL CHECK (json_valid(recovery_json)),
+    expires_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS presentation_reactions (
@@ -128,10 +144,37 @@ CREATE TABLE IF NOT EXISTS presentation_reports (
     FOREIGN KEY (odi_session_id) REFERENCES sessions(session_id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS presentation_report_contexts (
+    evc_session_id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    canonical_request_id TEXT NOT NULL REFERENCES presentation_report_jobs(request_id) ON DELETE CASCADE,
+    snapshot_hash TEXT NOT NULL,
+    snapshot_json TEXT CHECK (snapshot_json IS NULL OR json_valid(snapshot_json)),
+    policy_version TEXT NOT NULL,
+    provider_setup_id TEXT NOT NULL,
+    lease_token TEXT,
+    lease_until TEXT,
+    expires_at TEXT NOT NULL,
+    run_summary_json TEXT CHECK (run_summary_json IS NULL OR json_valid(run_summary_json)),
+    CHECK ((lease_token IS NULL) = (lease_until IS NULL))
+);
+
+CREATE TABLE IF NOT EXISTS presentation_report_reassessment_requests (
+    request_id TEXT PRIMARY KEY,
+    odi_session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+    lease_token TEXT,
+    lease_until TEXT,
+    finished_at TEXT,
+    CHECK ((lease_token IS NULL) = (lease_until IS NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_report_reassessment_session
+    ON presentation_report_reassessment_requests(odi_session_id);
+
 CREATE INDEX IF NOT EXISTS idx_presentation_segments_expiry ON presentation_segments(expires_at);
 CREATE INDEX IF NOT EXISTS idx_presentation_reactions_expiry ON presentation_reactions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_report_jobs_evc_session ON presentation_report_jobs(evc_session_id);
 CREATE INDEX IF NOT EXISTS idx_reports_odi_session ON presentation_reports(odi_session_id);
+CREATE INDEX IF NOT EXISTS idx_report_contexts_expiry ON presentation_report_contexts(expires_at);
 
 CREATE TRIGGER IF NOT EXISTS trg_users_updated_at
 AFTER UPDATE ON users
@@ -204,16 +247,83 @@ CREATE TABLE IF NOT EXISTS practice_attempts (
     CHECK(state IN ('queued','analyzing','completed','failed'))
 );
 CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_attempts(user_id,created_at);
+
+CREATE TABLE IF NOT EXISTS presentation_answer_audio (
+    evc_session_id TEXT NOT NULL,
+    owner_user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    question_index INTEGER NOT NULL CHECK(question_index >= 0),
+    question_id TEXT NOT NULL,
+    audio_wav BLOB NOT NULL,
+    expires_at TEXT,
+    odi_session_id TEXT REFERENCES sessions(session_id) ON DELETE CASCADE,
+    PRIMARY KEY(evc_session_id, question_index)
+);
+CREATE INDEX IF NOT EXISTS idx_answer_audio_report ON presentation_answer_audio(odi_session_id);
+
+-- Preserve earned XP across item deletion; one ledger entry per originating action.
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS account_xp_events (
+    user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    source_type TEXT NOT NULL CHECK(source_type IN ('report','practice')),
+    source_id TEXT NOT NULL,
+    points INTEGER NOT NULL CHECK(points > 0),
+    PRIMARY KEY(user_id, source_type, source_id)
+);
+
+INSERT OR IGNORE INTO account_xp_events
+    SELECT user_id, 'report', session_id, 100 FROM sessions
+    WHERE state='completed' AND feedback IS NOT NULL AND json_extract(template,'$.type') IN ('presentation','interview');
+INSERT OR IGNORE INTO account_xp_events
+    SELECT user_id, 'practice', attempt_id, 30 FROM practice_attempts
+    WHERE state='completed' AND score IS NOT NULL;
+
+-- Replace legacy presentation-only triggers and install the new rules atomically.
+DROP TRIGGER IF EXISTS xp_report_insert;
+DROP TRIGGER IF EXISTS xp_report_update;
+CREATE TRIGGER xp_report_insert AFTER INSERT ON sessions
+WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type') IN ('presentation','interview')
+BEGIN
+    INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
+END;
+CREATE TRIGGER xp_report_update AFTER UPDATE OF state, feedback ON sessions
+WHEN NEW.state='completed' AND NEW.feedback IS NOT NULL AND json_extract(NEW.template,'$.type') IN ('presentation','interview')
+BEGIN
+    INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'report', NEW.session_id, 100);
+END;
+CREATE TRIGGER IF NOT EXISTS xp_practice_insert AFTER INSERT ON practice_attempts
+WHEN NEW.state='completed' AND NEW.score IS NOT NULL
+BEGIN
+    INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'practice', NEW.attempt_id, 30);
+END;
+CREATE TRIGGER IF NOT EXISTS xp_practice_update AFTER UPDATE OF state, score ON practice_attempts
+WHEN NEW.state='completed' AND NEW.score IS NOT NULL
+BEGIN
+    INSERT OR IGNORE INTO account_xp_events VALUES (NEW.user_id, 'practice', NEW.attempt_id, 30);
+END;
+COMMIT;
 -- A run is an explicit learning journey; legacy attempts remain unlinked.
 CREATE TABLE IF NOT EXISTS practice_runs (
     run_id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     metric_id TEXT NOT NULL,
     source_session_id TEXT REFERENCES sessions(session_id) ON DELETE SET NULL,
+    source_question_index INTEGER,
+    source_question_key TEXT,
     origin TEXT NOT NULL CHECK(origin IN ('manual')),
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_practice_runs_user ON practice_runs(user_id,created_at);
+-- Preserve an owned source reference so deletion or expiry can be reported without copying evidence.
+CREATE TABLE IF NOT EXISTS practice_incidents (
+    incident_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    source_session_id TEXT NOT NULL,
+    evc_session_id TEXT NOT NULL,
+    source_step INTEGER NOT NULL CHECK(source_step >= 1),
+    idempotency_key TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(user_id, idempotency_key)
+);
 CREATE TABLE IF NOT EXISTS practice_run_stages (
     run_id TEXT NOT NULL REFERENCES practice_runs(run_id) ON DELETE CASCADE,
     stage TEXT NOT NULL CHECK(stage IN ('baseline','guided_practice','independent_retry','transfer_challenge')),

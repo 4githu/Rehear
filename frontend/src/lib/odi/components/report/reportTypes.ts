@@ -3,6 +3,8 @@
 export type ReportScore = {
 	overall_score?: number;
 	percentile?: number | null;
+	presenter_percentile?: number | null;
+	presenter_percentile_reason?: 'insufficient_comparison_data' | null;
 	grade?: string;
 	previous_session_delta?: number | null;
 };
@@ -48,6 +50,7 @@ export type ReportScoreCard = {
 };
 
 export type ReportTimelineItem = {
+	audience_gaze_ratio?: number | null;
 	time_sec: number;
 	title: string;
 	description: string;
@@ -112,26 +115,42 @@ export type ReportMedia = {
 
 export type ReportQaQuestion = {
 	question_index?: number;
+	question_id?: string | null;
+	source_steps?: number[];
+	answer_quote?: string | null;
+	assessment_status?: 'evaluated' | 'unassessable' | 'failed' | null;
+	assessment_reason?: string | null;
+	assessment_retryable?: boolean | null;
+	evidence_id?: string;
+	evidence_ids?: string[];
 	question?: string;
 	intent?: string;
-	time_sec?: number;
+	time_sec?: number | null;
+	question_start_sec?: number | null;
+	question_end_sec?: number | null;
+	question_audio_duration_sec?: number | null;
+	answer_start_sec?: number | null;
 	answer?: string;
-	answer_end_sec?: number;
-	answer_duration_sec?: number;
+	answer_end_sec?: number | null;
+	answer_duration_sec?: number | null;
+	answer_speech_rate_sps?: number | null;
 	scores?: {
-		understanding?: number;
-		clarity?: number;
-		evidence?: number;
-	};
-	strength?: string;
-	improvement?: string;
-	suggested_answer?: string;
+		understanding?: number | null;
+		clarity?: number | null;
+		evidence?: number | null;
+	} | null;
+	strength?: string | null;
+	improvement?: string | null;
+	suggested_answer?: string | null;
 };
 
 export type ReportQaFeedback = {
-	score?: number;
+	score?: number | null;
 	summary?: string;
-	average_answer_seconds?: number;
+	average_answer_seconds?: number | null;
+	answer_speed_score?: number | null;
+	answer_speed_reason?: 'criteria_not_configured' | 'insufficient_timing_data' | null;
+	answer_speed_measured_count?: number | null;
 	questions?: ReportQaQuestion[];
 };
 
@@ -158,7 +177,17 @@ export type ReportDetailMetric = {
 	coaching?: string | null;
 };
 
+export type ReportEvaluation = {
+	status: 'complete' | 'partial' | 'retrying' | 'unrecoverable';
+	narrative_status: 'complete' | 'failed' | 'unrecoverable';
+	evaluated_questions: number;
+	unassessable_questions: number;
+	pending_questions: number;
+	retryable: boolean;
+};
+
 export type ReportFeedback = {
+	evaluation?: ReportEvaluation | null;
 	version?: string;
 	generation?: {
 		generated_at?: string;
@@ -200,9 +229,16 @@ export type ReportFeedback = {
 	};
 	/** Optional v3 fields. Legacy reports render useful fallbacks when they are absent. */
 	qa_feedback?: ReportQaFeedback;
+	qa_completion?: {
+		status: 'not_requested' | 'unavailable' | 'partial' | 'ended_early' | 'completed';
+		requested_count: number;
+		generated_count: number;
+		answered_count: number;
+		reason?: string | null;
+	};
 	recommended_trainings?: ReportTraining[];
 	media?: ReportMedia;
-	qa_history?: { question_index: number; question: string; intent?: string; answer: string }[];
+	qa_history?: { question_index: number; question: string; intent?: string; answer: string; source_steps?: number[] }[];
 	evidence?: ReportEvidence[];
 	reaction_trace?: ReportReactionTrace[];
 };
@@ -241,4 +277,5 @@ export type ReportSession = {
 	created_at: string;
 	updated_at: string;
 	comparison?: ReportComparison;
+	report_retry_pin?: string | null;
 };

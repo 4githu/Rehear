@@ -101,7 +101,7 @@
 
 	.eyebrow {
 		color: var(--primary);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-medium);
 		line-height: 135%;
 	}
@@ -133,13 +133,13 @@
 
 	.file-label {
 		color: var(--text-primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 
 	.file-list {
 		gap: var(--space-2);
 		color: var(--text-primary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 	}
 
 	.file-name {
@@ -166,7 +166,7 @@
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		color: var(--text-secondary);
-		font-size: 18px;
+		font-size: var(--odi-font-18, 18px);
 		font-weight: var(--font-medium);
 	}
 

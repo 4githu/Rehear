@@ -111,12 +111,55 @@ def delete_password_reset_code(email):
 def delete_user(id):
     with get_connection() as conn:
         cursor = conn.cursor()
+        _ensure_apple_identities(conn)
+        cursor.execute("DELETE FROM apple_identities WHERE user_id = ?", (id,))
         cursor.execute("DELETE FROM users WHERE id = ?", (id,))
         _ensure_account_verification_table(conn)
         conn.execute("DELETE FROM account_email_verifications WHERE user_id = ?", (id,))
         conn.execute("DELETE FROM account_email_send_limits WHERE user_id = ?", (id,))
         conn.commit()
         conn.close()
+
+
+def _ensure_apple_identities(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS apple_identities (
+        subject TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE,
+        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    )""")
+
+
+def resolve_apple_identity(subject, email, name, password_hash, now, account_id=None):
+    with get_connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _ensure_apple_identities(conn)
+        linked = conn.execute(
+            "SELECT users.* FROM users JOIN apple_identities ON users.id=apple_identities.user_id WHERE subject=?",
+            (subject,),
+        ).fetchone()
+        if linked:
+            if account_id is not None and linked["id"] != account_id:
+                return "account_link_conflict", None
+            return "ok", linked
+
+        if account_id is not None:
+            user = conn.execute("SELECT * FROM users WHERE id=?", (account_id,)).fetchone()
+            if user is None:
+                return "account_link_required", None
+            if conn.execute("SELECT subject FROM apple_identities WHERE user_id=?", (account_id,)).fetchone():
+                return "account_link_conflict", None
+        else:
+            if not email:
+                return "email_required", None
+            if conn.execute("SELECT id FROM users WHERE email=? COLLATE NOCASE", (email,)).fetchone():
+                return "account_link_required", None
+            inserted = conn.execute(
+                "INSERT INTO users (email,password_hash,name,created_at,email_verified) VALUES (?,?,?,?,1)",
+                (email, password_hash, name, now),
+            )
+            user = conn.execute("SELECT * FROM users WHERE id=?", (inserted.lastrowid,)).fetchone()
+        conn.execute("INSERT INTO apple_identities (subject,user_id) VALUES (?,?)", (subject, user["id"]))
+        conn.commit()
+        return "ok", user
 
 def _ensure_account_verification_table(conn):
     conn.execute("""CREATE TABLE IF NOT EXISTS account_email_verifications (
@@ -187,9 +230,19 @@ def confirm_email_verification(user_id, code, now, digest):
         return "ok", user
 
 
+def _ensure_pending_registration(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS imsi_users (
+        id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT,
+        name TEXT, created_at INTEGER NOT NULL, email_code TEXT NOT NULL
+    )""")
+
+
 def make_imsi_user(email, password_hash, name, created_at, email_code):
     with get_connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _ensure_pending_registration(conn)
         cursor = conn.cursor()
+        cursor.execute("DELETE FROM imsi_users WHERE email = ?", (email,))
 
         cursor.execute(
             """
@@ -205,14 +258,43 @@ def make_imsi_user(email, password_hash, name, created_at, email_code):
 
 def get_imsi_user(email):
     with get_connection() as conn:
+        _ensure_pending_registration(conn)
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM imsi_users WHERE email = ?", (email,))
         user = cursor.fetchone()
         conn.close()
         return user
 
+
+def complete_registration(email, code, now, email_verified):
+    with get_connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _ensure_pending_registration(conn)
+        pending = conn.execute("SELECT * FROM imsi_users WHERE email = ?", (email,)).fetchone()
+        if pending is None or str(pending["email_code"]) != code:
+            return "invalid", None
+        if now - pending["created_at"] > 3600:
+            conn.execute("DELETE FROM imsi_users WHERE email = ?", (email,))
+            conn.commit()
+            return "expired", None
+        if conn.execute("SELECT id FROM users WHERE email = ? COLLATE NOCASE", (email,)).fetchone():
+            conn.execute("DELETE FROM imsi_users WHERE email = ?", (email,))
+            conn.commit()
+            return "existing", None
+        if not pending["password_hash"] or not pending["name"]:
+            return "invalid", None
+        cursor = conn.execute(
+            "INSERT INTO users (email, password_hash, name, created_at, email_verified) VALUES (?, ?, ?, ?, ?)",
+            (email, pending["password_hash"], pending["name"], pending["created_at"], email_verified),
+        )
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        conn.execute("DELETE FROM imsi_users WHERE email = ?", (email,))
+        conn.commit()
+        return "created", user
+
 def delete_imsi_user(email):
     with get_connection() as conn:
+        _ensure_pending_registration(conn)
         cursor = conn.cursor()
         cursor.execute("DELETE FROM imsi_users WHERE email = ?", (email,))
         conn.commit()

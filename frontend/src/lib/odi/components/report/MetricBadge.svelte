@@ -31,14 +31,14 @@
 		min-width: 42px;
 		height: 24px;
 		padding: 2px 8px;
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 
 	.badge.lg {
 		min-width: 48px;
 		height: 28px;
 		padding: 2px 8px;
-		font-size: 17px;
+		font-size: var(--odi-font-17, 17px);
 	}
 
 	.badge.good {

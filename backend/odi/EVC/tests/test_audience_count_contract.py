@@ -29,10 +29,14 @@ from odi.EVC.tests.test_reaction_scheduler import evidence
 
 
 def stable(value):
-    """Exclude random transport UUIDs, wall time and machine latency, never behavior."""
+    """Ignore transport noise and normalize platform-level probability rounding."""
     ignored = {"session_id", "request_id", "sync_group", "created_at", "updated_at", "diagnostics"}
     if isinstance(value, dict):
-        return {k: stable(v) for k, v in value.items() if k not in ignored}
+        # The pre-deadline golden omitted this optional field. Retain real deadlines in the hash.
+        # Softmax uses the platform math library, whose last floating-point bits may differ.
+        return {k: round(v, 12) if k == "probability" and isinstance(v, float) else stable(v)
+                for k, v in value.items()
+                if k not in ignored and not (k == "playback_valid_until_s" and v is None)}
     if isinstance(value, list):
         return [stable(v) for v in value]
     return value
@@ -76,7 +80,7 @@ async def six_golden(seed):
 def api(monkeypatch):
     routes = importlib.import_module("odi.EVC.router")
     store = SessionStore()
-    bound = {"template_snapshot": {"audience": {"audience_count": 12}}}
+    bound = {"template_snapshot": {"audience": {"audience_count": 10}}}
     latest = {"audience": {"audience_count": 50}}
     claims = []
     monkeypatch.setattr(routes, "session_store", store)
@@ -138,7 +142,7 @@ def test_pin_uses_bound_snapshot(api):
             response = await client.post("/xreal_rehear/evc/smart-start", data={
                 "presentation_title": "Bound snapshot", "pre_session_pin": "1234", "seed": "0"})
             assert response.status_code == 200, response.text
-            assert len(response.json()["audiences"]) == 12
+            assert len(response.json()["audiences"]) == 10
             for snapshot in (None, {}, {"audience": {}}):
                 bound["template_snapshot"] = snapshot
                 response = await client.post("/xreal_rehear/evc/smart-start", data={
@@ -152,7 +156,7 @@ def test_pin_uses_bound_snapshot(api):
 
 
 @pytest.mark.parametrize("snapshot", [
-    {"audience": {"audience_count": c}} for c in (True, False, 3.5, 6.0, "12", None, 0, -1, 51)
+    {"audience": {"audience_count": c}} for c in (True, False, 3.5, 6.0, "6", None, 0, -1, 1, 3, 11, 50, 51)
 ] + [{"audience": None}, {"audience": []}, {"audience": "bad"}, []])
 def test_invalid_pin_count_is_422_before_claim(api, snapshot):
     app, _, bound, _, claims, _ = api
@@ -199,7 +203,7 @@ def test_six_audience_golden_unchanged(seed):
     assert asyncio.run(six_golden(seed)) == expected[str(seed)]
 
 
-@pytest.mark.parametrize("count", [*range(1, 11), 12, 50])
+@pytest.mark.parametrize("count", range(4, 11))
 @pytest.mark.parametrize("independent", [False, True])
 def test_start_read_update_return_exact_registry(api, count, independent):
     app, store, bound, _, _, _ = api
@@ -241,6 +245,179 @@ def test_start_read_update_return_exact_registry(api, count, independent):
                 assert seen == set(ids)
             else:
                 assert update.json()["commands"]
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("count", range(4, 11))
+def test_pinless_start_uses_requested_product_count(api, count):
+    app, _, _, _, _, _ = api
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/xreal_rehear/evc/smart-start", data={
+                "presentation_title": "Product count", "audience_count": str(count)})
+            assert response.status_code == 200, response.text
+            assert len(response.json()["audiences"]) == count
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("count", ["0", "3", "11", "50", "4.0", "true", "invalid"])
+def test_invalid_pinless_count_is_rejected(api, count):
+    app, _, _, _, _, _ = api
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/xreal_rehear/evc/smart-start", data={
+                "presentation_title": "Invalid count", "audience_count": count})
+            assert response.status_code == 422
+    asyncio.run(run())
+
+
+def test_pin_explicit_count_mismatch_does_not_claim(api):
+    app, _, bound, _, claims, _ = api
+    bound["template_snapshot"] = {"audience": {"audience_count": 10}}
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/xreal_rehear/evc/smart-start", data={
+                "presentation_title": "Mismatching count", "pre_session_pin": "1234", "audience_count": "4"})
+            assert response.status_code == 422
+            assert claims == []
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("count", range(4, 11))
+def test_physical_layout_survives_start_and_read(api, count):
+    from odi.EVC.audience_config import bind_audience_catalog
+    from odi.EVC.clip_pool import load_clip_pool
+    app, store, bound, _, claims, _ = api
+    bound["template_snapshot"] = {"audience": {"audience_count": count, "expertise_level": "보통"}}
+    seats = ["front_left", "middle_left", "middle_right", "front_right", "rear_left", "rear_right",
+             "extra_1_left", "extra_1_right", "extra_2_left", "extra_2_right"][:count]
+    layout = []
+    for index, seat_id in enumerate(seats):
+        row, side = seat_id.rsplit("_", 1)
+        layout.append({"agent_id": f"audience_{count-index:02d}", "row": row, "seat": side,
+                       "seat_id": seat_id, "has_laptop": index % 2 == 0,
+                       "character_name": f"Aud_{'M' if index < 5 else 'W'}_0{index % 5 + 1}_synthetic",
+                       "conversation_partner_id": f"audience_{count-5:02d}" if index == 4 and count >= 6 else
+                           f"audience_{count-4:02d}" if index == 5 else ""})
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/xreal_rehear/evc/smart-start", data={"presentation_title": "Physical layout",
+                "pre_session_pin": "1234", "audience_count": str(count), "audience_layout": json.dumps(layout)})
+            assert response.status_code == 200, response.text
+            started = response.json()
+            rows = {a['agent_id']: a['profile'] for a in started['audiences']}
+            for seat in layout:
+                profile = rows[seat['agent_id']]
+                assert profile['seat_id'] == seat['seat_id']
+                assert profile['has_laptop'] == seat['has_laptop']
+                assert profile['actor_code'] == seat['character_name'][4] + seat['character_name'][6:8]
+                assert profile.get('conversation_partner_id') == (seat['conversation_partner_id'] or None)
+            record = await store.get_authorized_session(UUID(started['session_id']), started['session_token'])
+            catalog = bind_audience_catalog(load_clip_pool(), record.audiences)
+            paired = {item['agent_id'] for item in layout if item['conversation_partner_id']}
+            for clip in catalog.actions:
+                if clip.behavior_id == 'ACT_08':
+                    assert clip.scene_gate.allowed_agents == (paired or None)
+            read = await client.get('/xreal_rehear/evc/sessions/' + started['session_id'],
+                                    headers={'X-EVC-Session-Token':started['session_token']})
+            assert {a['agent_id']: a['profile'] for a in read.json()['audiences']} == rows
+            assert claims == ['1234']
+    asyncio.run(run())
+
+
+def test_invalid_layout_before_pin_claim(api):
+    app, _, bound, _, claims, _ = api
+    bound['template_snapshot'] = {'audience': {'audience_count': 4}}
+    layout = [{'agent_id': f'audience_{index:02d}', 'row':'front', 'seat':'left', 'has_laptop':False}
+              for index in range(1,5)]
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/xreal_rehear/evc/smart-start', data={'presentation_title':'Invalid duplicate seats',
+                'pre_session_pin':'1234', 'audience_count':'4', 'audience_layout':json.dumps(layout)})
+            assert response.status_code == 422
+            assert claims == []
+    asyncio.run(run())
+
+
+def test_pin_slide_count_mismatch_rejects_without_claim(api):
+    app, _, bound, _, claims, _ = api
+    bound['template_snapshot'] = {'audience': {'audience_count': 6}}
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/xreal_rehear/evc/smart-start', data={'presentation_title':'Slide count mismatch',
+                'pre_session_pin':'1234', 'expected_slide_count':'1'})
+            assert response.status_code == 422
+            assert claims == []
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('snapshot', [
+    {'type':'interview','environment':{'company_name':'Example'}},
+    {'type':'presentation','environment':{'place':'강의실'}},
+])
+def test_unsupported_legacy_pin_is_not_claimed(api, snapshot):
+    app, _, bound, _, claims, _ = api
+    bound['template_snapshot'] = snapshot
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/xreal_rehear/evc/smart-start', data={'presentation_title':'Unsupported','pre_session_pin':'1234'})
+            assert response.status_code == 422
+            assert not claims
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('override', [{'file_bundle_id':'old'}, {'planned_seconds':'90'}, {'qa_requested_count':'2'}, {'presentation_title':'Other'}])
+def test_pin_snapshot_mismatch_leaves_pin_available(api, override):
+    app, _, bound, _, claims, _ = api
+    bound['template_snapshot'] = {'file_bundle_id':'current', 'audience': {'audience_count':6},
+        'environment':{'title':'PIN title', 'duration_minutes':1, 'question_count':1}}
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/xreal_rehear/evc/smart-start', data={'pre_session_pin':'1234',
+                'presentation_title':'PIN title', 'file_bundle_id':'current', 'planned_seconds':'60',
+                'qa_requested_count':'1', **override})
+            assert response.status_code == 422
+            assert claims == []
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('setting,expected', [('영어','en-US'), ('한국어','ko-KR')])
+def test_pin_speech_language_is_authoritative(api, setting, expected):
+    app, store, bound, _, claims, _ = api
+    bound['template_snapshot'] = {'audience': {'audience_count':6}, 'environment':{'language':setting}}
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            url = '/xreal_rehear/evc/smart-start'
+            data = {'presentation_title':'Language', 'pre_session_pin':'1234'}
+            wrong = 'ko-KR' if expected == 'en-US' else 'en-US'
+            assert (await client.post(url, data={**data, 'speech_language':wrong})).status_code == 422
+            assert not claims
+            response = await client.post(url, data={**data, 'speech_language':expected})
+            assert response.status_code == 200
+            assert response.json()['speech_language'] == expected
+            record = await store.get_authorized_session(UUID(response.json()['session_id']), response.json()['session_token'])
+            assert record.speech_language == expected
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('questions', [0,1,2,3,4,5])
+def test_start_keeps_pin_timing_and_question_contract(api, questions):
+    app, store, bound, _, _, _ = api
+    bound['template_snapshot'] = {'audience': {'audience_count': 6}, 'environment': {'duration_minutes': .5, 'question_count': questions}}
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/xreal_rehear/evc/smart-start', data={'presentation_title':'Timing', 'pre_session_pin':'1234'})
+            assert response.status_code == 200
+            started = response.json()
+            assert started['planned_seconds'] == 30
+            assert started['qa_requested_count'] == questions
+            record = await store.get_authorized_session(UUID(started['session_id']), started['session_token'])
+            assert record.question_requested_count == questions
+            assert record.planned_seconds == 30
+            from odi.EVC.question_service import generate_session_questions
+            with pytest.raises(ValueError, match='Question count'):
+                await generate_session_questions(session_id=record.session_id, token=started['session_token'],
+                    request_id=uuid4(), question_count=1 if questions != 1 else 2, store=store)
     asyncio.run(run())
 
 

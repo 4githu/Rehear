@@ -32,6 +32,8 @@
 	let paperUploading = $state(false);
 	let slideError = $state('');
 	let paperError = $state('');
+	let savingScript = $state(false);
+	let scriptSaveError = $state('');
 
 	function ensurePresentationDraft(): PresentationTemplate {
 		const current = template.get();
@@ -120,13 +122,23 @@
 		});
 	}
 
-	function checkScript() {
-		template.patchFiles({ script_content: scriptText });
-		void goto('/session/presentation/script');
+	async function checkScript() {
+		if (savingScript) return;
+		savingScript = true;
+		scriptSaveError = '';
+		try {
+			template.patchFiles({ script_content: scriptText });
+			await template.saveToRecent();
+			await goto('/session/presentation/script');
+		} catch (error) {
+			scriptSaveError = error instanceof Error ? error.message : '스크립트를 저장하지 못했어요.';
+		} finally {
+			savingScript = false;
+		}
 	}
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -139,6 +151,7 @@
 	</header>
 
 	<ProgressStepper {steps} currentStep={1} />
+	{#if scriptSaveError}<p role="alert">{scriptSaveError}</p>{/if}
 
 	<section class="content-grid">
 		<PresentationUploadFileCard
@@ -163,6 +176,7 @@
 		/>
 
 		<TipCard
+			variant="upload"
 			title={copy($locale, "자료 업로드 TIP")}
 			description={copy($locale, "업로드된 자료는 세션 시작 시 서버 파일 묶음으로 확정되며, 세션 파일은 일정 기간 이후 삭제할 수 있습니다.")}
 			tips={[
@@ -252,7 +266,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.page-actions {
 			align-items: stretch;

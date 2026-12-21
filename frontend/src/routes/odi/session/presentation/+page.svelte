@@ -1,9 +1,12 @@
 <!-- src/routes/session/presentation/+page.svelte -->
 <script lang="ts">
 	import { locale, copy } from "$lib/odi/i18n";
+	import { presentationDurationSeconds } from '$lib/odi/utils/duration';
+	import { isSupportedPresentationPlace, supportedPresentationPlace } from '$lib/odi/domain/presentationEnvironment';
 	import TemplateSaveBar from '$lib/odi/components/session/TemplateSaveBar.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 
 	import { template, type PresentationTemplate } from '$lib/odi/stores';
 	import ProgressStepper from '$lib/odi/components/session/ProgressStepper.svelte';
@@ -41,14 +44,21 @@
 	}
 
 	onMount(() => {
+		if (page.url.searchParams.get('training') === 'gaze') template.setDefault('presentation');
 		const draft = ensurePresentationDraft();
 
 		title = draft.environment.title;
 		purpose = draft.environment.purpose || '프로젝트 목적';
 		language = draft.environment.language || '한국어';
-		place = draft.environment.place;
+		place = isSupportedPresentationPlace(draft.environment.place) ? supportedPresentationPlace : draft.environment.place;
 		durationMinutes = draft.environment.duration_minutes ?? 2;
 		questionCount = draft.environment.question_count ?? 0;
+		if (page.url.searchParams.get('training') === 'gaze') {
+			title = '청중 시선 분배 훈련';
+			purpose = '청중의 좌측, 중앙, 우측을 번갈아 바라보며 익숙한 주제를 설명해 보세요.';
+			durationMinutes = 2;
+			questionCount = 0;
+		}
 
 		ready = true;
 	});
@@ -70,13 +80,13 @@
 		title.trim().length > 0 &&
 			purpose.trim().length > 0 &&
 			language.trim().length > 0 &&
-			place.trim().length > 0 &&
-			durationMinutes > 0 &&
-			questionCount >= 0
+			isSupportedPresentationPlace(place) &&
+			presentationDurationSeconds(durationMinutes) !== null &&
+			Number.isInteger(questionCount) && questionCount >= 0 && questionCount <= 5
 	);
 </script>
 
-<main class="session-page">
+<main class="session-page setup-page">
 	<header class="page-header">
 		<p class="page-label text-caption-main">Session Setup</p>
 
@@ -136,7 +146,7 @@
 	/>
 
 	<footer class="page-actions">
-		<Button variant="secondary" width="212px" onclick={() => goto('/')}>{copy($locale, "홈으로")}</Button>
+		<Button variant="secondary" width="212px" disabled>{copy($locale, "이전 단계")}</Button>
 
 		<Button
 			variant="primary"
@@ -191,7 +201,7 @@
 
 	@media (max-width: 640px) {
 		.session-page {
-			padding: 24px 16px 32px;
+			padding-block: 24px 32px;
 		}
 		.page-actions {
 			align-items: stretch;

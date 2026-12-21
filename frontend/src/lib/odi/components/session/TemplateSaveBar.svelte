@@ -61,10 +61,14 @@
 		border-radius: 14px;
 		background: var(--blue-light, #f4f6ff);
 	}
+	strong {
+		font-size: var(--odi-font-18, 16px);
+		overflow-wrap: anywhere;
+	}
 	p {
 		margin: 5px 0 0;
 		color: var(--text-secondary);
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 	.error {
 		color: #bc283f;

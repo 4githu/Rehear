@@ -85,11 +85,11 @@
 		</div>
 
 		<div class="rehear-home-tabs" aria-label="개인 메뉴">
-			<a href="/rehear">
+			<a href="/GITA/rehear">
 				<Icon name="calendar" size={22} />
 				<span>나의 일정</span>
 			</a>
-			<a href="/rehear">
+			<a href="/GITA/rehear">
 				<Icon name="bell" size={22} />
 				<span>알림</span>
 			</a>
@@ -123,7 +123,7 @@
 		<section class="rehear-dashboard-card rehear-session-card">
 			<div class="rehear-card-head">
 				<h2>최근 세션</h2>
-				<a href="/rehear">
+				<a href="/GITA/rehear">
 					<span>전체 보기</span>
 					<Icon name="arrow-right" size={18} />
 				</a>
@@ -266,7 +266,7 @@
 				<h2>추천 훈련</h2>
 				<p>최근 세션 분석을 바탕으로 맞춤 추천해드려요.</p>
 			</div>
-			<a href="/rehear/presentation/setup">
+			<a href="/GITA/rehear/presentation/setup">
 				<span>훈련하러 가기</span>
 				<Icon name="arrow-right" size={18} />
 			</a>
@@ -284,7 +284,7 @@
 							<span class="level">{training.level}</span>
 						</div>
 					</div>
-					<a href="/rehear/presentation/setup">훈련 시작</a>
+					<a href="/GITA/rehear/presentation/setup">훈련 시작</a>
 				</article>
 			{/each}
 		</div>

@@ -172,7 +172,8 @@ def test_quest_provider_error_json_survives_loopback_caddy(ingress, monkeypatch,
             raise EvaluationProviderConfigurationError('synthetic')
         raise EvaluationProviderError('synthetic')
     monkeypatch.setattr(router_module, 'update_pipeline', fail)
-    monkeypatch.setenv('DEEPGRAM_API_KEY', 'synthetic')
+    monkeypatch.setenv('AZURE_SPEECH_KEY', 'synthetic')
+    monkeypatch.setenv('AZURE_SPEECH_REGION', 'koreacentral')
     start = httpx.post(ingress + '/odi/xreal_rehear/evc/smart-start',
                        data={'presentation_title': 'synthetic', 'seed': '10'})
     assert start.status_code == 200, start.text

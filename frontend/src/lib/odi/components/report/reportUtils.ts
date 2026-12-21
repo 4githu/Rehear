@@ -19,7 +19,7 @@ export function formatKoreanDuration(totalSeconds: number | undefined | null) {
 	return `${min}분 ${sec}초`;
 }
 
-export function formatDateTime(value: string | null | undefined) {
+export function formatDateTime(value: string | null | undefined, locale?: 'ko' | 'en') {
 	if (!value) return '날짜 정보 없음';
 
 	const date = new Date(value);
@@ -31,8 +31,11 @@ export function formatDateTime(value: string | null | undefined) {
 	const day = String(date.getDate()).padStart(2, '0');
 	const hour = String(date.getHours()).padStart(2, '0');
 	const minute = String(date.getMinutes()).padStart(2, '0');
+	const weekday = locale
+		? ` (${new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)})`
+		: '';
 
-	return `${year}.${month}.${day} ${hour}:${minute}`;
+	return `${year}.${month}.${day}${weekday} ${hour}:${minute}`;
 }
 
 export function scoreGrade(score: number | undefined | null) {

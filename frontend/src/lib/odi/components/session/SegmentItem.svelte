@@ -31,10 +31,13 @@
 	class={["segment-item", "clickable", variant, selected && "selected"]}
 	style={styleVars}
 	disabled={disabled}
+	aria-pressed={selected}
 	onclick={onclick}
 >
-	{#if icon}
-		<img class="icon" src={icon} alt="" />
+	{#if icon && variant === 'card'}
+		<span class="card-icon" style:--icon={'url(' + JSON.stringify(icon) + ')'} aria-hidden="true"></span>
+	{:else if icon}
+		<span class="button-icon" style:--icon={'url(' + JSON.stringify(icon) + ')'} aria-hidden="true"></span>
 	{/if}
 
 	<div class="text-group">
@@ -53,6 +56,8 @@
 <style>
 	.segment-item {
 		width: var(--segment-width);
+		max-width: 100%;
+		min-width: 0;
 
 		display: inline-flex;
 		align-items: center;
@@ -60,12 +65,12 @@
 
 		overflow: hidden;
 
-		border: 1px solid var(--cool-grey-light-active);
+		border: 1px solid #caced9;
 		border-radius: var(--radius-sm);
 
 		background: var(--surface);
 
-		color: var(--text-secondary);
+		color: #616678;
 	}
 
 	.segment-item:hover:not(:disabled) {
@@ -86,38 +91,52 @@
 
 	.button {
 		height: 50px;
-
+		gap: 8px;
 		padding: 11px;
 	}
 
+	.button-icon {
+		width: 24px;
+		height: 24px;
+		flex: 0 0 24px;
+		mask: var(--icon) center / contain no-repeat;
+		background: currentColor;
+	}
+
+	.button .text-body {
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+	}
+
 	.card {
-		height: 148px;
+		min-height: var(--segment-card-height, 148px);
 
 		flex-direction: column;
 
-		gap: 14px;
+		gap: var(--segment-card-gap, 9px);
 
-		padding: 11px;
+		padding: 12px 6px;
+		color: #616678;
+		letter-spacing: -0.01em;
 	}
 
 	.card.selected {
 		background: var(--blue-light);
+		color: var(--primary);
 	}
 
-	.icon {
+	.card-icon {
 		width: 36px;
 		height: 36px;
-
-		flex-shrink: 0;
-
-		object-fit: contain;
-		/* Source SVGs have different baked-in colours. Keep every option neutral
-		 * until it is selected, then use the same blue as the control. */
-		filter: grayscale(1) saturate(0) brightness(0.62);
+		flex: 0 0 36px;
+		mask: var(--icon) center / contain no-repeat;
+		background: var(--segment-icon-color, #616678);
 	}
 
-	.selected .icon {
-		filter: brightness(0) saturate(100%) invert(17%) sepia(97%) saturate(5138%) hue-rotate(233deg) brightness(103%) contrast(102%);
+	.selected .card-icon {
+		background: currentColor;
 	}
 
 	.text-group {
@@ -130,11 +149,35 @@
 		text-align: center;
 	}
 
+	.card .text-group {
+		gap: var(--segment-description-gap, 0px);
+		font-family: '42dot Sans', var(--font-family);
+	}
+
+	.card .text-body-active {
+		font-family: inherit;
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+	}
+
 	.description {
 		color: var(--text-disabled);
 	}
 
 	.selected .description {
 		color: var(--text-secondary);
+	}
+
+	.card .description {
+		font-family: inherit;
+		font-size: var(--odi-font-16, 16px);
+		font-weight: 500;
+		line-height: 1.35;
+		letter-spacing: -0.01em;
+		color: inherit;
+		white-space: pre-line;
+		word-break: keep-all;
 	}
 </style>

@@ -40,12 +40,15 @@
 	} = $props();
 
 	const purposeItems = $derived([
-		{ label: copy($locale, "프로젝트 목적"), value: "프로젝트 목적" },
+		{ label: copy($locale, "정보 전달"), value: "정보 전달" },
+		{ label: copy($locale, "설득"), value: "설득" },
 		{ label: copy($locale, "연구 결과 공유"), value: "연구 결과 공유" },
+		{ label: copy($locale, "성과 보고"), value: "성과 보고" },
+		{ label: copy($locale, "아이디어 제안"), value: "아이디어 제안" },
+		{ label: copy($locale, "프로젝트 목적"), value: "프로젝트 목적" },
 		{ label: copy($locale, "프로젝트 발표"), value: "프로젝트 발표" },
 		{ label: copy($locale, "사업 제안"), value: "사업 제안" },
-		{ label: copy($locale, "수업 발표"), value: "수업 발표" },
-		{ label: copy($locale, "성과 보고"), value: "성과 보고" }
+		{ label: copy($locale, "수업 발표"), value: "수업 발표" }
 	]);
 
 	const languageItems = $derived([
@@ -54,10 +57,10 @@
 	]);
 
 	const durationItems = $derived([
-		{ label: copy($locale, "2분"), value: "2" },
 		{ label: copy($locale, "5분"), value: "5" },
 		{ label: copy($locale, "10분"), value: "10" },
 		{ label: copy($locale, "15분"), value: "15" },
+		{ label: copy($locale, "2분"), value: "2" },
 		{ label: copy($locale, "20분"), value: "20" },
 		{ label: copy($locale, "30분"), value: "30" },
 		{ label: copy($locale, "직접 입력"), value: "custom" }
@@ -117,30 +120,24 @@
 	}
 
 	const placeItems = $derived([
-		{ label: copy($locale, "강의실"), value: "강의실", icon: 강의실콘 },
+		{ label: `${copy($locale, "강의실")} · ${$locale === 'en' ? 'Coming soon' : '준비 중'}`, value: "강의실", icon: 강의실콘, disabled: true },
 		{ label: copy($locale, "세미나실"), value: "세미나실", icon: 세미나실콘 },
-		{ label: copy($locale, "학회 발표장"), value: "학회 발표장", icon: 학회장콘 }
+		{ label: `${copy($locale, "학회 발표장")} · ${$locale === 'en' ? 'Coming soon' : '준비 중'}`, value: "학회 발표장", icon: 학회장콘, disabled: true }
 	]);
 
-	const questionTicks = $derived([
-		{ value: 0, label: copy($locale, "0개") },
-		{ value: 1, label: copy($locale, "1개") },
-		{ value: 2, label: copy($locale, "2개") },
-		{ value: 3, label: copy($locale, "3개") },
-		{ value: 4, label: copy($locale, "4개") },
-		{ value: 5, label: copy($locale, "5개") }
-	]);
+	const questionTicks = $derived([0, 1, 2, 3, 4, 5].map((value) => ({ value, label: value === 0 ? ($locale === 'ko' ? '0개' : '0') : copy($locale, `${value}개`) })));
 </script>
 
-<SurfaceCard padding="36px" minHeight="609px">
+<SurfaceCard padding="43px 36px 36px" minHeight="609px">
 	<div class="presentation-basic-card">
-		<h2 class="text-title-middle">{copy($locale, "발표 기본 정보")}</h2>
+		<section class="form-section">
+			<h2 class="text-title-middle">{copy($locale, "발표 기본 정보")}</h2>
 
-		<section class="top-grid">
+		<div class="top-grid">
 			<TextInput
 				label={copy($locale, "발표 제목")}
 				required
-				placeholder={copy($locale, "예) AI 시대의 커뮤니케이션 전략")}
+				placeholder={copy($locale, "입력해주세요")}
 				width="100%"
 				bind:value={title}
 			/>
@@ -152,6 +149,7 @@
 				</div>
 
 				<SessionSelect
+					label={copy($locale, "발표 목적")}
 					items={purposeItems}
 					width="100%"
 					placeholder={copy($locale, "발표 목적 선택")}
@@ -163,14 +161,18 @@
 				<div class="label text-body-active">{copy($locale, "사용 언어")}</div>
 
 				<SessionSelect
+					label={copy($locale, "사용 언어")}
 					items={languageItems}
 					width="100%"
 					bind:value={language}
 				/>
 			</div>
+		</div>
 		</section>
 
-		<section class="environment-grid">
+		<section class="form-section environment">
+			<h2 class="text-title-middle">{copy($locale, "발표 환경 정보")}</h2>
+			<div class="environment-grid">
 			<div class="left-column">
 				<div class="field">
 					<div class="label text-body-active">
@@ -179,8 +181,10 @@
 					</div>
 
 					<SessionSelect
+						label={copy($locale, "발표 시간")}
 						items={durationItems}
 						value={durationSelectValue}
+						visibleOptions={3}
 						width="100%"
 						icon={알람콘}
 						onchange={selectDuration}
@@ -212,21 +216,24 @@
 					{/if}
 				</div>
 
-				<div class="field">
-					<div class="label text-title-small">
-						<span>{copy($locale, "질의 응답 개수")}</span>
-						<span class="required">*</span>
-					</div>
-
+				<div class="field question-field">
 					<SessionSlider
+						label={copy($locale, "질의 응답 개수")}
+						describedBy="presentation-question-help"
 						mode="node"
 						min={0}
 						max={5}
 						step={1}
 						majorTicks={questionTicks}
 						showCurrentTick
+						showValue
+						valueDigits={questionCount ? 2 : 1}
+						valueSuffix={$locale === 'ko' ? '개' : ''}
 						bind:value={questionCount}
 					/>
+					<p id="presentation-question-help" class="duration-help text-caption-medium">
+						{copy($locale, "발표가 끝나면 발표 내용을 바탕으로 질문합니다. 0개를 선택하면 질의응답을 건너뜁니다.")}
+					</p>
 				</div>
 			</div>
 
@@ -242,7 +249,9 @@
 						itemWidth="calc((100% - 40px) / 3)"
 						bind:selected={place}
 					/>
+					<p class="text-caption-medium">{$locale === 'en' ? 'The seminar room is currently available. Other environments are coming soon.' : '현재 회의실 환경(세미나실)에서 발표를 연습할 수 있습니다.'}</p>
 				</div>
+			</div>
 			</div>
 		</section>
 	</div>
@@ -253,20 +262,102 @@
 		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
-		gap: 40px;
+		gap: 74px;
+	}
+
+	.form-section {
+		display: grid;
+		gap: 24px;
+	}
+
+	.form-section h2 {
+		color: #030812;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+
+	.environment {
+		gap: 24px;
 	}
 
 	.top-grid {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-		gap: 40px 38px;
-		align-items: end;
+		grid-template-columns: minmax(0, 739fr) repeat(2, minmax(0, 343fr));
+		gap: 26px;
+		align-items: start;
+		padding-inline-end: 15px;
+	}
+
+	.top-grid > :global(.text-input) {
+		margin-inline-end: 13px;
+		max-width: calc(100% - 13px);
+		gap: 10px;
+	}
+
+	.top-grid :global(.text-input input::placeholder) {
+		color: #969cac;
+		font-family: var(--font-family);
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+	}
+
+	.top-grid :global(.text-input input) {
+		border-color: #caced9;
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 400;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		color: #030812;
+		padding-inline-start: 19px;
+	}
+
+	.top-grid :global(.text-input input:not(:placeholder-shown)) {
+		font-family: '42dot Sans', var(--font-family);
+		font-weight: 500;
+		line-height: 1.35;
+	}
+
+	.top-grid :global(.text-input .label),
+	.top-grid > :last-child .label {
+		font-family: '42dot Sans', var(--font-family);
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+		color: #030812;
+	}
+
+	.top-grid > :nth-child(2) .label,
+	.left-column > :first-child .label {
+		font-family: 'Noto Sans KR', var(--font-family);
+		font-weight: 700;
+		line-height: 1.2;
+	}
+
+	.top-grid > :nth-child(2) {
+		padding-block-start: 3px;
+		gap: 16px;
+	}
+
+	.top-grid > :last-child {
+		gap: 16px;
+	}
+
+	.top-grid > :last-child .label {
+		line-height: 1.5;
+	}
+
+	.top-grid :global(.text-input .required),
+	.top-grid > :nth-child(2) .required,
+	.left-column > :first-child .required {
+		color: #030812;
 	}
 
 	.environment-grid {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 40px;
+		grid-template-columns: minmax(0, 728fr) minmax(0, 727fr);
+		gap: 37px;
 		align-items: start;
 	}
 
@@ -275,22 +366,60 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-4);
+		gap: 13px;
 	}
 
 	.left-column {
-		gap: 32px;
+		gap: 41px;
+	}
+
+	.left-column > :first-child {
+		gap: 16px;
+	}
+
+	.question-field {
+		--slider-outset: 14px;
+		--slider-label-gap: 5px;
+	}
+
+	.question-field :global(.slider .header) {
+		transform: translateY(6px);
+	}
+
+	@container (min-width: 981px) {
+		.right-column {
+			margin-block-start: -12px;
+		}
+
+		.right-column .field {
+			gap: 24px;
+			max-width: calc(100% - 6px);
+		}
+	}
+
+	.question-field:not(:focus-within) .duration-help {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+		overflow: hidden;
 	}
 
 	.label {
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		color: var(--text-primary);
+		color: #030812;
+		line-height: var(--odi-font-25, 25px);
+		letter-spacing: -0.01em;
 	}
 
 	.required {
 		color: var(--purple);
+	}
+
+	.left-column > :first-child .required {
+		font-size: var(--odi-font-20, var(--body-size));
 	}
 
 	.custom-duration-row {
@@ -316,9 +445,27 @@
 	}
 
 	@container (max-width: 980px) {
+		.presentation-basic-card {
+			gap: 32px;
+		}
+
 		.top-grid,
 		.environment-grid {
 			grid-template-columns: 1fr;
 		}
+
+		.top-grid > :global(.text-input) {
+			margin-inline-end: 0;
+			max-width: 100%;
+		}
+		.top-grid {
+			padding-inline-end: 0;
+		}
+	}
+	@media (max-height: 850px), (max-width: 640px) {
+		.presentation-basic-card { gap: 28px; }
+		.form-section, .environment { gap: 16px; }
+		.left-column { gap: 24px; }
+		.top-grid, .environment-grid { gap: 16px; }
 	}
 </style>

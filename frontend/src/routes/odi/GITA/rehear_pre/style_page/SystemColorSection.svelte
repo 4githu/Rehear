@@ -268,7 +268,7 @@
 }
 
 .preview span{
-	font-size:10px;
+	font-size:var(--odi-font-10, 10px);
 	font-weight:600;
 }
 
@@ -278,4 +278,10 @@
 	gap:2px;
 }
 
+	@media (max-width: 900px) {
+		.grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+		.swatch { grid-template-columns: minmax(90px, 120px) minmax(0, 1fr); }
+		.preview { width: 100%; }
+		.info { min-width: 0; overflow-wrap: anywhere; }
+	}
 </style>

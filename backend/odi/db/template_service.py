@@ -5,7 +5,8 @@ import json
 import threading
 from fastapi import HTTPException
 from odi.db import odidb as db
-from odi.EVC.audience_config import resolve_audience_count
+from odi.EVC.audience_config import resolve_product_audience_count
+from odi.EVC.presentation_settings import read_presentation_timing, normalize_presentation_language
 from odi.files.service import (
     commit_template_files,
     path_from_storage_path,
@@ -91,9 +92,17 @@ def prepare(user_id, draft, template_id, request_id, expires_minutes):
     # Reject malformed web settings before issuing a PIN or publishing to XR.
     # Old drafts without this field retain the documented six-person default.
     audience_count = None
+    if draft.get("type") == "interview":
+        raise HTTPException(422, "면접 VR 연습은 준비 중입니다.")
+    planned_seconds = requested_questions = None
     if draft.get("type") == "presentation":
         try:
-            audience_count = resolve_audience_count(draft)
+            environment = draft.get("environment") or {}
+            if "place" in environment and environment["place"] not in ("세미나실", "회의실"):
+                raise ValueError("지원되는 발표 환경인 세미나실을 선택해 주세요.")
+            audience_count = resolve_product_audience_count(draft)
+            planned_seconds, requested_questions = read_presentation_timing(draft)
+            speech_language = normalize_presentation_language((draft.get("environment") or {}).get("language"))
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
     db.ensure_report_schema()
@@ -123,6 +132,11 @@ def prepare(user_id, draft, template_id, request_id, expires_minutes):
         snapshot, _ = commit_template_files(user_id, draft)
         if audience_count is not None:
             snapshot["audience"] = {**snapshot.get("audience", {}), "audience_count": audience_count}
+            snapshot["environment"] = {**snapshot.get("environment", {}),
+                "place": "세미나실",
+                "duration_seconds": planned_seconds if planned_seconds is not None else 120,
+                "question_count": requested_questions if requested_questions is not None else 0,
+                "speech_language": speech_language}
         pin = db.generate_unique_pin()
         template_id = template_id or db.make_id("template")
         snapshot.update(

@@ -221,4 +221,8 @@
 	color:var(--text-secondary);
 }
 
+	@media (max-width: 760px) {
+		.typography-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+		.sample { overflow-wrap: anywhere; }
+	}
 </style>

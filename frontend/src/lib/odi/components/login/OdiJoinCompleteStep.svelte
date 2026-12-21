@@ -3,7 +3,6 @@
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
 	import Button from "$lib/odi/components/common/Button.svelte";
-	import { Seedling } from "$lib/odi/icons";
 
 	let {
 		nickname,
@@ -30,7 +29,7 @@
 		<div class="profile-card">
 			<div class="profile-inner">
 				<div class="profile-image">
-					<img src={Seedling} alt="" />
+					<img src="/rehear/seedling-profile.webp" alt="" />
 				</div>
 
 				<div class="level-badge">{level}</div>
@@ -56,9 +55,9 @@
 <style>
 	.complete-page {
 		position: relative;
-		min-height: calc(100vh - 72px);
+		min-height: 100vh;
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: center;
 		overflow: hidden;
 		background: var(--surface);
@@ -66,13 +65,13 @@
 
 	.glow {
 		position: absolute;
-		width: 1800px;
-		height: 1100px;
+		width: 157.76%;
+		height: 139.815vh;
 		left: 50%;
 		top: 0;
 		transform: translateX(-50%);
 		border-radius: var(--radius-full);
-		background: radial-gradient(ellipse at center, rgba(0, 51, 255, 0.58) 0%, rgba(0, 51, 255, 0) 70%);
+		background: url('/rehear/vr-session-glow.svg') center / 100% 100% no-repeat;
 		pointer-events: none;
 	}
 
@@ -85,6 +84,7 @@
 		align-items: center;
 		gap: 40px;
 		text-align: center;
+		padding: 107px 0 98px;
 	}
 
 	.title-group {
@@ -95,33 +95,59 @@
 	}
 
 	.title-group h1 {
-		color: var(--brand-black);
-		font-size: 42px;
+		color: #030812;
+		font-size: var(--odi-font-42, 42px);
 		font-weight: var(--font-bold);
-		line-height: 125%;
+		line-height: var(--odi-font-53, 53px);
+		letter-spacing: -0.01em;
 	}
 
 	.title-group p {
 		color: var(--primary);
-		font-size: 26px;
+		font-size: var(--odi-font-26, 26px);
 		font-weight: var(--font-medium);
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.profile-card {
-		width: 370px;
-		height: 500px;
-		padding: 45px 84px;
-		border: 1px solid var(--surface);
-		border-radius: var(--radius-md);
-		background: rgba(255, 255, 255, 0.5);
-		box-shadow: 0 0 40px rgba(255, 255, 255, 0.4);
+		position: relative;
+		isolation: isolate;
+		width: min(370px, 100%);
+		min-height: 500px;
+		padding: 44px 16px;
+		border: 1px solid transparent;
+		border-radius: 16px;
+		background: rgb(255 255 255 / 50%) padding-box;
+	}
+
+	.profile-card::before,
+	.profile-card::after {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	.profile-card::before {
+		z-index: -1;
+		background: rgb(255 255 255 / 40%);
+		filter: blur(20px);
+	}
+
+	.profile-card::after {
+		padding: 1px;
+		background: linear-gradient(rgb(255 255 255 / 20%), #fff);
+		mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+		mask-composite: exclude;
 	}
 
 	.profile-inner {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: var(--space-4);
+		gap: 16px;
 	}
 
 	.profile-image {
@@ -133,11 +159,12 @@
 		border-radius: var(--radius-full);
 		background: rgba(255, 255, 255, 0.4);
 		overflow: hidden;
+		margin-bottom: 18px;
 	}
 
 	.profile-image img {
-		width: 128px;
-		height: 128px;
+		width: 100%;
+		height: 100%;
 		object-fit: contain;
 	}
 
@@ -146,29 +173,51 @@
 		border-radius: var(--radius-full);
 		background: rgba(255, 255, 255, 0.15);
 		color: var(--primary);
-		font-size: 20px;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-bold);
 		line-height: 130%;
+		letter-spacing: -0.01em;
 	}
 
 	.profile-inner strong {
-		color: var(--brand-black);
-		font-size: 42px;
+		color: #030812;
+		font-family: 'Noto Sans KR', var(--font-family);
+		font-size: var(--odi-font-42, 42px);
 		font-weight: var(--font-bold);
 		line-height: 130%;
+		letter-spacing: -0.01em;
+		overflow-wrap: anywhere;
 	}
 
 	.profile-inner p {
-		color: var(--text-primary);
-		font-size: 20px;
+		color: #353841;
+		font-size: var(--odi-font-20, 20px);
 		font-weight: var(--font-medium);
 		line-height: 130%;
+		letter-spacing: -0.01em;
 	}
 
 	.complete-actions {
-		width: 464px;
+		width: min(464px, 100%);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
+	}
+	.complete-actions :global(.outline) {
+		background: #d9e0ff;
+		border: 2px solid var(--primary);
+	}
+	.complete-actions :global(.outline:not(:focus-visible)) { outline: none; }
+	.complete-actions :global(.text-button-start) {
+		font-family: '42dot Sans', var(--font-family);
+		font-weight: 500;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
+	}
+
+	@media (max-width: 760px) {
+		.complete-content { padding-block: 48px; }
+		.title-group h1 { font-size: var(--odi-font-42, 30px); line-height: 1.25; }
+		.title-group p { font-size: var(--odi-font-26, 20px); }
 	}
 </style>

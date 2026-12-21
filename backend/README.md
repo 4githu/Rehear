@@ -4,7 +4,26 @@ Standalone code candidate copied from the existing sushi-fast ODI, shared auth a
 
 `main:app` exposes the existing `/odi` and `/auth` routes. Its lifespan initializes the additive ODI schema and recovers interrupted work, but refuses to start if the expected ODI database file is absent. Set `REHEAR_ODI_DB_PATH` to the persistent database file and `REHEAR_DATA_ROOT` to the persistent directory containing `storage/odi`; do not place runtime data inside a Git release. Without these settings the candidate uses source-relative paths for isolated development. Never run interruption recovery concurrently with an active worker. Use a synthetic database for local validation. AI, JWT, email and other configuration is intentionally not copied. See `requirements.txt` and the EVC requirements files for dependencies. Google OAuth is owned by the existing Sushisite authentication service; it is intentionally not copied into this candidate. Other Sushi services are deliberately excluded.
 
+## Question voice configuration
+
+`TYPECAST_API_KEY` enables Typecast synthesis. Set `TYPECAST_VOICE_IDS` to the JSON map below to use the verified public Korean audience voices. An actor-specific entry such as `M02` can override the corresponding Azure voice alias. When a voice or provider is unavailable, question speech falls back to the existing Azure profile.
+
+```json
+{
+  "ko-KR-InJoonNeural": "tc_69fc0cff784968297fb45daa",
+  "ko-KR-BongJinNeural": "tc_6b10f20be4467966f0f4780e",
+  "ko-KR-GookMinNeural": "tc_6a6194d59eea84806aea652c",
+  "ko-KR-SunHiNeural": "tc_6afe5f98176d7a1ba4cde0d0",
+  "ko-KR-SoonBokNeural": "tc_6a4f2130d153a5cac8e19996",
+  "ko-KR-YuJinNeural": "tc_6a7446c19f2d7dfed990a900"
+}
+```
+
+The six profile aliases and the four extra actor codes `M04`, `M05`, `W04`, and `W05` were verified with actual Korean question synthesis on 2026-12-19. The extra aliases reuse the gender defaults. See the [Typecast voice API documentation](https://typecast.ai/docs/api-reference/text-to-speech/text-to-speech).
+
 ## Authentication routing candidate
+
+The candidate also contains a local Sign in with Apple authorization flow. Configure `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (PEM), and `APPLE_REDIRECT_URI` for a public HTTPS `/auth/apple/callback`. The production ingress must route Apple start and callback to the same account service and identity store. Before enabling live Apple sign-in, verify the registered domain, account linking, private-relay email delivery and Apple token revocation on account deletion. See [Sign in with Apple web authorization](https://developer.apple.com/documentation/signinwithapple/incorporating-sign-in-with-apple-into-other-platforms).
 
 `Caddyfile` is a loopback-only example, not an operational ingress configuration: send `/auth` and `/auth/*` unchanged to the existing Sushisite service; route the `/odi/db`, `/odi/files`, `/odi/coaching`, and `/odi/xreal_rehear` API namespaces and descendants unchanged to this backend; route screens such as `/odi` and `/odi/login` and other paths to the frontend. Keep the namespace list aligned with the frontend's `scripts/hosting-proxy.mjs` and backend routes. Configure `LISTEN_PORT`, `LEGACY_AUTH_UPSTREAM`, `REHEAR_BACKEND_UPSTREAM`, and `FRONTEND_UPSTREAM` for an isolated environment; none has an operational default. The real TLS ingress must remain separate and trusted, preserve the original public Host, path and query on both Google start and callback, and keep both requests on the same original auth service/state store. Do not expose the example listener. Do not log authorization queries, authentication headers or session data.
 

@@ -30,6 +30,11 @@ from .report_schema import (
 
 CONTENT_KEYS = ("organization", "supporting_material", "central_message", "cer_validity")
 DELIVERY_KEYS = ("language_clarity", "vocal_delivery", "gaze_delivery", "slide_speech_alignment")
+REPORT_TRANSCRIPT_EXCERPT_CHARS = 800
+
+
+def report_segment_evidence_id(step: int) -> str:
+    return f"segment-{step}"
 
 
 def _to_score(value: float) -> int:
@@ -189,12 +194,12 @@ def _metric_impacts(segment: ReportSegmentRecord) -> dict[str, float]:
 def build_report_evidence(segments: list[ReportSegmentRecord]) -> list[ReportEvidence]:
     return [
         ReportEvidence(
-            evidence_id=f"segment-{segment.step}",
+            evidence_id=report_segment_evidence_id(segment.step),
             source_step=segment.step,
             start_sec=round(max(0.0, segment.client_time_s - segment.speech_metrics.duration_s), 3),
             end_sec=round(segment.client_time_s, 3),
             slide=segment.slide_index + 1,
-            transcript_excerpt=segment.transcript[:800],
+            transcript_excerpt=segment.transcript[:REPORT_TRANSCRIPT_EXCERPT_CHARS],
             evaluation_summary=segment.evaluation.short_reason,
             metric_impacts=_metric_impacts(segment),
             confidence=segment.evaluation.confidence,
@@ -263,6 +268,7 @@ def _timeline(
             slide=segment.slide_index + 1,
             source_step=segment.step,
             end_sec=round(segment.client_time_s),
+            audience_gaze_ratio=segment.context.audience_gaze_ratio if segment.context else None,
             evidence_ids=[f"segment-{segment.step}"],
             reaction_ids=[
                 reaction.reaction_id
@@ -371,6 +377,9 @@ def aggregate_report(
     return ReportFeedback(
         version="presentation-report-v2",
         generation=ReportGenerationMetadata(
+            language=segments[0].context.language if segments and segments[0].context and all(
+                segment.context and segment.context.language == segments[0].context.language for segment in segments
+            ) else None,
             generated_at=datetime.now(timezone.utc),
             generator=generator,
             source_segment_count=len(segments),
@@ -378,7 +387,7 @@ def aggregate_report(
             transcript_word_count=sum(item.speech_metrics.word_count for item in segments),
             warnings=warnings,
         ),
-        score=ReportScore(overall_score=overall, percentile=None, grade=_grade(overall)),
+        score=ReportScore(overall_score=overall, percentile=None, presenter_percentile_reason="insufficient_comparison_data", grade=_grade(overall)),
         duration=ReportDuration(
             planned_seconds=planned_seconds,
             actual_seconds=actual_seconds,

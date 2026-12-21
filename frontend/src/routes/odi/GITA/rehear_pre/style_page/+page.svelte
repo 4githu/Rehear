@@ -37,13 +37,15 @@
 
 	margin:0 auto;
 
-	padding:48px;
+	padding-block:clamp(16px,3vw,48px);
+	padding-inline:var(--odi-page-padding-inline);
+	min-width:0;
 
 	display:flex;
 
 	flex-direction:column;
 
-	gap:96px;
+	gap:clamp(32px,8vw,96px);
 
 }
 

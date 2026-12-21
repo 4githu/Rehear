@@ -8,7 +8,8 @@
 		BUTTON AND STATES
 	</h1>
 
-	<div class="panel">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard focus permits horizontal comparison scrolling.) -->
+	<div class="panel" role="region" aria-label="Button state comparison" tabindex="0">
 
 		<div></div>
 
@@ -89,6 +90,7 @@
 	column-gap:28px;
 
 	align-items:center;
+	overflow-x:auto;
 
 }
 
@@ -158,4 +160,7 @@ button{
 
 }
 
+	@media (max-width: 760px) {
+		.panel { padding: 20px; row-gap: 24px; column-gap: 16px; }
+	}
 </style>

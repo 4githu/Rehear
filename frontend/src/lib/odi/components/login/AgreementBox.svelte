@@ -21,6 +21,8 @@
 		onOpenTerm?: (type: "all" | "service" | "privacy" | "marketing") => void;
 	} = $props();
 
+	const partiallyAgreed = $derived(!allAgreed && (serviceAgreed || privacyAgreed || marketingAgreed));
+
 	function toggleAll() {
 		const next = !allAgreed;
 		allAgreed = next;
@@ -54,15 +56,24 @@
 
 	<div class="agreement-box">
 		<div class="agreement-row">
-			<button type="button" class="check-area clickable" role="checkbox" aria-checked={allAgreed} onclick={toggleAll}>
-				<img src={allAgreed ? CheckBox : CheckBoxOutlineBlank} alt="" />
+			<button
+				type="button"
+				class="check-area clickable"
+				role="checkbox"
+				aria-checked={partiallyAgreed ? "mixed" : allAgreed}
+				onclick={toggleAll}
+			>
+				{#if partiallyAgreed}
+					<svg class="mixed-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+						<rect x="3" y="3" width="18" height="18" rx="2" fill="#0033ff" />
+						<path d="M7 12h10" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" />
+					</svg>
+				{:else}
+					<img src={allAgreed ? CheckBox : CheckBoxOutlineBlank} alt="" />
+				{/if}
 				<span class="text-body">{tr($siteLocale, "모든 약관에 동의합니다.")}</span>
 			</button>
 
-			<button type="button" class="term-button clickable" onclick={() => onOpenTerm?.("all")}>
-				<span>{tr($siteLocale, "전문 보기")}</span>
-				<img src={ChevronRight} alt="" />
-			</button>
 		</div>
 
 		<div class="agreement-row">
@@ -112,15 +123,20 @@
 
 	.agreement-label {
 		color: var(--brand-black);
+		font-size: var(--odi-font-18, 18px);
+		font-weight: 700;
+		min-height: 22px;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
 	.agreement-box {
 		width: 100%;
-		padding: var(--space-4) var(--space-5);
+		padding: 15px 19px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
-		border: 1px solid var(--cool-grey-light-active);
+		border: 1px solid #d4d6e2;
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 	}
@@ -135,25 +151,29 @@
 	.check-area {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
+		gap: 10px;
 		color: var(--brand-black);
 		text-align: left;
 	}
 
-	.check-area img {
+	.check-area img,
+	.mixed-mark {
 		width: 24px;
 		height: 24px;
 		object-fit: contain;
 		flex-shrink: 0;
 	}
+	.check-area span { font-size: var(--odi-font-18, 18px); line-height: 1.2; letter-spacing: -0.01em; }
 
 	.term-button {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		color: var(--text-secondary);
+		gap: 4px;
+		color: #616678;
 		font-size: var(--caption-size);
 		font-weight: var(--font-medium);
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 		white-space: nowrap;
 	}
 
@@ -162,5 +182,11 @@
 		width: 15px;
 		height: 15px;
 		object-fit: contain;
+	}
+	@media (max-width: 760px) {
+		.agreement-row { gap: 12px; }
+		.check-area { flex: 1 1 auto; min-width: 0; }
+		.check-area span { word-break: keep-all; overflow-wrap: anywhere; }
+		.term-button, .term-button img { flex-shrink: 0; }
 	}
 </style>

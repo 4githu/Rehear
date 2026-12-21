@@ -118,7 +118,7 @@
 
 			<a class="reset-link text-caption-medium" href="/login/reset">{copy($locale, "비밀번호를 잊으셨나요?")}</a>
 
-			<Button variant="secondary" width="100%" onclick={() => goto("/register")}>
+			<Button variant="secondary" width="100%" href="/rehear-register">
 				{copy($locale, "회원가입")}
 			</Button>
 		</div>
@@ -129,7 +129,7 @@
 <style>
 	.login-page {
 		min-height: 100vh;
-		padding: 36px 48px;
+		padding: 36px var(--odi-page-padding-inline);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -137,8 +137,9 @@
 	}
 
 	.login-card {
-		width: 536px;
-		padding: 48px;
+		width: min(536px, 100%);
+		min-width: 0;
+		padding: clamp(16px, 4vw, 48px);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-8);
@@ -187,4 +188,11 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
+	@media (max-height: 700px), (max-width: 560px) {
+		.login-page { padding-block: 24px; align-items: flex-start; }
+		.login-card { gap: 20px; }
+		.error-message { overflow-wrap: anywhere; }
+	}
+	.login-page :global(.google-auth) { font-size: var(--odi-font-14, 14px); }
+	.login-page :global(.google-auth + p[role="alert"]) { font-size: var(--odi-font-13, 13px); }
 </style>

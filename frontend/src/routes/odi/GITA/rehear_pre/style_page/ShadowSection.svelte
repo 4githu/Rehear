@@ -136,4 +136,9 @@
 
 }
 
+	@media (max-width: 760px) {
+		.shadow-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+		.shadow-card { min-width: 0; padding: 20px; }
+		.dummy-card { max-width: 100%; }
+	}
 </style>

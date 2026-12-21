@@ -14,7 +14,8 @@ const icons: Record<string, string> = {
 	speech_rate: blue,
 	pronunciation: green,
 	filler_words: green,
-	time_management: blue
+	time_management: blue,
+	qa_answer_structure: purple
 };
 export function practiceIcon(id: string): string {
 	return icons[id] ?? blue;

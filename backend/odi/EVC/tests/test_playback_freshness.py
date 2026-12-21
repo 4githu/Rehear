@@ -13,7 +13,10 @@ from httpx import ASGITransport, AsyncClient
 from odi.EVC import pipeline
 from odi.EVC.reaction_scheduler import AudienceReactionScheduler, ReactionRequest
 from odi.EVC.schema import AudienceState, SegmentContext, SmartStartOptions
-from odi.EVC.session_store import SessionCapacityError, SessionStore
+from odi.EVC.session_store import PendingAudioRecoveryError, SessionCapacityError, SessionStore
+from odi.EVC.speech2text import STTUnverifiedEmptyTranscriptError
+from odi.EVC.question_service import generate_session_questions
+from odi.EVC.tests.test_inputs_stt import _pcm16_wav
 from odi.EVC.state_engine import initialize_audiences, update_audience_state
 from odi.EVC.tests.test_command_pipeline_api import STTProvider, EvaluationProvider
 from odi.EVC.tests.test_reaction_scheduler import evidence
@@ -360,7 +363,7 @@ def test_command_budget_defers_whole_actor_without_consuming_evidence(monkeypatc
     assert all(len([c for c in first.commands if c.agent_id == a.agent_id]) == 4 for a in first.audiences)
 
 
-def test_timing_records_lock_wait_empty_transcript_and_unverified_poll():
+def test_timing_records_lock_wait_empty_transcript_and_unverified_poll(tmp_path):
     async def run():
         clock = Clock()
         store = SessionStore()
@@ -383,10 +386,72 @@ def test_timing_records_lock_wait_empty_transcript_and_unverified_poll():
             def transcribe(self, *args):
                 result = super().transcribe(*args)
                 return result.model_copy(update={"transcript": "", "words": []})
-        args = {**update_args(started, 1, 31), "stt_provider": Empty()}
+        quiet = tmp_path / "quiet.wav"
+        quiet.write_bytes(wav())
+        args = {**update_args(started, 1, 31), "stt_provider": Empty(), "audio_path": quiet}
         result = await pipeline.update_pipeline(**args, store=store, monotonic_clock=clock)
         assert result.no_op_reason == "empty_transcript" and result.step == response.step
         assert record.timing_traces[args["request_id"]].evidence_client_time_s == 31
+    asyncio.run(run())
+
+
+def test_unverified_empty_audio_blocks_later_steps_until_original_is_recovered(tmp_path):
+    async def run():
+        store = SessionStore()
+        started, record = await start(store)
+        voiced = _pcm16_wav(tmp_path / "voiced.wav", 1600)
+        different = _pcm16_wav(tmp_path / "different.wav", 1800)
+        class Empty(STTProvider):
+            def transcribe(self, *args):
+                return super().transcribe(*args).model_copy(update={"transcript": "", "words": []})
+        args = {**update_args(started), "audio_path": voiced, "stt_provider": Empty()}
+        with pytest.raises(STTUnverifiedEmptyTranscriptError):
+            await pipeline.update_pipeline(**args, store=store)
+        assert record.step == 0 and record.accepted_client_time_s == 0
+        assert record.pending_audio_recovery.request_id == args["request_id"]
+        with pytest.raises(PendingAudioRecoveryError):
+            await pipeline.update_pipeline(**{**update_args(started, 0, 50), "audio_path": voiced}, store=store)
+        with pytest.raises(PendingAudioRecoveryError):
+            await pipeline.update_pipeline(**{**update_args(started), "audio_path": different}, store=store)
+        with pytest.raises(PendingAudioRecoveryError):
+            await generate_session_questions(session_id=started.session_id, token=started.session_token,
+                                             request_id=uuid4(), question_count=2, store=store)
+        retried = {**args, "stt_provider": STTProvider()}
+        first = await pipeline.update_pipeline(**retried, store=store)
+        replay = await pipeline.update_pipeline(**retried, store=store)
+        assert first == replay and first.step == 1
+        assert record.pending_audio_recovery is None and len(record.report_segments) == 1
+    asyncio.run(run())
+
+
+def test_persisted_audio_recovery_blocks_report_recovery_after_restart(tmp_path, monkeypatch):
+    from odi.db import odidb
+    from odi.EVC.report_v2.report_service import recover_pre_session_report
+    from odi.EVC.tests.test_report_integrity import bind_db
+    db_path = tmp_path / "recovery.db"
+    template, pin = bind_db(monkeypatch, db_path)
+
+    async def run():
+        store = SessionStore()
+        started = await pipeline.create_pipeline_session(
+            SmartStartOptions(presentation_title="Audio recovery"), owner_user_id="owner",
+            template_id=template, pre_session_pin=pin, store=store)
+        odidb.bind_pre_session_evc(pin, str(started.session_id), db_path=db_path)
+        voiced = _pcm16_wav(tmp_path / "voiced.wav", 1600)
+        await pipeline.update_pipeline(**{**update_args(started, 0, 20), "audio_path": voiced}, store=store)
+        class Empty(STTProvider):
+            def transcribe(self, *args):
+                return super().transcribe(*args).model_copy(update={"transcript": "", "words": []})
+        args = {**update_args(started, 1, 40), "stt_provider": Empty(), "audio_path": voiced}
+        with pytest.raises(STTUnverifiedEmptyTranscriptError):
+            await pipeline.update_pipeline(**args, store=store)
+        saved = odidb.get_pending_audio_recovery(str(started.session_id), "owner", pin)
+        assert saved["expected_step"] == 1
+        with pytest.raises(PendingAudioRecoveryError):
+            await recover_pre_session_report(pin_code=pin, owner_user_id="owner", request_id=uuid4(), store=SessionStore())
+        result = await pipeline.update_pipeline(**{**args, "stt_provider": STTProvider()}, store=store)
+        assert result.step == 2
+        assert odidb.get_pending_audio_recovery(str(started.session_id), "owner", pin) is None
     asyncio.run(run())
 
 

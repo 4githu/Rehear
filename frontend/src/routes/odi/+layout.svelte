@@ -3,8 +3,9 @@
 	import '$lib/odi/workspace.css';
 	import '$lib/odi/styles/globals.css';
 
+	import { observeTypography } from '$lib/odi/styles/observeTypography';
 	import type { Snippet } from 'svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { initLocale, locale, message as t } from '$lib/odi/i18n';
 	import { page } from '$app/state';
@@ -37,16 +38,30 @@
 	let showJoinRequiredModal = $state(false);
 	let checkingAccess = $state(true);
 	let sidebarOpen = $state(true);
+	let compactLayout = $state(false);
+	let sidebarToggle = $state<HTMLButtonElement>();
+	let sidebar = $state<HTMLDivElement>();
 
 	let mainAuthName = $state('');
 	let mainAuthEmail = $state('');
 
+	const authPlacement = $derived(sidebarOpen && !compactLayout ? 'content' : 'viewport');
 	const isAuthExceptionPage = $derived(/^\/(join|rehear-register|login)(\/|$)/.test(page.url.pathname));
 
-	onMount(async () => {
+	onMount(() => {
+		const media = window.matchMedia('(max-width: 900px)');
+		function syncSidebar() {
+			compactLayout = media.matches;
+			sidebarOpen = !compactLayout;
+		}
+		syncSidebar();
+		media.addEventListener('change', syncSidebar);
 		initLocale();
-		sidebarOpen = !window.matchMedia('(max-width: 900px)').matches;
+		void checkAccess();
+		return () => media.removeEventListener('change', syncSidebar);
+	});
 
+	async function checkAccess() {
 		if (isAuthExceptionPage) {
 			checkingAccess = false;
 			return;
@@ -78,9 +93,30 @@
 		} finally {
 			checkingAccess = false;
 		}
-	});
+	}
+
+	async function openSidebar() {
+		sidebarOpen = true;
+		await tick();
+		sidebar?.querySelector<HTMLElement>('.sidebar-close')?.focus();
+	}
+
+	async function closeSidebar(restoreFocus = true) {
+		sidebarOpen = false;
+		if (restoreFocus) {
+			await tick();
+			sidebarToggle?.focus();
+		}
+	}
+
+	function handleEscape(event: KeyboardEvent) {
+		if (!compactLayout || !sidebarOpen || event.key !== 'Escape' || event.defaultPrevented) return;
+		event.preventDefault();
+		void closeSidebar();
+	}
 
 	function openStartModal() {
+		if (compactLayout) void closeSidebar(false);
 		if (!odiuser.get()) {
 			showGuestModal = true;
 			return;
@@ -89,8 +125,12 @@
 		showStartModal = true;
 	}
 
-	function closeStartModal() {
+	async function closeStartModal() {
 		showStartModal = false;
+		if (compactLayout) {
+			await tick();
+			sidebarToggle?.focus();
+		}
 	}
 
 	function selectSessionType(type: SessionType) {
@@ -109,7 +149,7 @@
 
 	function loadPreviousSession() {
 		showStartModal = false;
-		console.log('기존 세션 불러오기');
+		goto('/templates');
 	}
 
 	function closeGuestModal() {
@@ -127,7 +167,7 @@
 
 	function openRegisterPage() {
 		showGuestModal = false;
-		goto('/register');
+		goto('/rehear-register');
 	}
 
 	function handleLoginSuccess() {
@@ -152,7 +192,7 @@
 		}
 
 		showAccountModal = true;
-		if (window.matchMedia('(max-width: 900px)').matches) sidebarOpen = false;
+		if (compactLayout) void closeSidebar(false);
 	}
 
 	function closeAccountModal() {
@@ -166,6 +206,7 @@
 		}
 
 		showReportSettingsModal = true;
+		if (compactLayout) void closeSidebar(false);
 	}
 
 	function closeReportSettingsModal() {
@@ -194,13 +235,18 @@
 	}
 </script>
 
-<div class="layout">
+<svelte:window onkeydown={handleEscape} />
+
+<div class="layout odi-typography-layout" class:sidebar-expanded={sidebarOpen} class:registration-page={/^\/(join|rehear-register)(\/|$)/.test(page.url.pathname)} aria-busy={checkingAccess}>
 	{#if !sidebarOpen}
 		<button
 			type="button"
 			class="sidebar-open clickable"
 			aria-label={t($locale, 'openSidebar')}
-			onclick={() => (sidebarOpen = true)}
+			aria-expanded={sidebarOpen}
+			aria-controls="rehear-sidebar"
+			bind:this={sidebarToggle}
+			onclick={openSidebar}
 		>
 			<span></span><span></span><span></span>
 		</button>
@@ -211,69 +257,88 @@
 			type="button"
 			class="sidebar-backdrop"
 			aria-label={t($locale, 'closeMenu')}
-			onclick={() => (sidebarOpen = false)}
+			tabindex="-1"
+			onclick={() => closeSidebar()}
 		></button>
 	{/if}
 
-	<div class:open={sidebarOpen} class="sidebar">
+	<div id="rehear-sidebar" bind:this={sidebar} class:open={sidebarOpen} class="sidebar" inert={!sidebarOpen}>
 		<NavigationBar
 			onNewSession={openStartModal}
 			onOpenAccount={openAccountModal}
 			onOpenSettings={openReportSettingsModal}
-			onCloseMobile={() => (sidebarOpen = false)}
+			onCloseMobile={() => closeSidebar()}
 		/>
 	</div>
 
-	<main class:sidebar-expanded={sidebarOpen} class="content">
+	<div class="content" use:observeTypography inert={compactLayout && sidebarOpen}>
 		{@render children()}
-	</main>
+	</div>
+
+	{#if showGuestModal && !checkingAccess && !isAuthExceptionPage}
+		<OdiGuestModal {authPlacement} onClose={closeGuestModal} onRegister={openRegisterPage} onLogin={openLoginModal} />
+	{/if}
+
+	{#if showLoginModal}
+		<LoginModal {authPlacement} onClose={closeLoginModal} onLoginSuccess={handleLoginSuccess} />
+	{/if}
+
+	{#if showStartModal}
+		<SessionStartModal
+			onclose={closeStartModal}
+			onselect={selectSessionType}
+			onload={loadPreviousSession}
+		/>
+	{/if}
+
+	{#if showAccountModal}
+		<AccountModal onClose={closeAccountModal} />
+	{/if}
+
+	{#if showReportSettingsModal}
+		<ReportSettingsModal onClose={closeReportSettingsModal} />
+	{/if}
+
+	{#if showJoinRequiredModal && !checkingAccess && !isAuthExceptionPage}
+		<OdiJoinRequiredModal
+			userName={mainAuthName}
+			userEmail={mainAuthEmail}
+			onJoin={goOdiJoin}
+			onLogout={logoutMainAuth}
+		/>
+	{/if}
 </div>
-
-{#if showStartModal}
-	<SessionStartModal
-		onclose={closeStartModal}
-		onselect={selectSessionType}
-		onload={loadPreviousSession}
-	/>
-{/if}
-
-{#if showGuestModal && !checkingAccess && !isAuthExceptionPage}
-	<OdiGuestModal onClose={closeGuestModal} onRegister={openRegisterPage} onLogin={openLoginModal} />
-{/if}
-
-{#if showLoginModal}
-	<LoginModal onClose={closeLoginModal} onLoginSuccess={handleLoginSuccess} />
-{/if}
-
-{#if showAccountModal}
-	<AccountModal onClose={closeAccountModal} />
-{/if}
-
-{#if showReportSettingsModal}
-	<ReportSettingsModal onClose={closeReportSettingsModal} />
-{/if}
-
-{#if showJoinRequiredModal && !checkingAccess && !isAuthExceptionPage}
-	<OdiJoinRequiredModal
-		userName={mainAuthName}
-		userEmail={mainAuthEmail}
-		onJoin={goOdiJoin}
-		onLogout={logoutMainAuth}
-	/>
-{/if}
 
 <style>
 	.layout {
+		--sidebar-width: calc(clamp(220px, calc(100vw - 153.7037037dvh), 360px) * 0.9);
+		display: grid;
+		grid-template-columns: 0 minmax(0, 1fr);
 		min-height: 100vh;
 		background: var(--background);
+	}
+
+	.layout.sidebar-expanded {
+		grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+	}
+
+	@media (min-width: 901px) {
+		.layout.sidebar-expanded {
+			--odi-overlay-sidebar: var(--sidebar-width);
+			background: linear-gradient(to right, var(--brand-dark) var(--sidebar-width), var(--background) var(--sidebar-width));
+		}
+		.content {
+			padding-inline: 5%;
+		}
 	}
 
 	.sidebar {
 		position: fixed;
 		top: 0;
 		left: 0;
-		width: min(260px, 100vw);
+		width: min(var(--sidebar-width), 100vw);
 		height: 100vh;
+		height: 100dvh;
 		z-index: 100;
 		transform: translateX(-100%);
 		transition: transform 180ms ease;
@@ -284,17 +349,11 @@
 	}
 
 	.content {
+		--odi-page-padding-inline: 0px;
+		grid-column: 2;
 		min-height: 100vh;
 		min-width: 0;
-		margin-left: 0;
-		padding: 0;
-		overflow-x: clip;
-		overflow-y: auto;
-		transition: margin-left 180ms ease;
-	}
-
-	.content.sidebar-expanded {
-		margin-left: 260px;
+		background: var(--surface);
 	}
 
 	.sidebar-open {
@@ -325,12 +384,21 @@
 	}
 
 	@media (max-width: 900px) {
+		.layout,
+		.layout.sidebar-expanded {
+			--sidebar-width: min(260px, 100vw);
+			grid-template-columns: minmax(0, 1fr);
+		}
+
 		.sidebar-open {
 			top: 14px;
 			left: 14px;
 			width: 44px;
 			height: 44px;
 		}
+
+		.layout.registration-page { position: relative; }
+		.registration-page .sidebar-open { position: absolute; }
 
 		.sidebar {
 			z-index: 1001;
@@ -345,12 +413,15 @@
 		}
 
 		.content {
-			margin-left: 0;
+			grid-column: 1;
 			padding-top: 64px;
+			padding-inline: clamp(20px, 3vw, 51px);
 		}
+	}
 
-		.content.sidebar-expanded {
-			margin-left: 0;
+	@media (prefers-reduced-motion: reduce) {
+		.sidebar {
+			transition: none;
 		}
 	}
 </style>

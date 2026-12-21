@@ -1,7 +1,7 @@
 <script lang="ts">
  import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
  import { locale, copy } from "$lib/odi/i18n";
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { AudioRecorder } from '$lib/odi/domain/audioRecorder';
 	import type { PracticeExercise, PracticeAttempt } from '$lib/odi/domain/practice';
 	import { API_BASE } from '$lib/config/api';
@@ -31,7 +31,7 @@
 		submitting = $state(false),
 		elapsed = $state(0),
 		level = $state(0),
-		target = $state(60),
+		target = $state(untrack(() => exercise.id === 'pronunciation' ? 30 : 60)),
 		blob = $state<Blob | null>(null),
 		url = $state(''),
 		error = $state(''),
@@ -65,7 +65,7 @@
 			const start = Date.now();
 			timer = setInterval(() => {
 				elapsed = (Date.now() - start) / 1000;
-				if (elapsed >= 180) void stop();
+				if (elapsed >= (exercise.id === 'pronunciation' ? 29.5 : 180)) void stop();
 			}, 200);
 		} catch (e) {
 			error =
@@ -149,7 +149,7 @@
 	</div>
 	<p>{tr($siteLocale, (exercise.task) ?? '')}</p>
 	<label
-		>{tr($siteLocale, "목표 시간")} <select bind:value={target} disabled={recording || Boolean(blob)}
+		>{tr($siteLocale, "목표 시간")} <select bind:value={target} disabled={recording || Boolean(blob) || exercise.id === 'pronunciation'}
 			><option value={30}>{tr($siteLocale, "30초")}</option><option value={60}>{tr($siteLocale, "60초")}</option><option value={120}
 				>{copy($locale, "2분")}</option
 			><option value={180}>{tr($siteLocale, "3분")}</option></select
@@ -159,7 +159,7 @@
 		<div
 			class="pulse"
 			class:live={recording}
-			style:transform={`scale(${1 + Math.min(0.5, level * 4)})`}
+			style:--level-scale={1 + Math.min(0.5, level * 4)}
 		>
 			●
 		</div>
@@ -211,6 +211,7 @@
 	.recorder {
 		border-color: #b5baff !important;
 		margin: 24px 0;
+		overflow-wrap: anywhere;
 	}
 	.recording-stage {
 		text-align: center;
@@ -224,20 +225,24 @@
 		place-items: center;
 		background: #ecefff;
 		color: #8b97c9;
-		font-size: 22px;
+		font-size: var(--odi-font-22, 22px);
 		margin: 0 auto 14px;
 		transition: transform 0.2s;
 	}
 	.pulse.live {
 		background: #ffe9ee;
 		color: #dc4168;
+		transform: scale(var(--level-scale, 1));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pulse, .pulse.live { transform: none; transition: none; }
 	}
 	.recording-stage strong {
-		font-size: 38px;
+		font-size: var(--odi-font-38, 38px);
 		color: #050632;
 	}
 	.recording-stage p {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 		color: #727c91;
 	}
 	progress {
@@ -264,7 +269,7 @@
 		margin: 24px 0;
 	}
 	.result h2 {
-		font-size: 36px;
+		font-size: var(--odi-font-36, 36px);
 		margin-top: 12px;
 	}
 	.result blockquote {
@@ -273,6 +278,6 @@
 		color: #69728b;
 	}
 	label {
-		font-size: 14px;
+		font-size: var(--odi-font-14, 14px);
 	}
 </style>

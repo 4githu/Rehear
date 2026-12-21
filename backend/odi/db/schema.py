@@ -34,6 +34,10 @@ class ConfigUpdateRequest(BaseModel):
         return value
 
 
+class WeeklyGoalRequest(BaseModel):
+    practice_frequency: Literal[2, 3, 5]
+
+
 class RecentTemplateUpdateRequest(BaseModel):
     template: JsonDict | None = None
 
