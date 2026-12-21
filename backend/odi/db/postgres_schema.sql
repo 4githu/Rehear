@@ -1,5 +1,5 @@
--- Re:hear ODI PostgreSQL 17 schema (converted from SQLite odidb.py 21 tables, 17 indexes, 10 triggers)
--- Preserves existing ISO/UTC text timestamp format & JSON text compatibility while enforcing JSON validity.
+-- Re:hear ODI PostgreSQL 17 schema
+-- 21 tables, 17 indexes, 10 triggers + SQLite compatibility functions (json_extract, julianday)
 
 CREATE OR REPLACE FUNCTION rehear_utc_now_text() RETURNS TEXT AS $$
 BEGIN
@@ -25,6 +25,70 @@ BEGIN
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- SQLite-compatible json_extract(doc, '$.a.b') -> TEXT
+CREATE OR REPLACE FUNCTION json_extract(doc TEXT, path TEXT) RETURNS TEXT AS $$
+DECLARE
+    parts TEXT[];
+    val JSONB;
+BEGIN
+    IF doc IS NULL OR path IS NULL OR left(path, 2) <> '$.' THEN
+        RETURN NULL;
+    END IF;
+    parts := string_to_array(substr(path, 3), '.');
+    val := doc::jsonb #> parts;
+    IF val IS NULL OR jsonb_typeof(val) = 'null' THEN
+        RETURN NULL;
+    END IF;
+    RETURN doc::jsonb #>> parts;
+EXCEPTION WHEN others THEN
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql IMMUTABLE;
+
+-- SQLite-compatible julianday(ts) and julianday(ts, modifier)
+CREATE OR REPLACE FUNCTION julianday(ts TEXT) RETURNS DOUBLE PRECISION AS $$
+DECLARE
+    parsed TIMESTAMPTZ;
+BEGIN
+    IF ts IS NULL OR btrim(ts) = '' THEN
+        RETURN NULL;
+    END IF;
+    IF lower(ts) = 'now' THEN
+        parsed := now();
+    ELSIF ts ~ '(Z|[+-][0-9]{2}:?[0-9]{2})$' THEN
+        parsed := ts::timestamptz;
+    ELSE
+        parsed := (ts::timestamp AT TIME ZONE 'UTC');
+    END IF;
+    RETURN EXTRACT(EPOCH FROM parsed) / 86400.0 + 2440587.5;
+EXCEPTION WHEN others THEN
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+CREATE OR REPLACE FUNCTION julianday(ts TEXT, modifier TEXT) RETURNS DOUBLE PRECISION AS $$
+DECLARE
+    parsed TIMESTAMPTZ;
+BEGIN
+    IF ts IS NULL OR btrim(ts) = '' THEN
+        RETURN NULL;
+    END IF;
+    IF lower(ts) = 'now' THEN
+        parsed := now();
+    ELSIF ts ~ '(Z|[+-][0-9]{2}:?[0-9]{2})$' THEN
+        parsed := ts::timestamptz;
+    ELSE
+        parsed := (ts::timestamp AT TIME ZONE 'UTC');
+    END IF;
+    IF modifier IS NOT NULL AND btrim(modifier) <> '' THEN
+        parsed := parsed + modifier::interval;
+    END IF;
+    RETURN EXTRACT(EPOCH FROM parsed) / 86400.0 + 2440587.5;
+EXCEPTION WHEN others THEN
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
 -- 1. users
 CREATE TABLE IF NOT EXISTS users (
@@ -318,7 +382,7 @@ CREATE TRIGGER trg_templates_updated_at BEFORE UPDATE ON templates FOR EACH ROW 
 DROP TRIGGER IF EXISTS trg_users_updated_at ON users;
 CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION rehear_set_updated_at();
 
--- Triggers: XP award (4 -> 2 functions)
+-- Triggers: XP award
 CREATE OR REPLACE FUNCTION rehear_award_practice_xp() RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.state = 'completed' AND NEW.score IS NOT NULL THEN

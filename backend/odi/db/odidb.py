@@ -10,10 +10,22 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from odi.db.pg_adapter import PgConnection, resolve_postgres_dsn
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("REHEAR_ODI_DB_PATH", str(BASE_DIR / "odi.db"))).resolve()
-_REPORT_SCHEMA_READY: set[Path] = set()
+_REPORT_SCHEMA_READY: set[str] = set()
 SESSION_MEDIA_VERSION = "session-media-v1"
+
+
+def _parse_int_score(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    return None
 
 
 def utc_now() -> str:
@@ -59,14 +71,29 @@ def bind_feedback_media(
     return bound
 
 
-def get_conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
+def get_conn(db_path: Path | str = DB_PATH) -> sqlite3.Connection | PgConnection:
+    dsn = resolve_postgres_dsn(db_path, DB_PATH)
+    if dsn is not None:
+        return PgConnection(dsn)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
-def init_db(schema_path: str | Path = "odi/db/schema.sql", db_path: Path = DB_PATH) -> None:
+def init_db(schema_path: str | Path = "odi/db/schema.sql", db_path: Path | str = DB_PATH) -> None:
+    dsn = resolve_postgres_dsn(db_path, DB_PATH)
+    if dsn is not None:
+        pg_schema = (BASE_DIR / "postgres_schema.sql").read_text(encoding="utf-8")
+        with get_conn(db_path) as conn:
+            conn.executescript(pg_schema)
+            conn.execute("UPDATE pre_sessions SET template_snapshot = (SELECT template FROM templates WHERE templates.template_id = pre_sessions.template_id) WHERE template_snapshot IS NULL")
+            conn.execute("""UPDATE templates SET
+                use_count=(SELECT COUNT(*) FROM sessions s WHERE s.template_id=templates.template_id),
+                last_used_at=(SELECT MAX(COALESCE(s.ended_at,s.created_at)) FROM sessions s WHERE s.template_id=templates.template_id)
+                WHERE use_count=0 AND last_used_at IS NULL AND EXISTS(SELECT 1 FROM sessions s WHERE s.template_id=templates.template_id)""")
+        return
+
     schema = Path(schema_path).read_text(encoding="utf-8")
 
     with get_conn(db_path) as conn:
@@ -90,12 +117,13 @@ def init_db(schema_path: str | Path = "odi/db/schema.sql", db_path: Path = DB_PA
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_pre_request ON pre_sessions(request_key) WHERE request_key IS NOT NULL")
 
 
-def ensure_report_schema(db_path: Path = DB_PATH) -> None:
-    resolved = Path(db_path).resolve()
-    if resolved in _REPORT_SCHEMA_READY:
+def ensure_report_schema(db_path: Path | str = DB_PATH) -> None:
+    dsn = resolve_postgres_dsn(db_path, DB_PATH)
+    key = f"pg:{dsn}" if dsn is not None else str(Path(db_path).resolve())
+    if key in _REPORT_SCHEMA_READY:
         return
-    init_db(schema_path=BASE_DIR / "schema.sql", db_path=resolved)
-    _REPORT_SCHEMA_READY.add(resolved)
+    init_db(schema_path=BASE_DIR / "schema.sql", db_path=db_path if dsn is not None else Path(db_path).resolve())
+    _REPORT_SCHEMA_READY.add(key)
 
 
 def validate_json_owner(data: dict[str, Any], owner_id: str) -> None:
@@ -263,7 +291,7 @@ def set_question_bookmark(user_id: str, session_id: str, question_index: int, bo
             raise LookupError("질문을 찾을 수 없습니다.")
         key = questions[0]["key"]
         if bookmarked:
-            conn.execute("INSERT OR IGNORE INTO qa_bookmarks(user_id,session_id,question_key) VALUES(?,?,?)", (user_id, session_id, key))
+            conn.execute("INSERT INTO qa_bookmarks(user_id,session_id,question_key) VALUES(?,?,?) ON CONFLICT DO NOTHING", (user_id, session_id, key))
         else:
             conn.execute("DELETE FROM qa_bookmarks WHERE user_id=? AND session_id=? AND question_key=?", (user_id, session_id, key))
     return {"question_key": key, "bookmarked": bookmarked}
@@ -778,7 +806,7 @@ def upsert_presentation_segment(
             """,
             (evc_session_id, step, owner_user_id, pre_session_pin, analysis_origin, json_dumps(segment), expires_at),
         )
-        conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id=? AND json_extract(recovery_json, '$.expected_step')=?",
+        conn.execute("DELETE FROM presentation_audio_recoveries WHERE evc_session_id=? AND CAST(json_extract(recovery_json, '$.expected_step') AS INTEGER)=?",
                      (evc_session_id, step - 1))
 
 
@@ -977,12 +1005,12 @@ def _report_binding(conn: sqlite3.Connection, pin_code: str) -> str | None:
            JOIN templates t ON t.template_id = p.template_id
            WHERE p.pin_code = ? AND s.owner_user_id = t.owner_id
              AND julianday(s.created_at) >= julianday(p.created_at)
-           GROUP BY s.evc_session_id
+           GROUP BY s.evc_session_id, t.owner_id, p.pin_code, p.created_at
            HAVING NOT EXISTS (
                SELECT 1 FROM presentation_segments other
                WHERE other.evc_session_id = s.evc_session_id
-                 AND (other.owner_user_id IS NOT t.owner_id
-                   OR other.pre_session_pin IS NOT p.pin_code
+                 AND (other.owner_user_id IS DISTINCT FROM t.owner_id
+                   OR other.pre_session_pin IS DISTINCT FROM p.pin_code
                    OR julianday(other.created_at) IS NULL
                    OR julianday(other.created_at) < julianday(p.created_at))
            ) LIMIT 2""", (pin_code,),
@@ -1654,20 +1682,22 @@ def presenter_percentile(conn, session_id: str) -> int | None:
     if subject is None:
         return None
     conditions = ("presentation_type", "language", "stt_provider", "report_version", "policy_version", "provider_setup_id")
-    if any(not subject[key] for key in conditions) or not isinstance(subject["score"], int) or not 0 <= subject["score"] <= 100:
+    subject_score = _parse_int_score(subject["score"])
+    if any(not subject[key] for key in conditions) or subject_score is None or not 0 <= subject_score <= 100:
         return None
     rows = conn.execute(f"""WITH eligible AS ({eligible})
                 SELECT user_id, score FROM eligible WHERE {' AND '.join(f'{key}=?' for key in conditions)}
                 ORDER BY julianday(COALESCE(ended_at,created_at)) DESC, session_id DESC""",
                 tuple(subject[key] for key in conditions)).fetchall()
-    latest = {subject["user_id"]: subject["score"]}
+    latest = {subject["user_id"]: subject_score}
     for row in rows:
-        if isinstance(row["score"], int) and 0 <= row["score"] <= 100:
-            latest.setdefault(row["user_id"], row["score"])
+        row_score = _parse_int_score(row["score"])
+        if row_score is not None and 0 <= row_score <= 100:
+            latest.setdefault(row["user_id"], row_score)
     if len(latest) < 30:
         return None
-    higher = sum(score > subject["score"] for score in latest.values())
-    tied = sum(score == subject["score"] for score in latest.values())
+    higher = sum(score > subject_score for score in latest.values())
+    tied = sum(score == subject_score for score in latest.values())
     return ceil((higher + (tied + 1) / 2) * 100 / len(latest))
 
 

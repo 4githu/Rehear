@@ -71,7 +71,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sqlite', type=Path, required=True)
     parser.add_argument('--dsn', required=True)
-    parser.add_argument('--schema', type=Path, default=Path(__file__).with_name('postgres_schema.sql'))
+    parser.add_argument('--schema', type=Path, default=Path(__file__).resolve().parents[1] / 'backend/odi/db/postgres_schema.sql')
     args = parser.parse_args()
     summary = migrate(args.sqlite, args.dsn, args.schema)
     mismatches = [k for k, v in summary.items() if not v['match']]
