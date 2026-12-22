@@ -365,16 +365,54 @@ def cleanup_staging_data(cfg):
         shutil.rmtree(staging, ignore_errors=True)
 
 
+def _backend_pg_dsn(cfg) -> str | None:
+    p = Path(cfg['home']) / 'backend.json'
+    if not p.is_file():
+        return None
+    try:
+        data = json.loads(p.read_text())
+        dsn = data.get('REHEAR_DATABASE_URL') or ''
+        return dsn if isinstance(dsn, str) and dsn.startswith(('postgresql://', 'postgres://')) else None
+    except Exception:
+        return None
+
+
+def _pg_bin(name: str) -> str:
+    for candidate in (f'/opt/homebrew/opt/postgresql@17/bin/{name}', f'/opt/homebrew/bin/{name}', f'/usr/local/bin/{name}'):
+        if Path(candidate).is_file():
+            return candidate
+    return name
+
+
+def prepare_staging_pg(cfg, prod_dsn: str) -> str:
+    staging_dsn = 'postgresql:///rehear_staging'
+    env = clean_env(cfg)
+    run([_pg_bin('dropdb'), '--if-exists', '--force', 'rehear_staging'], env=env, check=False)
+    run([_pg_bin('createdb'), 'rehear_staging'], env=env)
+    dump = subprocess.run([_pg_bin('pg_dump'), '--no-owner', '--no-acl', prod_dsn], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if dump.returncode != 0:
+        raise RuntimeError('pg_dump for staging failed')
+    restore = subprocess.run([_pg_bin('psql'), '-v', 'ON_ERROR_STOP=1', staging_dsn], input=dump.stdout, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if restore.returncode != 0:
+        raise RuntimeError('psql restore for staging failed')
+    return staging_dsn
+
+
 def data_snapshot(cfg, label, *, source=None):
     home = Path(cfg['home'])
     source = Path(source) if source else home / 'data'
     db_source = Path(cfg['legacy_backend']) / 'odi/db/odi.db' if source == Path(cfg['legacy_backend']) else source / 'db/odi.db'
     target = home / 'backups' / (time.strftime('%Y%m%d-%H%M%S') + '-' + str(time.time_ns())[-6:] + '-' + label)
     target.mkdir(parents=True, mode=0o700)
-    with sqlite3.connect(f'file:{db_source}?mode=ro', uri=True) as src, sqlite3.connect(target / 'odi.db') as dst:
-        src.backup(dst)
-        if dst.execute('PRAGMA integrity_check').fetchone()[0] != 'ok' or dst.execute('PRAGMA foreign_key_check').fetchall():
-            raise RuntimeError('Database integrity verification failed')
+    pg_dsn = _backend_pg_dsn(cfg)
+    if pg_dsn:
+        with (target / 'odi.pg.sql').open('wb') as out:
+            run([_pg_bin('pg_dump'), '--no-owner', '--no-acl', pg_dsn], env=clean_env(cfg), log=out)
+    if db_source.is_file():
+        with sqlite3.connect(f'file:{db_source}?mode=ro', uri=True) as src, sqlite3.connect(target / 'odi.db') as dst:
+            src.backup(dst)
+            if dst.execute('PRAGMA integrity_check').fetchone()[0] != 'ok' or dst.execute('PRAGMA foreign_key_check').fetchall():
+                raise RuntimeError('Database integrity verification failed')
     media = source / 'storage/odi'
     if any(p.is_symlink() for p in media.rglob('*')):
         raise RuntimeError('Media contains symlinks; inspect before snapshot')
@@ -405,12 +443,14 @@ def check_idle(active):
             raise Deferred('Active Rehear presentation or analysis; keeping current release')
 
 
-def launch_release(cfg, release, slot, *, data_root=None, origin='https://rehear.kr', mode='production'):
+def launch_release(cfg, release, slot, *, data_root=None, origin='https://rehear.kr', mode='production', database_url=None):
     home = Path(cfg['home'])
     active = {**release, 'slot': slot, 'backend_port': 8181 if slot == 'a' else 8182,
               'frontend_port': 5181 if slot == 'a' else 5182,
               'data_root': str(data_root or (home / 'data')),
               'origin': origin, 'mode': mode}
+    if database_url:
+        active['database_url'] = database_url
     atomic_json(home / f'slot-{slot}.json', active)
     for role in ('backend', 'frontend'):
         install_plist(cfg, service_name(role, slot), [cfg['base_python'], home / 'bin/runtime.py', role, slot, home / 'config.json'])
@@ -468,10 +508,13 @@ def stage(cfg, release):
     if old_staging:
         stop_release(old_staging)
     staging_data = prepare_staging_data(cfg)
+    prod_pg = _backend_pg_dsn(cfg)
+    staging_pg = prepare_staging_pg(cfg, prod_pg) if prod_pg else None
     staged = None
     try:
         staged = launch_release(cfg, release, slot, data_root=staging_data,
-                                origin='https://rehear.chobab.app', mode='staging')
+                                origin='https://rehear.chobab.app', mode='staging',
+                                database_url=staging_pg)
         staged['commit'] = commit_summary(cfg, release['sha'])
         staged['staged_at'] = time.time()
         proxy(cfg, old_active, staging=staged)
@@ -562,8 +605,9 @@ def main():
     parser.add_argument('--reject', action='store_true')
     args = parser.parse_args(); cfg = json.loads(Path(args.config).read_text()); home = Path(cfg['home'])
     with (home / 'deploy.lock').open('a') as lock:
+        lock_flags = fcntl.LOCK_EX | fcntl.LOCK_NB if args.action == 'poll' else fcntl.LOCK_EX
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock, lock_flags)
         except BlockingIOError:
             return
         state = read_state(home)

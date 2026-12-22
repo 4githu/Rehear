@@ -20,6 +20,8 @@ def main():
         env.update(json.loads((home / 'backend.json').read_text()))
         env.update(REHEAR_ODI_DB_PATH=str(data_root / 'db/odi.db'),
                    REHEAR_DATA_ROOT=str(data_root), REHEAR_REVISION=release['sha'])
+        if release.get('database_url'):
+            env['REHEAR_DATABASE_URL'] = release['database_url']
         os.chdir(root / 'backend')
         python = release['python']
         os.execve(python, [python, '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1',
