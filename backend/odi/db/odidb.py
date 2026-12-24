@@ -225,6 +225,32 @@ def get_user_by_auth_id(auth_id: str, db_path: Path = DB_PATH) -> dict[str, Any]
     }
 
 
+def get_or_create_user_by_auth_id(
+    auth_id: str,
+    config: dict[str, Any],
+    recent_template: dict[str, Any] | None = None,
+    db_path: Path = DB_PATH,
+) -> dict[str, Any] | None:
+    user_id = f"user_{uuid4().hex}"
+    if recent_template is not None and str(recent_template.get("owner_id")) == auth_id:
+        recent_template = {**recent_template, "owner_id": user_id}
+    with get_conn(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO users (user_id, auth_id, recent_template, config)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (auth_id) DO NOTHING
+            """,
+            (
+                user_id,
+                auth_id,
+                json_dumps(recent_template) if recent_template is not None else None,
+                json_dumps({**config, "owner_id": user_id}),
+            ),
+        )
+    return get_user_by_auth_id(auth_id, db_path)
+
+
 def experience_progress(total_xp: int) -> dict[str, int]:
     level, current = divmod(total_xp, 300)
     return {"total_xp": total_xp, "level": level + 1, "current_exp": current, "next_level_exp": 300}

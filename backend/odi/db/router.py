@@ -145,10 +145,10 @@ def login(
     request: Request,
 ) -> dict[str, Any]:
     # Service login must derive authority from the verified primary session.
-    identity = JMT.check_jwt(request, 'mainauth')
-    if str(payload.auth_id) != str(identity['sub']):
+    auth_id = str(JMT.check_jwt(request, 'mainauth')['sub'])
+    if str(payload.auth_id) != auth_id:
         raise HTTPException(status_code=403, detail='로그인 계정이 일치하지 않습니다.')
-    user = odidb.get_user_by_auth_id(payload.auth_id)
+    user = odidb.get_user_by_auth_id(auth_id)
 
     if user is None:
         raise HTTPException(
@@ -185,13 +185,13 @@ def join_odi(
     response: Response,
     request: Request,
 ) -> dict[str, Any]:
-    identity = JMT.check_jwt(request, 'mainauth')
-    if str(payload.auth_id) != str(identity['sub']) or str(payload.user_id) != str(identity['sub']):
+    auth_id = str(JMT.check_jwt(request, 'mainauth')['sub'])
+    if str(payload.auth_id) != auth_id or str(payload.user_id) != auth_id:
         raise HTTPException(status_code=403, detail='로그인 계정이 일치하지 않습니다.')
     try:
-        odidb.create_user(
-            user_id=payload.user_id,
-            auth_id=payload.auth_id,
+        odidb.validate_json_owner(payload.config, auth_id)
+        user = odidb.get_or_create_user_by_auth_id(
+            auth_id=auth_id,
             config=payload.config,
             recent_template=payload.recent_template,
         )
@@ -199,8 +199,6 @@ def join_odi(
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-    user = odidb.get_user(payload.user_id)
 
     if user is None:
         raise HTTPException(status_code=400, detail="유저 생성 후 조회에 실패했습니다.")
