@@ -12,6 +12,7 @@ import secrets
 import time
 
 from . import apple
+from odi.db import pg_adapter
 
 from fastapi import Request
 
@@ -307,7 +308,7 @@ def edit_user(data: EditUserRequest, request: Request, response: Response, actor
             new_password=data.new_password,
             name=data.name,
         )
-    except sqlite3.IntegrityError:
+    except pg_adapter.INTEGRITY_ERRORS:
         raise HTTPException(status_code=409, detail="Profile update conflict")
 
     if success:
