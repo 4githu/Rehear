@@ -118,7 +118,7 @@ def test_google_oauth_login_and_odi_join_without_users_pkey_collision(auth_env, 
             return FakeResponse({"access_token": "fake-access-token"})
 
         def get(self, url, headers=None):
-            assert "googleapis.com/oauth2/v1/userinfo" in url
+            assert "openidconnect.googleapis.com/v1/userinfo" in url
             return FakeResponse(
                 {
                     "sub": google_sub,
