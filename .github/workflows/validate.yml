@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   candidate:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       TMPDIR: /tmp
@@ -58,7 +58,8 @@ jobs:
       - name: Install backend test dependencies and Caddy
         run: |
           python -m pip install -r backend/requirements-evc-dev.txt
-          brew install caddy
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq caddy
       - name: Exercise loopback integration
         working-directory: backend
         run: python -m pytest -q -rs auth/tests tests/test_ingress_contract.py tests/test_startup_recovery.py tests/test_runtime_paths.py tests/test_external_storage.py tests/test_home_deploy.py odi/files/tests odi/db/tests odi/EVC/tests
