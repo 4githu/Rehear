@@ -144,7 +144,7 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
             tok_res.raise_for_status()
             tokens = tok_res.json()
             profile = http.get(
-                "https://www.googleapis.com/oauth2/v1/userinfo",
+                "https://openidconnect.googleapis.com/v1/userinfo",
                 headers={"Authorization": "Bearer " + tokens["access_token"]},
             )
             profile.raise_for_status()
