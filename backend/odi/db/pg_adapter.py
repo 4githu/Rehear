@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import sqlite3
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -15,8 +16,15 @@ try:
 except ImportError:  # pragma: no cover - optional when running SQLite-only
     psycopg = None  # type: ignore[assignment]
 
+INTEGRITY_ERRORS: tuple[type[BaseException], ...] = (
+    (sqlite3.IntegrityError, psycopg.IntegrityError)
+    if psycopg is not None
+    else (sqlite3.IntegrityError,)
+)
+
 _PG_PREFIXES = ("postgresql://", "postgres://")
 _INSERT_OR_IGNORE_RE = re.compile(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", re.IGNORECASE)
+_SCHEMA_IDENT_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
 
 def is_postgres_dsn(value: Any) -> bool:
@@ -111,18 +119,49 @@ class _NoOpCursor:
         return []
 
 
+class _PgCursor:
+    def __init__(self, conn: "PgConnection"):
+        self._conn = conn
+        self._cur: Any = _NoOpCursor()
+
+    def execute(self, sql: str, params: Iterable[Any] | None = None):
+        self._cur = self._conn.execute(sql, params)
+        return self
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+
 class PgConnection:
     """Thin sqlite3.Connection-like wrapper around a psycopg.Connection."""
 
-    def __init__(self, dsn: str):
+    def __init__(self, dsn: str, search_path: str | None = None):
         if psycopg is None:
             raise RuntimeError("psycopg is required for PostgreSQL mode (pip install 'psycopg[binary]')")
         self._conn = psycopg.connect(dsn, row_factory=_hybrid_row_factory)
+        if search_path is not None:
+            if not _SCHEMA_IDENT_RE.fullmatch(search_path):
+                self._conn.close()
+                raise ValueError(f"Invalid PostgreSQL search_path identifier: {search_path!r}")
+            self._conn.execute(f"SET search_path TO {search_path}, public")
+            self._conn.commit()
+
+    def cursor(self) -> _PgCursor:
+        return _PgCursor(self)
 
     def __enter__(self) -> "PgConnection":
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
+        if self._conn.closed:
+            return
         try:
             if exc_type is None:
                 self._conn.commit()
@@ -157,4 +196,5 @@ class PgConnection:
         self._conn.rollback()
 
     def close(self) -> None:
-        self._conn.close()
+        if not self._conn.closed:
+            self._conn.close()

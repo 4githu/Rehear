@@ -209,10 +209,16 @@ def caddy_text(cfg, active, maintenance=False, staging=None):
     api = ('respond "Rehear is updating; retry shortly" 503' if maintenance
            else f'reverse_proxy 127.0.0.1:{backend} {{\n            header_up X-Forwarded-Proto https\n            header_up X-Sushi-Proto https\n        }}')
 
+    def _has_independent_auth(slot_info) -> bool:
+        if not slot_info or not slot_info.get('path'):
+            return True
+        return (Path(slot_info['path']) / 'backend/auth/google_oauth.py').is_file()
+
     if staging:
         st_sha = staging['sha']
         st_backend = staging['backend_port']
         st_frontend = staging['frontend_port']
+        st_auth_port = st_backend if _has_independent_auth(staging) else 8000
         staging_block = f'''    @staging host rehear.chobab.app
     handle @staging {{
         header X-Rehear-Revision "{st_sha}"
@@ -237,8 +243,15 @@ def caddy_text(cfg, active, maintenance=False, staging=None):
                 header_up X-Sushi-Proto https
             }}
         }}
-        @st_auth path /auth /auth/* /api /api/* /pronunciation /pronunciation/*
+        @st_auth path /auth /auth/*
         handle @st_auth {{
+            reverse_proxy 127.0.0.1:{st_auth_port} {{
+                header_up X-Forwarded-Proto https
+                header_up X-Sushi-Proto https
+            }}
+        }}
+        @st_legacy_misc path /api /api/* /pronunciation /pronunciation/*
+        handle @st_legacy_misc {{
             reverse_proxy 127.0.0.1:8000 {{
                 header_up X-Forwarded-Proto https
                 header_up X-Sushi-Proto https
@@ -269,6 +282,11 @@ def caddy_text(cfg, active, maintenance=False, staging=None):
         }}
     }}'''
 
+    prod_auth = api if _has_independent_auth(active) else '''reverse_proxy 127.0.0.1:8000 {
+            header_up X-Forwarded-Proto https
+            header_up X-Sushi-Proto https
+        }'''
+
     return f'''{{
     admin 127.0.0.1:2018
     auto_https off
@@ -290,8 +308,12 @@ http://:5180 {{
     handle @odi {{
         {api}
     }}
-    @auth path /auth /auth/* /api /api/* /pronunciation /pronunciation/*
+    @auth path /auth /auth/*
     handle @auth {{
+        {prod_auth}
+    }}
+    @legacy_misc path /api /api/* /pronunciation /pronunciation/*
+    handle @legacy_misc {{
         reverse_proxy 127.0.0.1:8000 {{
             header_up X-Forwarded-Proto https
             header_up X-Sushi-Proto https
