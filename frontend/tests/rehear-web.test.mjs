@@ -241,6 +241,61 @@ test('a legacy account can set and edit its weekly goal and see the saved value 
 	await expect(page.getByText('0 / 5회 완료')).toBeVisible();
 });
 
+test('Favorites keeps usable templates visible when an older template lacks settings', async (t) => {
+	const { page } = await openWeb(t, { width: 1440, height: 900 });
+	const meta = { updated_at: '2026-12-20T12:00:00Z', version: 1, use_count: 0 };
+	const legacy = { type: 'presentation', environment: { title: 'Earlier topic', audience_count: 5 } };
+	const saved = {
+		type: 'presentation',
+		environment: { title: 'Project demo', duration_minutes: 5, language: ['한국어'] },
+		audience: { audience_count: 3 }
+	};
+	await page.route('**/odi/db/users/*/templates', (route) => route.fulfill({ json: { templates: [
+		{ ...meta, template_id: 'old', template: legacy },
+		{ ...meta, template_id: 'saved', template: saved }
+	] } }));
+
+	await page.goto('/templates');
+	await expect(page.getByRole('heading', { name: 'Project demo' })).toBeVisible();
+	await expect(page.getByText('주제를 불러오는 중…')).toHaveCount(0);
+	await expect(page.getByText('일부 템플릿은 설정이 누락되어 표시할 수 없습니다.')).toBeVisible();
+	await page.getByRole('searchbox').fill('Project');
+	await expect(page.locator('.template-card')).toHaveCount(1);
+});
+
+test('My Practice restores the ODI session before requesting history on direct entry', async (t) => {
+	const { page, user } = await openWeb(t, { width: 1280, height: 900 });
+	await page.route('**/odi/db/login', route => route.fulfill({
+		json: { user }, headers: { 'Set-Cookie': 'odi_token=test; Path=/; HttpOnly' }
+	}));
+	await page.route('**/odi/db/users/*/sessions?**', route => route.fulfill({ json: { sessions: [] } }));
+	await page.route('**/odi/coaching/practice/runs?**', route => route.fulfill({ json: { runs: [] } }));
+	await page.route('**/odi/coaching/practice', async route => {
+		if (!(await route.request().headerValue('cookie'))?.includes('odi_token=test')) {
+			return route.fulfill({ status: 401, json: { detail: 'Sign in required' } });
+		}
+		return route.fulfill({ json: {
+			catalog: [], attempts: [],
+			progress: { metrics: {}, weekly_successes: 0, weekly_target: 5, completed_count: 0, total_seconds: 0 }
+		} });
+	});
+
+	await page.goto('/practice');
+	await expect(page.getByRole('heading', { name: /My Progress/ })).toBeVisible();
+});
+
+test('My Practice distinguishes server failures from expired sessions', async (t) => {
+	const { page } = await openWeb(t, { width: 1280, height: 900 });
+	await page.route('**/odi/db/users/*/sessions?**', route => route.fulfill({ json: { sessions: [] } }));
+	let status = 500;
+	await page.route('**/odi/coaching/practice', route => route.fulfill({ status, json: {} }));
+	await page.goto('/practice');
+	await expect(page.getByRole('alert')).toHaveText('훈련 기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+	status = 401;
+	await page.getByRole('button', { name: '다시 시도' }).click();
+	await expect(page.getByRole('alert')).toContainText('로그인 상태를 확인해 주세요.');
+});
+
 test('a supported Q&A training opens the answer structure recording exercise', async (t) => {
 	const { page } = await openWeb(t, { width: 1280, height: 900 });
 	await page.route('**/odi/db/users/*/sessions?**', (route) => route.fulfill({ json: { sessions: [] } }));

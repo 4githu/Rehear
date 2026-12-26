@@ -19,6 +19,43 @@ def test_translate_qmark_sql_preserves_literals_and_escapes_percent():
 
 
 @pytest.mark.skipif(not PG_DSN, reason="REHEAR_TEST_PG_DSN not set")
+def test_practice_lists_missions_by_effective_start(monkeypatch):
+    from fastapi import FastAPI
+    from odi.coaching import router as coaching
+
+    monkeypatch.setenv("REHEAR_DATABASE_URL", PG_DSN)
+    odidb.ensure_report_schema()
+    user_id = odidb.make_id("pg_practice")
+    monkeypatch.setattr(coaching, "get_user_id_from_jwt", lambda request: user_id)
+    app = FastAPI()
+    app.include_router(coaching.router, prefix="/odi")
+    odidb.create_user(user_id, {})
+    try:
+        feedback = {"recommended_trainings": [{"id": "training-speech_rate"}]}
+        generated = "2026-01-01T23:30:00Z"
+        ended = "2026-01-02T07:00:00+09:00"
+        report = {**feedback, "generation": {"generated_at": generated}}
+        with odidb.get_conn() as conn:
+            conn.executemany(
+                """INSERT INTO sessions (session_id, user_id, template, state, feedback, ended_at)
+                   VALUES (?, ?, '{}', 'completed', ?, ?)""",
+                [
+                    (user_id + "_a", user_id, odidb.json_dumps(report), None),
+                    (user_id + "_b", user_id, odidb.json_dumps(feedback), ended),
+                ],
+            )
+        with TestClient(app) as client:
+            response = client.get("/odi/coaching/practice")
+        assert response.status_code == 200
+        missions = response.json()["missions"]
+        assert [item["created_at"] for item in missions["current"]] == [generated]
+        assert [item["created_at"] for item in missions["history"]] == [ended]
+    finally:
+        with odidb.get_conn() as conn:
+            conn.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
+
+
+@pytest.mark.skipif(not PG_DSN, reason="REHEAR_TEST_PG_DSN not set")
 def test_odidb_full_lifecycle_against_live_postgres(monkeypatch):
     monkeypatch.setenv("REHEAR_DATABASE_URL", PG_DSN)
     odidb._REPORT_SCHEMA_READY.clear()

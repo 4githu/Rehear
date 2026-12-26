@@ -13,6 +13,7 @@
 	import { templateTitle, type StoredTemplate } from '$lib/odi/domain/templates';
 	let rows = $state<StoredTemplate[]>([]),
 		loading = $state(true),
+		hasIncompleteTemplates = $state(false),
 		error = $state(''),
 		query = $state(''),
 		kind = $state('all'),
@@ -55,7 +56,13 @@
 				credentials: 'include'
 			});
 			if (!res.ok) throw new Error('템플릿을 불러오지 못했습니다.');
-			rows = (await res.json()).templates;
+			const { templates }: { templates: StoredTemplate[] } = await res.json();
+			if (!Array.isArray(templates)) throw new Error('템플릿을 불러오지 못했습니다.');
+			rows = templates.filter(({ template }) =>
+				(template?.type === 'presentation' || template?.type === 'interview') &&
+				template.environment && template.audience
+			);
+			hasIncompleteTemplates = rows.length !== templates.length;
 		} catch (e) {
 			error = e instanceof Error ? e.message : tr($siteLocale, '불러오기 실패');
 		} finally {
@@ -124,6 +131,9 @@
 			</label>
 		</div>
 	</div>
+	{#if hasIncompleteTemplates}
+		<p role="status" class="muted">{copy($locale, '일부 템플릿은 설정이 누락되어 표시할 수 없습니다.')}</p>
+	{/if}
 	{#if error}<p role="alert" class="error">{error}</p>
 		<Button onclick={load}>{copy($locale, "다시 시도")}</Button>{/if}
 	{#if loading}<p class="state">{copy($locale, "주제를 불러오는 중…")}</p>{:else if !filtered.length}<div
