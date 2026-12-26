@@ -902,6 +902,8 @@
   "마이크를 시작하지 못했어요.": "Could not start the microphone.",
   "녹음 실패": "Recording failed.",
   "분석 요청에 실패했습니다.": "Could not request analysis.",
+  "일부 템플릿은 설정이 누락되어 표시할 수 없습니다.": "Some templates are missing settings and cannot be displayed.",
+  "훈련 기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.": "Could not load practice history. Please try again later.",
   "훈련 기록을 불러오지 못했습니다. 로그인 상태를 확인해 주세요.": "Could not load practice history. Check that you are signed in.",
   "불러오기 실패": "Could not load data.",
   "제목 없는 세션": "Untitled session",

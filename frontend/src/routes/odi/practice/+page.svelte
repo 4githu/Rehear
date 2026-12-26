@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale as siteLocale, copy as tr } from "$lib/odi/i18n";
-	import { session } from '$lib/odi/stores';
+	import { odiuser, session, template } from '$lib/odi/stores';
 	import {
 		recommendations,
 		completedSummaries,
@@ -9,7 +9,6 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { template } from '$lib/odi/stores';
 	import { API_BASE } from '$lib/config/api';
 	import { practiceAxisLabels, practiceDifficultyLabels, type PracticeData, type PracticeExercise } from '$lib/odi/domain/practice';
 	import PracticeCard from '$lib/odi/components/practice/PracticeCard.svelte';
@@ -120,8 +119,11 @@
 	}
 	async function load(initial = false) {
 		try {
+			await odiuser.requireUser();
+			if (disposed) return;
 			const res = await fetch(`${API_BASE}/odi/coaching/practice`, { credentials: 'include' });
-			if (!res.ok) throw new Error('훈련 기록을 불러오지 못했습니다. 로그인 상태를 확인해 주세요.');
+			if (res.status === 401) throw new Error('훈련 기록을 불러오지 못했습니다. 로그인 상태를 확인해 주세요.');
+			if (!res.ok) throw new Error('훈련 기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
 			const result = await res.json();
 			if (disposed) return;
 			data = result;
