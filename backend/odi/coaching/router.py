@@ -80,11 +80,25 @@ def practice_list(request: Request):
                 (user,),
             )
         ]
-        reports = [dict(row) for row in conn.execute(
-            """SELECT session_id, feedback, CASE WHEN julianday(json_extract(feedback,'$.generation.generated_at')) IS NOT NULL
-                       THEN json_extract(feedback,'$.generation.generated_at') ELSE COALESCE(ended_at,created_at) END AS mission_start
-               FROM sessions WHERE user_id=? AND state='completed' AND feedback IS NOT NULL
-               ORDER BY julianday(mission_start) DESC, session_id DESC""", (user,))]
+        reports = [
+            dict(row)
+            for row in conn.execute(
+                """
+                SELECT session_id, feedback, mission_start
+                FROM (
+                    SELECT session_id, feedback,
+                           CASE WHEN julianday(json_extract(feedback,'$.generation.generated_at')) IS NOT NULL
+                                THEN json_extract(feedback,'$.generation.generated_at')
+                                ELSE COALESCE(ended_at,created_at)
+                           END AS mission_start
+                    FROM sessions
+                    WHERE user_id=? AND state='completed' AND feedback IS NOT NULL
+                ) AS reports
+                ORDER BY julianday(mission_start) DESC, session_id DESC
+                """,
+                (user,),
+            )
+        ]
     for row in rows:
         row["feedback"] = json.loads(row["feedback"]) if row["feedback"] else None
     return {
