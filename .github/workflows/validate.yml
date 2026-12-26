@@ -12,6 +12,20 @@ jobs:
   candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rehear_ci_password
+          POSTGRES_DB: rehear_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       TMPDIR: /tmp
       PUBLIC_FIREBASE_API_KEY: synthetic
@@ -62,4 +76,6 @@ jobs:
           sudo apt-get install -y -qq caddy
       - name: Exercise loopback integration
         working-directory: backend
-        run: python -m pytest -q -rs auth/tests tests/test_ingress_contract.py tests/test_startup_recovery.py tests/test_runtime_paths.py tests/test_external_storage.py tests/test_home_deploy.py odi/files/tests odi/db/tests odi/EVC/tests
+        env:
+          REHEAR_TEST_PG_DSN: postgresql://postgres:rehear_ci_password@127.0.0.1:5432/rehear_test
+        run: python -m pytest -q -rs auth/tests tests/test_ingress_contract.py tests/test_startup_recovery.py tests/test_runtime_paths.py tests/test_external_storage.py tests/test_home_deploy.py tests/test_postgres_adapter.py odi/files/tests odi/db/tests odi/coaching/tests odi/EVC/tests
