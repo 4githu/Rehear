@@ -168,11 +168,18 @@ def test_odidb_full_lifecycle_against_live_postgres(monkeypatch):
         assert isinstance(odidb.recover_stale_report_jobs(stale_minutes=5), int)
         assert isinstance(odidb.delete_expired_pre_sessions(), int)
 
-        # 9. FastAPI endpoints against live PostgreSQL
+        # 9. Demo report lookup with user_id=None (must not trigger PG IndeterminateDatatype)
+        latest_unscoped = odidb.get_latest_completed_session_by_template_id(tmpl_id)
+        assert latest_unscoped is not None and latest_unscoped["session_id"] == session_id
+        latest_scoped = odidb.get_latest_completed_session_by_template_id(tmpl_id, user_id=user_id)
+        assert latest_scoped is not None and latest_scoped["session_id"] == session_id
+
+        # 10. FastAPI endpoints against live PostgreSQL
         from main import app
         client = TestClient(app, client=("127.0.0.1", 50000))
         assert client.get("/odi/db/health").status_code == 200
         assert client.get("/_ops/health").status_code == 200
+        assert client.get("/odi/db/demo-report").status_code in (200, 404)
     finally:
         with odidb.get_conn() as conn:
             conn.execute("DELETE FROM presentation_segments WHERE evc_session_id = ?", (evc_id,))

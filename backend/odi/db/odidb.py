@@ -1802,17 +1802,29 @@ def get_latest_completed_session_by_template_id(
 ) -> dict[str, Any] | None:
     """Find the latest completed report for a template, optionally scoped to its user."""
     with get_conn(db_path) as conn:
-        row = conn.execute(
-            """
-            SELECT session_id, user_id, template_id, template, feedback, state, started_at, ended_at, created_at, updated_at
-            FROM sessions
-            WHERE template_id = ? AND state = 'completed' AND feedback IS NOT NULL
-              AND (? IS NULL OR user_id = ?)
-            ORDER BY created_at DESC, session_id DESC
-            LIMIT 1
-            """,
-            (template_id, user_id, user_id),
-        ).fetchone()
+        if user_id is None:
+            row = conn.execute(
+                """
+                SELECT session_id, user_id, template_id, template, feedback, state, started_at, ended_at, created_at, updated_at
+                FROM sessions
+                WHERE template_id = ? AND state = 'completed' AND feedback IS NOT NULL
+                ORDER BY created_at DESC, session_id DESC
+                LIMIT 1
+                """,
+                (template_id,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """
+                SELECT session_id, user_id, template_id, template, feedback, state, started_at, ended_at, created_at, updated_at
+                FROM sessions
+                WHERE template_id = ? AND state = 'completed' AND feedback IS NOT NULL
+                  AND user_id = ?
+                ORDER BY created_at DESC, session_id DESC
+                LIMIT 1
+                """,
+                (template_id, user_id),
+            ).fetchone()
 
     if row is None:
         return None
